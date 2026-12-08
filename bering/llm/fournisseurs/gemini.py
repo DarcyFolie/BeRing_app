@@ -13,6 +13,7 @@ Repris de Bhoa, ce qui a été appris à la dure :
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Any
 
@@ -22,7 +23,7 @@ from google.genai import errors as genai_errors
 from google.genai import types
 
 from bering.config import Settings, secret
-from bering.llm.types import LLMRequest, LLMResult, Usage
+from bering.llm.types import EmbedRequest, EmbedResult, LLMRequest, LLMResult, Usage
 
 logger = logging.getLogger(__name__)
 
@@ -97,6 +98,38 @@ class Gemini:
         if not texte:
             return LLMResult.echec(self.nom, modele, "vide", usage), None
         return LLMResult(ok=True, provider=self.nom, model=modele, text=texte, usage=usage), None
+
+    async def embed(self, modele: str, demande: EmbedRequest) -> EmbedResult:
+        """
+        Un appel par texte : sur Vertex, `gemini-embedding-001` n'accepte qu'un
+        texte par requête. Les appels partent ensemble.
+        """
+        config = types.EmbedContentConfig(task_type=demande.task,
+                                          output_dimensionality=demande.dimensions)
+        try:
+            reponses = await asyncio.gather(*(
+                self.client.aio.models.embed_content(model=modele, contents=texte, config=config)
+                for texte in demande.texts))
+        except genai_errors.APIError as exc:
+            code = getattr(exc, "code", None)
+            genre = {429: "quota", 404: "modele_introuvable", 401: "acces", 403: "acces",
+                     400: "requete"}.get(code, "panne" if (code or 0) >= 500 else "api")
+            return EmbedResult.echec(self.nom, modele, genre)
+        except (httpx.TimeoutException, TimeoutError):
+            return EmbedResult.echec(self.nom, modele, "delai")
+        except httpx.HTTPError:
+            return EmbedResult.echec(self.nom, modele, "reseau")
+        vecteurs: list[list[float]] = []
+        jetons = 0
+        for reponse in reponses:
+            [plongement] = reponse.embeddings or [None]
+            if plongement is None or not plongement.values:
+                return EmbedResult.echec(self.nom, modele, "vide")
+            vecteurs.append(list(plongement.values))
+            stats = getattr(plongement, "statistics", None)
+            jetons += int(getattr(stats, "token_count", 0) or 0)
+        return EmbedResult(ok=True, provider=self.nom, model=modele, vectors=vecteurs,
+                           usage=Usage(input_tokens=jetons))
 
     async def fermer(self) -> None:
         aclose = getattr(self.client.aio, "aclose", None)

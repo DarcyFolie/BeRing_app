@@ -24,6 +24,7 @@ from typing import Any, Literal
 class Role(enum.StrEnum):
     WRITER = "writer"   # rédige ce que les membres lisent
     FAST = "fast"       # classe, extrait, résume
+    EMBED = "embed"     # vecteurs pour la recherche sémantique
 
 
 @dataclass(frozen=True)
@@ -75,3 +76,30 @@ class LLMResult:
     def echec(cls, provider: str, model: str, kind: str, usage: Usage | None = None) -> LLMResult:
         return cls(ok=False, provider=provider, model=model, error_kind=kind,
                    usage=usage or Usage())
+
+
+@dataclass(frozen=True)
+class EmbedRequest:
+    """Des textes à changer en vecteurs (un vecteur par texte, dans l'ordre)."""
+    texts: list[str]
+    purpose: str
+    member_id: uuid.UUID | None = None
+    # RETRIEVAL_DOCUMENT pour ce qu'on range (profils), RETRIEVAL_QUERY pour ce
+    # qu'on cherche (demandes) : les deux côtés ne s'écrivent pas pareil.
+    task: str = "RETRIEVAL_DOCUMENT"
+    dimensions: int = 768
+
+
+@dataclass
+class EmbedResult:
+    ok: bool
+    provider: str
+    model: str
+    vectors: list[list[float]] = field(default_factory=list)
+    usage: Usage = field(default_factory=Usage)
+    error_kind: str | None = None
+    latency_ms: int = 0
+
+    @classmethod
+    def echec(cls, provider: str, model: str, kind: str) -> EmbedResult:
+        return cls(ok=False, provider=provider, model=model, error_kind=kind)

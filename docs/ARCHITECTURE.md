@@ -1,6 +1,7 @@
 # Architecture de BeRing
 
-État : **phase 0** (socle). Ce document dit comment un message circule, ce qui a été repris de
+État : **phases 0 à 2** (socle, conversation, première mise en relation), en local. Ce document
+dit comment un message circule, comment une mise en relation se décide, ce qui a été repris de
 Bhoa, ce qui a été refait et pourquoi, et où passent les données.
 
 ## Le trajet d'un message
@@ -16,13 +17,17 @@ POST /whatsapp/webhook ─ vérifie la signature (octets bruts, HMAC-SHA256, sec
 jobs (PostgreSQL)  ── 1,5 s de regroupement : une rafale de messages = un tour
    │  4. le travailleur réclame la tâche (FOR UPDATE SKIP LOCKED, un tour à la fois par membre)
    ▼
-services/tour.py
+services/tour.py → services/orchestrateur.py
    │  5. coches bleues + « en train d'écrire… »
-   │  6. rédige UNE réponse (LLMService, rôle writer) — ou texte fixe si le modèle manque
-   │  7. journalise la réponse (« à envoyer »), valide, PUIS appelle Meta
+   │  6. Tx 1, SANS modèle : l'accord (tant qu'il manque, rien d'autre) et les boutons cliqués
+   │     analyse : Gemini (rôle fast), JSON contraint → intentions, faits, demande, réponse
+   │  7. Tx 2 : les actions décidées par le CODE (profil, demande, oui/non à une proposition…)
+   │     rédaction : Claude (rôle writer) avec la situation ; garde d'anonymat sur la sortie
+   │  8. Tx 3 : la réponse est DÉPOSÉE dans la boîte d'envoi, avec ce qui suit (résumé, question)
+   │  9. la boîte se vide : chaque ligne est réclamée, envoyée, marquée
    ▼
 Graph API ──> Membre
-   │  8. Meta renvoie les statuts (envoyé, délivré, lu, échec) au webhook
+   │ 10. Meta renvoie les statuts (envoyé, délivré, lu, échec) au webhook
    ▼
 messages.status (ne recule jamais)
 ```
@@ -33,11 +38,46 @@ Une panne à n'importe quelle étape laisse une trace en base et un chemin de re
 |---|---|
 | Le backend tombe avant de répondre 200 | Meta rejoue la notification ; l'index unique sur `wa_message_id` la rend idempotente |
 | Le processus tombe pendant un tour | Le bail de la tâche expire (10 min), elle repart ; ses messages « en cours » sont repris, sauf si la réponse était déjà partie |
-| Meta est en panne passagère | Le client réessaie (1 s, 3 s) ce qui n'est SÛREMENT pas parti ; puis la tâche recule (5 s × 2ⁿ) et les messages retournent à la file |
+| Meta est en panne passagère | Le client réessaie (1 s, 3 s) ce qui n'est SÛREMENT pas parti ; puis ce qui reste retourne à la boîte et une tâche `boite` la renvoie avec recul. La décision (demande, proposition) n'est JAMAIS rejouée |
+| Le membre est hors de la fenêtre de 24 h | Le message attend dans la boîte ; le modèle « nouvelles » (s'il est approuvé) l'invite à répondre, une fois par jour au plus ; la boîte part à son message suivant |
 | La réponse de Meta se perd en route | Pas de nouvel essai (doublon possible) : la ligne reste « à envoyer » avec la raison |
 | Refus définitif (hors 24 h, injoignable, jeton révoqué) | Ni réessai ni boucle : messages « en échec », code de Meta gardé |
 | Le modèle est en panne ou absent | Texte fixe dans la langue du membre ; l'échec est compté |
 | Une tâche fait tomber le processus à chaque essai | Abandonnée après `max_attempts` (sinon elle tournerait sans fin) |
+
+## La mise en relation
+
+```
+demande (A) ──> chercher (tâche, une à la fois : clé « matching »)
+   1. filtres SQL STRICTS : actif, pas admin, une langue en commun, jamais présentés,
+      B pas déjà réservé ni sollicité depuis 3 jours, accord « partage anonymisé » en cours,
+      profil minimal (secteur, région, apports)
+   2. ordre par vecteurs : apports de B ↔ demande de A (pgvector, cosinus) ; sans vecteurs,
+      le classement tourne quand même
+   3. classement par Claude sur des fiches ANONYMES étiquetées C1…Cn : score 0-100, raison et
+      aperçu pour chaque côté, dans la langue de chacun ; garde d'anonymat sur chaque texte
+   4. meilleur score ≥ 70 → proposition à A ; sinon on le dit franchement (une piste, peut-être)
+```
+
+Le double accord, chaque état tenu par une tâche datée :
+
+| État | Qui doit répondre | Sans réponse |
+|---|---|---|
+| `propose_a` | A (oui / non, boutons ou texte) | expire après 7 jours, la demande reste ouverte |
+| `attente_admin` | l'équipe (`✅ CODE` / `❌ CODE raison`), si la validation est active | — |
+| `propose_b` | B, qui voit A ANONYMEMENT | relance à 36 h, expire à 72 h, la recherche reprend |
+| `presente` | — | les deux reçoivent la fiche de contact de l'autre |
+
+Un refus de B : on lui demande pourquoi (facultatif) ; sa raison, reformulée avec tact par
+Claude et passée à la garde d'anonymat, est relayée à A (12 h au plus), puis la recherche
+reprend sans lui. Un refus de A : sa raison s'ajoute à la demande (« profil écarté : … »), le
+vecteur de la demande se recalcule, la recherche reprend.
+
+**Anonymat.** Avant le double accord, rien de ce qui part vers l'autre côté ne contient un nom,
+une entreprise ou un numéro : le modèle de classement ne les reçoit pas (`fiche_anonyme`), et
+chaque raison, aperçu, réponse rédigée ou raison de refus passe `profil.fuite` contre les
+identifiants de l'autre. Ce choix remplace la pseudonymisation de Bhoa (`confidentialite/`) :
+ici le tiers n'a pas à être nommé pour être choisi.
 
 ## Ce qui vient de Bhoa, et ce qui change
 
@@ -93,8 +133,8 @@ Plan retenu, à éprouver au début de la phase 3 :
 
 ## Ce que BeRing n'a pas encore (et quand)
 
-- Profil structuré, orchestrateur d'intentions, commandes admin : **phase 1**.
-- Embeddings (pgvector est déjà activé), matching, demandes, double opt-in : **phase 2**.
-- Pseudonymisation des tiers dans les prompts (repris de `confidentialite/` de Bhoa) : **phase 2**,
-  dès que le profil d'un membre entre dans le prompt d'un autre.
-- Planificateur (relances, feedbacks, plafond de 3 jours) : **phase 4**, sur la file existante.
+- Résumés de conversation par membre (le prompt reçoit le profil, la situation et les derniers
+  échanges) ; inscription par le formulaire du site : **phase 1**, reste.
+- Le banc LIVE des prompts n'a pas encore tourné sur Vertex (projet Google Cloud à brancher).
+- Voix : **phase 3**. Feedback après la rencontre, propositions proactives, plafond par expert :
+  **phase 4** (les délais, relances et le plafond de 3 jours sont déjà des tâches datées).

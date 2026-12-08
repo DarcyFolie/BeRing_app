@@ -2,6 +2,7 @@
 Les commandes de l'équipe : `python -m bering.cli <commande>` (dans le conteneur).
 
   llm-check                 un appel minuscule à chaque rôle : clé, région, modèle OK ?
+  demo-membres              le cercle FICTIF de démonstration (dev seulement), avec ses vecteurs
   membre-ajouter            ajoute un membre à la main (la base de départ), avec son accord
   envoyer                   un message libre (fenêtre de 24 h ouverte seulement)
   modele                    un modèle de message Meta (ex. hello_world) : premier contact
@@ -17,11 +18,12 @@ from datetime import timedelta
 
 from sqlalchemy import func, select
 
+from bering import demo
 from bering.config import get_settings
 from bering.core import journal, telephone
 from bering.core.temps import maintenant
-from bering.db.models import ConsentKind, Job, JobStatus, LlmCall, Member
-from bering.llm.types import LLMMessage, LLMRequest, Role
+from bering.db.models import DIMENSIONS, ConsentKind, Job, JobStatus, LlmCall, Member
+from bering.llm.types import EmbedRequest, LLMMessage, LLMRequest, Role
 from bering.main import construire_contexte
 from bering.services import envoi, membres
 from bering.whatsapp.client import ErreurWhatsApp
@@ -31,7 +33,7 @@ VERSION_CONSENTEMENT_ADMIN = "admin-oral-2026-12"
 
 async def llm_check(ctx, _args) -> int:
     code = 0
-    for role in Role:
+    for role in (Role.WRITER, Role.FAST):
         nom, modele = ctx.llm.route(role)
         r = await ctx.llm.complete(role, LLMRequest(
             system="Tu réponds par un seul mot.",
@@ -42,7 +44,21 @@ async def llm_check(ctx, _args) -> int:
         print(f"{etat} {role.value:<7} {r.provider}:{r.model:<22} {r.latency_ms:>6} ms  "
               f"entrée {r.usage.input_tokens}, sortie {r.usage.output_tokens}  {detail}")
         code |= 0 if r.ok else 1
-    return code
+    v = await ctx.llm.embed(EmbedRequest(["Un CFO à temps partiel"], purpose="verification",
+                                         dimensions=DIMENSIONS))
+    detail = f"{len(v.vectors[0])} dimensions" if v.ok else v.error_kind
+    print(f"{'OK ' if v.ok else 'ÉCHEC'} {'embed':<7} {v.provider}:{v.model:<22} "
+          f"{v.latency_ms:>6} ms  entrée {v.usage.input_tokens}  {detail}")
+    return code | (0 if v.ok else 1)
+
+
+async def demo_membres(ctx, _args) -> int:
+    ids = await demo.semer(ctx)
+    print(f"{len(ids)} membres fictifs prêts (+32 499 00 01 01 à 17).")
+    faits = await demo.vecteurs(ctx, ids)
+    print(f"Vecteurs calculés : {faits}/{len(ids)}"
+          + ("" if faits else " (aucun fournisseur de vecteurs : l'ordre sémantique manquera)."))
+    return 0
 
 
 async def membre_ajouter(ctx, args) -> int:
@@ -127,6 +143,7 @@ def analyser(argv: list[str]) -> argparse.Namespace:
     p = argparse.ArgumentParser(prog="python -m bering.cli")
     sous = p.add_subparsers(dest="commande", required=True)
     sous.add_parser("llm-check")
+    sous.add_parser("demo-membres")
     m = sous.add_parser("membre-ajouter")
     m.add_argument("--tel", required=True)
     m.add_argument("--prenom")
@@ -147,7 +164,7 @@ def analyser(argv: list[str]) -> argparse.Namespace:
     return p.parse_args(argv)
 
 
-COMMANDES = {"llm-check": llm_check, "membre-ajouter": membre_ajouter, "envoyer": envoyer,
+COMMANDES = {"llm-check": llm_check, "demo-membres": demo_membres, "membre-ajouter": membre_ajouter, "envoyer": envoyer,
              "modele": modele, "usage": usage, "file": etat_file}
 
 

@@ -1,0 +1,285 @@
+"""
+Le matching (spécification § 6) : pour une demande OUVERTE, trouver qui peut
+vraiment aider — ou dire franchement qu'on n'a personne.
+
+1. **Filtres stricts, en SQL** : membre actif, pas admin, une langue commune,
+   jamais mis en relation avec A (dans un sens ou l'autre), pas déjà réservé
+   par une proposition en cours, pas sollicité ni présenté depuis moins de
+   `cap_days` jours (la rareté, § 9), accord de partage anonymisé en vigueur,
+   profil suffisant.
+2. **Recherche sémantique** : les candidats rangés par distance cosinus entre
+   ce qu'ils APPORTENT et ce que la demande CHERCHE.
+3. **Classement par le modèle** (Claude) sur des fiches SANS nom ni entreprise :
+   un score, une raison pour A, une raison pour B, et l'aperçu anonyme de
+   chacun écrit dans la langue de l'autre.
+4. **Seuil** (`match_threshold`) : en dessous, pas de proposition ; à la
+   première recherche, on le dit à A, avec une piste voisine s'il y en a une.
+
+Chaque texte écrit par le modèle passe la garde d'anonymat (`profil.fuite`)
+avant de partir : un candidat dont la raison trahirait l'identité est écarté.
+
+Les recherches passent une à une (`taches.CLE_MATCHING`) : deux recherches
+simultanées pourraient réserver le même B.
+"""
+from __future__ import annotations
+
+import logging
+import secrets
+import uuid
+from dataclasses import dataclass
+from datetime import timedelta
+from typing import Any
+
+from sqlalchemy import or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from bering.contexte import Contexte
+from bering.core.temps import maintenant
+from bering.db.models import (
+    DIMENSIONS,
+    MATCH_ACTIFS,
+    Consent,
+    ConsentKind,
+    Match,
+    MatchRequest,
+    MatchStatus,
+    Member,
+    MemberProfile,
+    MemberStatus,
+    RequestStatus,
+)
+from bering.llm.quarantaine import citer
+from bering.llm.types import EmbedRequest, LLMMessage, LLMRequest, Role
+from bering.prompts import classement
+from bering.services import envoi, membres, profil, taches
+from bering.textes import t
+
+logger = logging.getLogger(__name__)
+
+MAX_RETENUS = 3
+ALPHABET_CODE = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"   # sans 0/O, 1/I/L : lisible à voix haute
+
+
+class ClassementIndisponible(Exception):
+    """Le modèle n'a pas pu classer : la tâche sera rejouée (avec recul)."""
+
+
+@dataclass(frozen=True)
+class Candidat:
+    membre: Member
+    profil: MemberProfile
+
+
+@dataclass(frozen=True)
+class Choix:
+    candidat: Candidat
+    score: int
+    raison_a: str
+    raison_b: str
+    apercu_a: str
+    apercu_b: str
+
+
+async def nouveau_code(session: AsyncSession) -> str:
+    """Le code court d'une proposition (« K7M2 »), unique."""
+    while True:
+        code = "".join(secrets.choice(ALPHABET_CODE) for _ in range(4))
+        if (await session.execute(select(Match.id).where(Match.code == code))).first() is None:
+            return code
+
+
+def langues_de(membre: Member) -> list[str]:
+    return list(membre.languages or []) or [membres.langue(membre)]
+
+
+async def candidats(ctx: Contexte, session: AsyncSession, a: Member,
+                    vecteur: list[float] | None) -> list[Candidat]:
+    """Les filtres stricts, puis l'ordre sémantique. Au plus `match_candidates`."""
+    limite = maintenant() - timedelta(days=ctx.settings.cap_days)
+    deja = (select(Match.member_b_id).where(Match.member_a_id == a.id)
+            .union(select(Match.member_a_id).where(Match.member_b_id == a.id)))
+    occupes = select(Match.member_b_id).where(
+        or_(Match.status.in_(MATCH_ACTIFS), Match.proposed_b_at > limite))
+    presentes = (select(Match.member_a_id).where(Match.introduced_at > limite)
+                 .union(select(Match.member_b_id).where(Match.introduced_at > limite)))
+    accord = (select(Consent.granted)
+              .where(Consent.member_id == Member.id,
+                     Consent.kind == ConsentKind.ANONYMIZED_SHARING)
+              .order_by(Consent.recorded_at.desc()).limit(1)
+              .correlate(Member).scalar_subquery())
+    requete = (
+        select(Member, MemberProfile)
+        .join(MemberProfile, MemberProfile.member_id == Member.id)
+        .where(Member.id != a.id, Member.status == MemberStatus.ACTIVE,
+               Member.is_admin.is_(False), Member.languages.overlap(langues_de(a)),
+               Member.id.not_in(deja), Member.id.not_in(occupes), Member.id.not_in(presentes),
+               accord.is_(True),
+               # Les catégories en clair ; le reste (chiffré) se vérifie après lecture.
+               MemberProfile.sector.is_not(None), MemberProfile.region.is_not(None)))
+    if vecteur is not None:
+        requete = requete.order_by(
+            MemberProfile.offers_embedding.cosine_distance(vecteur).asc().nulls_last(),
+            MemberProfile.updated_at.desc())
+    else:
+        requete = requete.order_by(MemberProfile.updated_at.desc())
+    n = ctx.settings.match_candidates
+    lignes = (await session.execute(requete.limit(n * 3))).all()
+    return [Candidat(m, p) for m, p in lignes if profil.minimal(p)][:n]
+
+
+async def _vecteur(ctx: Contexte, demande: MatchRequest) -> list[float] | None:
+    """Le vecteur de la demande, calculé une fois et rangé. `None` sans fournisseur."""
+    if demande.embedding is not None:
+        return list(demande.embedding)
+    rendu = await ctx.llm.embed(EmbedRequest([demande.body], purpose="vecteur_demande",
+                                             member_id=demande.member_id,
+                                             task="RETRIEVAL_QUERY", dimensions=DIMENSIONS))
+    if not rendu.ok:
+        if rendu.error_kind in profil.ECHECS_DURABLES:
+            return None
+        raise profil.VecteursIndisponibles(rendu.error_kind or "?")
+    [vecteur] = rendu.vectors
+    async with ctx.sessions() as session:
+        ligne = await session.get(MatchRequest, demande.id)
+        if ligne is not None:
+            ligne.embedding = vecteur
+            await session.commit()
+    return vecteur
+
+
+async def classer(ctx: Contexte, demande: MatchRequest, a: Member, pa: MemberProfile,
+                  liste: list[Candidat]) -> tuple[list[Choix], str]:
+    """Le classement par le modèle, filtré par la garde d'anonymat. Rend (choix, piste)."""
+    etiquettes = {f"C{i}": c for i, c in enumerate(liste, start=1)}
+    la = membres.langue(a)
+    message = classement.message(
+        citer(demande.body, "demande du membre A", 3000),
+        citer(profil.fiche_anonyme(pa), "fiche anonyme du membre A", 3000), la,
+        [(e, membres.langue(c.membre),
+          citer(profil.fiche_anonyme(c.profil), f"fiche anonyme du candidat {e}", 3000))
+         for e, c in etiquettes.items()])
+    r = await ctx.llm.complete(Role.WRITER, LLMRequest(
+        system=classement.systeme(), messages=[LLMMessage("user", message)],
+        purpose="classement", member_id=a.id, max_output_tokens=12000,
+        json_schema=classement.SCHEMA, effort="medium"))
+    if not r.ok or r.data is None:
+        raise ClassementIndisponible(r.error_kind or "?")
+
+    taire_a = profil.identifiants(a, pa)
+    choix: list[Choix] = []
+    for item in r.data.get("classement") or []:
+        candidat = etiquettes.get(str(item.get("candidat", "")).strip().upper())
+        if candidat is None or any(c.candidat is candidat for c in choix):
+            continue
+        try:
+            score = max(0, min(100, int(item.get("score", 0))))
+        except (TypeError, ValueError):
+            continue
+        textes = {k: str(item.get(k) or "").strip()[:600]
+                  for k in ("raison_a", "raison_b", "apercu_a", "apercu_b")}
+        if not all(textes.values()):
+            continue
+        taire_b = profil.identifiants(candidat.membre, candidat.profil)
+        if (profil.fuite(textes["raison_a"] + "\n" + textes["apercu_b"], taire_b)
+                or profil.fuite(textes["raison_b"] + "\n" + textes["apercu_a"], taire_a)):
+            logger.warning("[matching] Candidat écarté : un texte aurait trahi une identité.")
+            continue
+        choix.append(Choix(candidat, score, **textes))
+    choix.sort(key=lambda c: c.score, reverse=True)
+
+    piste = str(r.data.get("piste") or "").strip()[:400]
+    tous = [x for c in liste for x in profil.identifiants(c.membre, c.profil)]
+    if piste and profil.fuite(piste, tous):
+        piste = ""
+    return choix[:MAX_RETENUS], piste
+
+
+async def proposer_a(ctx: Contexte, session: AsyncSession, demande: MatchRequest, a: Member,
+                     choix: Choix) -> Match:
+    """La proposition anonyme à A, et sa date d'expiration."""
+    b, pb = choix.candidat.membre, choix.candidat.profil
+    la = membres.langue(a)
+    match = Match(id=uuid.uuid4(), code=await nouveau_code(session), request_id=demande.id,
+                  member_a_id=a.id, member_b_id=b.id, status=MatchStatus.PROPOSED_A,
+                  score=choix.score, reason_a=choix.raison_a, reason_b=choix.raison_b,
+                  preview_a=choix.apercu_a, preview_b=choix.apercu_b,
+                  proposed_a_at=maintenant())
+    session.add(match)
+    demande.status = RequestStatus.MATCHING
+    carte = profil.carte_proposition(pb, choix.apercu_b, la)
+    envoi.deposer(session, a.id,
+                  t("proposition_a", la, carte=carte, raison=choix.raison_a, code=match.code),
+                  [(f"a:oui:{match.code}", t("bouton_a_oui", la)),
+                   (f"a:non:{match.code}", t("bouton_a_non", la))],
+                  extra={"match": match.code, "pour": "a"})
+    await taches.plus_tard(session, taches.EXPIRER_A, match.id,
+                           timedelta(days=ctx.settings.answer_a_days))
+    return match
+
+
+async def chercher(ctx: Contexte, payload: dict[str, Any]) -> None:
+    """Gestionnaire de la tâche `chercher`."""
+    demande_id = uuid.UUID(payload["request_id"])
+    premiere = bool(payload.get("premiere"))
+    async with ctx.sessions() as session:
+        demande = await session.get(MatchRequest, demande_id)
+        if demande is None or demande.status != RequestStatus.OPEN:
+            return
+        a = await session.get(Member, demande.member_id)
+        if a is None or a.status != MemberStatus.ACTIVE:
+            return
+        pa = await profil.obtenir(session, a.id)
+        await session.commit()
+
+    vecteur = await _vecteur(ctx, demande)
+    async with ctx.sessions() as session:
+        liste = await candidats(ctx, session, a, vecteur)
+    choix, piste = await classer(ctx, demande, a, pa, liste) if liste else ([], "")
+    retenu = next((c for c in choix if c.score >= ctx.settings.match_threshold), None)
+    logger.info("[matching] Demande %s : %d candidat(s), meilleur score %s, %s.", demande_id,
+                len(liste), choix[0].score if choix else "—",
+                "proposition" if retenu else "pas de bon match")
+
+    async with ctx.sessions() as session:
+        demande = await session.get(MatchRequest, demande_id, with_for_update=True)
+        if demande is None or demande.status != RequestStatus.OPEN:
+            return   # annulée ou expirée pendant la recherche
+        if retenu is not None:
+            await proposer_a(ctx, session, demande, a, retenu)
+        elif premiere:
+            la = membres.langue(a)
+            envoi.deposer(session, a.id, t("pas_de_match", la,
+                                           piste=t("piste", la, piste=piste) if piste else ""))
+        else:
+            await session.commit()
+            return
+        await session.commit()
+    await envoi.expedier(ctx, a.id)
+
+
+async def revoir_demandes(ctx: Contexte, membre_id: uuid.UUID, limite: int = 20) -> int:
+    """
+    Un profil vient d'être complété ou mis à jour : les demandes OUVERTES des
+    autres sont recherchées de nouveau (§ 6.3). Rend le nombre relancé.
+    """
+    async with ctx.sessions() as session:
+        ids = list((await session.execute(
+            select(MatchRequest.id).where(MatchRequest.status == RequestStatus.OPEN,
+                                          MatchRequest.member_id != membre_id)
+            .order_by(MatchRequest.created_at.desc()).limit(limite))).scalars())
+        for demande_id in ids:
+            await taches.chercher(session, demande_id)
+        await session.commit()
+    return len(ids)
+
+
+async def plonger(ctx: Contexte, payload: dict[str, Any]) -> None:
+    """Gestionnaire de `plonger` : vecteurs du profil, puis les demandes ouvertes revues."""
+    membre_id = uuid.UUID(payload["member_id"])
+    await profil.plonger(ctx, membre_id)
+    async with ctx.sessions() as session:
+        membre = await session.get(Member, membre_id)
+        pm = await profil.obtenir(session, membre_id)
+        await session.commit()
+    if membre is not None and membre.status == MemberStatus.ACTIVE and profil.minimal(pm):
+        await revoir_demandes(ctx, membre_id)

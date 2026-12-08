@@ -1,10 +1,15 @@
 """
-Le modèle de données de la phase 0 : ce qu'il faut pour qu'un message entre,
-soit traité, et qu'une réponse sorte — durablement, et en le comptant.
+Le modèle de données.
 
-Les tables des phases suivantes (profil détaillé, demandes, mises en relation,
-retours, appels) arrivent avec leur phase, par révision Alembic : une table
-sans code qui l'écrit ni test qui la lit est un schéma deviné.
+- Phase 0 : ce qu'il faut pour qu'un message entre, soit traité, et qu'une
+  réponse sorte — durablement, et en le comptant (membres, accords, messages,
+  tâches, appels aux modèles).
+- Phases 1 et 2 : le profil, les demandes, les mises en relation, les
+  décisions de l'équipe et ses réglages.
+
+Les tables des phases suivantes (retours après rencontre, appels) arrivent avec
+leur phase, par révision Alembic : une table sans code qui l'écrit ni test qui
+la lit est un schéma deviné.
 
 Conventions, différentes de Bhoa à dessein :
 - clés primaires UUID natives (Bhoa : chaînes) ;
@@ -19,6 +24,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     BigInteger,
     Boolean,
@@ -312,3 +318,180 @@ class LlmCall(Base):
     latency_ms: Mapped[int] = mapped_column(Integer, default=0)
     cost_usd_micro: Mapped[int | None] = mapped_column(BigInteger)
     created_at: Mapped[datetime] = _horodatage(server_default=func.now())
+
+
+# ── Phase 1 : le profil ───────────────────────────────────────────────────────
+
+# La dimension des embeddings (Gemini `gemini-embedding-001`, réduit à 768).
+# La changer = une révision Alembic ET un recalcul de tous les vecteurs.
+DIMENSIONS = 768
+
+
+class ProfileSource(enum.StrEnum):
+    """D'où vient la valeur d'un champ du profil — et qui peut l'écraser."""
+    AI = "ia"            # déduite d'une conversation : l'IA peut la mettre à jour
+    MEMBER = "membre"    # dite ou corrigée explicitement par le membre
+    ADMIN = "admin"      # posée par l'équipe : rien d'automatique ne l'écrase
+
+
+class MemberProfile(Base):
+    """
+    Ce que BeRing sait d'un membre, structuré pour le matching.
+
+    Chiffré : tout ce qui identifie ou raconte (entreprise, rôle, projets,
+    besoins, apports, résumé). En clair : les catégories FERMÉES (secteur,
+    taille, région, stade), parce que le matching filtre dessus en SQL et
+    qu'elles n'identifient personne seules ; et les vecteurs, nécessaires à la
+    recherche sémantique (on ne peut pas chercher dans un chiffré).
+
+    `field_sources` dit, champ par champ, qui l'a écrit : une valeur dite par
+    le membre (ou corrigée) n'est jamais écrasée par une déduction de l'IA —
+    règle reprise de Bhoa.
+    """
+    __tablename__ = "member_profiles"
+
+    member_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("members.id", ondelete="CASCADE"), primary_key=True)
+    role: Mapped[str | None] = mapped_column(EncryptedString)
+    company: Mapped[str | None] = mapped_column(EncryptedString)
+    sector: Mapped[str | None] = mapped_column(String(32))
+    company_size: Mapped[str | None] = mapped_column(String(16))
+    region: Mapped[str | None] = mapped_column(String(16))
+    stage: Mapped[str | None] = mapped_column(String(16))
+    projects: Mapped[str | None] = mapped_column(EncryptedString)
+    needs: Mapped[list[str] | None] = mapped_column(EncryptedJSON)
+    offers: Mapped[list[str] | None] = mapped_column(EncryptedJSON)
+    field_sources: Mapped[dict[str, str]] = mapped_column(
+        JSONB, default=dict, server_default=text("'{}'::jsonb"))
+    # Le membre a vu son résumé et l'a dit juste.
+    confirmed_at: Mapped[datetime | None] = _horodatage()
+    # Signalé à l'équipe comme expert probable (une fois).
+    expert_flagged_at: Mapped[datetime | None] = _horodatage()
+    # Le résumé « voici ce que j'ai retenu » est parti (une fois, quand le
+    # profil devient suffisant ; puis à la demande).
+    summary_sent_at: Mapped[datetime | None] = _horodatage()
+    # Les champs déjà demandés au membre : on ne repose pas une question
+    # restée sans réponse (« zéro friction »).
+    asked_fields: Mapped[list[str]] = mapped_column(
+        ARRAY(String(16)), default=list, server_default=text("'{}'"))
+    offers_embedding: Mapped[list[float] | None] = mapped_column(Vector(DIMENSIONS))
+    needs_embedding: Mapped[list[float] | None] = mapped_column(Vector(DIMENSIONS))
+    embedding_model: Mapped[str | None] = mapped_column(String(64))
+    embedded_at: Mapped[datetime | None] = _horodatage()
+    created_at: Mapped[datetime] = _horodatage(server_default=func.now())
+    updated_at: Mapped[datetime] = _horodatage(server_default=func.now(), onupdate=func.now())
+
+
+# ── Phase 2 : demandes et mises en relation ───────────────────────────────────
+
+class RequestStatus(enum.StrEnum):
+    DRAFT = "brouillon"        # en cours de précision (deux questions au plus)
+    OPEN = "ouverte"           # cherchée ; sans bon profil, elle attend le suivant
+    MATCHING = "en_cours"      # une proposition est en cours
+    SATISFIED = "satisfaite"   # une mise en relation a eu lieu
+    EXPIRED = "expiree"
+    CANCELLED = "annulee"
+
+
+class MatchRequest(Base):
+    """Une demande d'un membre (« un CFO à temps partiel qui connaît le seed »)."""
+    __tablename__ = "requests"
+    __table_args__ = (Index("ix_requests_member_status", "member_id", "status"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    member_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("members.id", ondelete="CASCADE"))
+    status: Mapped[RequestStatus] = mapped_column(_statut(RequestStatus, "request_status"))
+    # La demande, reformulée et complétée au fil des précisions. (Pas `text` :
+    # le nom masquerait `sqlalchemy.text` dans le corps de la classe.)
+    body: Mapped[str] = mapped_column(EncryptedString)
+    clarifications: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(DIMENSIONS))
+    # whatsapp, appel, proactif
+    source: Mapped[str] = mapped_column(String(16), default="whatsapp")
+    expires_at: Mapped[datetime | None] = _horodatage()
+    created_at: Mapped[datetime] = _horodatage(server_default=func.now())
+    updated_at: Mapped[datetime] = _horodatage(server_default=func.now(), onupdate=func.now())
+
+
+class MatchStatus(enum.StrEnum):
+    """Le double opt-in, dans l'ordre de la spécification (§ 4.4, 4.5)."""
+    PROPOSED_A = "propose_a"         # profil anonymisé de B présenté à A
+    DECLINED_A = "refuse_a"
+    AWAITING_ADMIN = "attente_admin"  # A a accepté ; l'équipe valide (si activé)
+    REJECTED_ADMIN = "refuse_admin"
+    PROPOSED_B = "propose_b"         # profil anonymisé de A présenté à B
+    DECLINED_B = "refuse_b"
+    INTRODUCED = "presente"          # les deux ont accepté : numéros échangés
+    EXPIRED = "expire"               # pas de réponse dans le délai (refus doux)
+    CANCELLED = "annule"             # un des deux est parti, en pause…
+
+
+# Les statuts où la proposition attend encore quelqu'un.
+MATCH_ACTIFS = (MatchStatus.PROPOSED_A, MatchStatus.AWAITING_ADMIN, MatchStatus.PROPOSED_B)
+
+
+class Match(Base):
+    """
+    Une mise en relation proposée : A (qui demande) et B (qui peut aider).
+    `code` est court et lisible : c'est par lui que l'équipe valide sur WhatsApp
+    (« ✅ K7M2 ») et que les boutons désignent la proposition.
+    """
+    __tablename__ = "matches"
+    __table_args__ = (
+        Index("ix_matches_a_status", "member_a_id", "status"),
+        Index("ix_matches_b_status", "member_b_id", "status"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    code: Mapped[str] = mapped_column(String(8), unique=True)
+    request_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("requests.id", ondelete="SET NULL"))
+    member_a_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("members.id", ondelete="CASCADE"))
+    member_b_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("members.id", ondelete="CASCADE"))
+    status: Mapped[MatchStatus] = mapped_column(_statut(MatchStatus, "match_status"))
+    score: Mapped[int] = mapped_column(Integer)
+    # La raison du match, pour A (dans sa langue) et pour B (dans la sienne).
+    reason_a: Mapped[str] = mapped_column(EncryptedString)
+    reason_b: Mapped[str] = mapped_column(EncryptedString)
+    # L'aperçu ANONYME de chacun, écrit pour l'autre et dans SA langue :
+    # `preview_a` décrit A à B, `preview_b` décrit B à A. Les champs du profil
+    # sont dans la langue de leur auteur ; un néerlandophone ne lit pas
+    # forcément le profil d'un francophone.
+    preview_a: Mapped[str] = mapped_column(EncryptedString)
+    preview_b: Mapped[str] = mapped_column(EncryptedString)
+    refusal_reason: Mapped[str | None] = mapped_column(EncryptedString)
+    admin_comment: Mapped[str | None] = mapped_column(EncryptedString)
+    proposed_a_at: Mapped[datetime | None] = _horodatage()
+    answered_a_at: Mapped[datetime | None] = _horodatage()
+    proposed_b_at: Mapped[datetime | None] = _horodatage()
+    answered_b_at: Mapped[datetime | None] = _horodatage()
+    introduced_at: Mapped[datetime | None] = _horodatage()
+    # Le refus de B a été transmis à A (avec ou sans raison).
+    refusal_relayed_at: Mapped[datetime | None] = _horodatage()
+    created_at: Mapped[datetime] = _horodatage(server_default=func.now())
+    updated_at: Mapped[datetime] = _horodatage(server_default=func.now(), onupdate=func.now())
+
+
+class AdminAction(Base):
+    """Tout ce que l'équipe décide sur WhatsApp, gardé (§ 5 : « tout est enregistré »)."""
+    __tablename__ = "admin_actions"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    admin_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("members.id", ondelete="SET NULL"))
+    # valider, refuser, ajouter_membre, changer_type, pause, reprise, validation…
+    action: Mapped[str] = mapped_column(String(32))
+    match_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("matches.id", ondelete="SET NULL"))
+    target_member_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("members.id", ondelete="SET NULL"))
+    comment: Mapped[str | None] = mapped_column(EncryptedString)
+    created_at: Mapped[datetime] = _horodatage(server_default=func.now())
+
+
+class AppSetting(Base):
+    """Les réglages que l'équipe change en conversation (« validation off »)."""
+    __tablename__ = "app_settings"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[Any] = mapped_column(JSONB)
+    updated_at: Mapped[datetime] = _horodatage(server_default=func.now(), onupdate=func.now())

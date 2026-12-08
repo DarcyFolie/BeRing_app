@@ -38,7 +38,10 @@ joue les tours depuis la file. Pas de frontend : l'interface des membres et des 
 | `bering/jobs/file.py` | File de tâches en base + travailleur |
 | `bering/llm/` | `service.py` = la seule porte ; `fournisseurs/` privés ; quarantaine, JSON, tarifs |
 | `bering/whatsapp/` | Client Graph, lecture des notifications, simulateur |
-| `bering/services/` | Logique : réception, envoi, tour, membres, langue |
+| `bering/services/` | Logique : réception, envoi (boîte), tour, orchestrateur, profil, matching, mises en relation, admin, tâches |
+| `bering/prompts/` | Les prompts : analyse d'un tour, réponse, classement, relais d'un refus |
+| `bering/textes.py` | Tous les textes FIXES (fr, nl, en) et les vocabulaires fermés du profil |
+| `bering/demo.py` | Le cercle FICTIF de 17 membres (dev et tests, jamais en prod) |
 | `bering/routers/` | Endpoints fins (webhook, santé) |
 | `bering/cli.py` | Commandes de l'équipe (`python -m bering.cli …`) |
 | `migrations/` | Alembic (async) |
@@ -50,6 +53,8 @@ joue les tours depuis la file. Pas de frontend : l'interface des membres et des 
 cp .env.example .env && docker compose up -d --build     # tout démarrer (migrations comprises)
 open http://localhost:8010/dev/wa/console                # parler à BeRing comme sur WhatsApp
 docker compose exec backend python -m pytest             # tests (base bering_test, aucun appel réel)
+docker compose exec backend python -m pytest tests/bench_prompts.py -v -s   # banc LIVE des prompts
+docker compose exec backend python -m bering.cli demo-membres        # 17 membres fictifs + vecteurs
 docker compose exec backend ruff check bering migrations tests
 docker compose exec backend alembic revision --autogenerate -m "…"   # puis RELIRE la révision
 docker compose exec backend python -m bering.cli llm-check           # clés et régions des modèles
@@ -81,9 +86,21 @@ docker compose exec backend python -m bering.cli llm-check           # clés et 
 - **Le jour est celui de Bruxelles** (`core.temps.aujourdhui()`) ; les horodatages sont en UTC.
 - **Téléphones** rangés en E.164 sans « + » (`core.telephone.normaliser`), MASQUÉS dans les journaux.
 - **Consigne de langue EN DERNIER** dans un prompt, rédigée dans la langue visée.
+- **Boîte d'envoi** : ce que décide un tour ou une tâche se DÉPOSE (`envoi.deposer`) dans la
+  transaction de la décision, puis part (`vider_boite`, `expedier`). Jamais d'appel à Meta pour
+  une décision prise : une panne rejoue l'ENVOI, jamais la décision.
+- **Orchestrateur** : trois transactions, aucun appel au modèle dedans. L'accord et les boutons
+  se jouent SANS modèle. Le schéma d'analyse : tout champ requis, « inconnu » plutôt que null.
+- **Anonymat avant le double accord** : le classement ne voit que des fiches anonymes
+  (`profil.fiche_anonyme` : ni nom, ni entreprise, ni numéro). Tout texte qui part vers l'autre
+  passe `profil.fuite` contre ses `identifiants` : une fuite ÉCARTE le texte, elle ne part jamais.
+- **Profil** : `profil.appliquer` et ses sources (`ia` < `membre` < `admin`) ; jamais un champ
+  écrit en direct. Une correction du membre remplace, une déduction de l'IA s'ajoute.
 - **Contenu de tiers dans un prompt** (profil d'un autre membre, page web) : borné par `citer`.
 - **Simulateur** (`/dev/wa`) : monté seulement en dev/test ; il rend ce que NOUS croyons que Meta
   rend — un premier essai avec un vrai numéro reste la preuve (`docs/WHATSAPP.md`).
+- **Banc LIVE** (`tests/bench_prompts.py`) : pas ramassé par `pytest` seul ; ignoré sans projet
+  Google Cloud. Un cas qui rougit se corrige dans son PROMPT, pas en relâchant l'assertion.
 - **Copies iCloud « … 2.py »** : à ignorer (le dépôt vit dans `~/Developer`, hors iCloud).
 
 ## Conventions de code
@@ -99,5 +116,5 @@ docker compose exec backend python -m bering.cli llm-check           # clés et 
 - `docs/ARCHITECTURE.md` — ce qui vient de Bhoa, ce qui change, et pourquoi.
 - `docs/WHATSAPP.md` — compte Meta, numéro de test, webhook, modèles, appels.
 - `docs/DEPLOIEMENT.md` — VPS Infomaniak partagé avec Bhoa, Nginx, certificats, sauvegardes.
-- `docs/FEUILLE_DE_ROUTE.md` — phases 1 à 5.
+- `docs/FEUILLE_DE_ROUTE.md` — phases 1 à 5 (1 et 2 faites en local).
 - `docs/historique/` — journal daté des décisions et des défauts.

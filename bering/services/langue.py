@@ -15,7 +15,12 @@ LANGUES = ("fr", "nl", "en")
 _MOTS = {
     "fr": {"je", "tu", "vous", "nous", "le", "la", "les", "un", "une", "des", "est", "et",
            "pour", "avec", "bonjour", "merci", "cherche", "suis", "pas", "que", "qui", "mon",
-           "ma", "mes", "dans", "sur", "salut", "oui", "non", "votre", "c'est", "j'ai"},
+           "ma", "mes", "dans", "sur", "salut", "oui", "non", "votre", "c'est", "j'ai",
+           # des mots que le néerlandais n'a pas (« je » et « en » sont aux deux)
+           "fait", "veux", "bien", "mais", "aussi", "très", "du", "au", "aux", "ce", "il",
+           "elle", "ne", "plus", "peux", "besoin", "quelqu'un", "entreprise", "société", "moi",
+           "mettez", "pouvez", "voudrais", "aimerais", "notre", "nos", "chez", "sans", "tout",
+           "rien"},
     "nl": {"ik", "je", "jij", "u", "wij", "we", "de", "het", "een", "is", "en", "voor",
            "met", "hallo", "dag", "bedankt", "dank", "zoek", "ben", "niet", "dat", "die",
            "mijn", "in", "op", "ja", "nee", "uw", "goedemorgen", "graag", "heb"},

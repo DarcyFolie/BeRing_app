@@ -102,7 +102,8 @@ async def test_le_role_choisit_fournisseur_et_modele(ctx):
     llm = LLMService(settings, ctx.sessions, {"gemini": gemini})
     await llm.complete(Role.FAST, _demande())
     assert gemini.demandes[0][0] == "gemini-3.5-flash"
-    assert llm.etat() == {"writer": "claude (non configuré)", "fast": "gemini:gemini-3.5-flash"}
+    assert llm.etat() == {"writer": "claude (non configuré)", "fast": "gemini:gemini-3.5-flash",
+                          "embed": "gemini:gemini-embedding-001"}
 
 
 def test_un_fournisseur_inconnu_est_refuse_au_demarrage():

@@ -1,0 +1,391 @@
+"""
+Les textes FIXES de BeRing, en français, néerlandais et anglais.
+
+Fixes à dessein : ce qui engage (l'accord RGPD), ce qui doit être exact (une
+fiche de contact, un code de proposition) et ce qui ne doit jamais trahir une
+identité (la carte anonyme) ne passe pas par un modèle. Le modèle rédige la
+conversation ; ces textes-ci, il ne les touche pas.
+
+Vouvoiement en français, « u » en néerlandais (usage belge), comme dans les
+consignes de langue des prompts.
+"""
+from __future__ import annotations
+
+LANGUES = ("fr", "nl", "en")
+
+# ── Les vocabulaires fermés du profil (filtrés en SQL, affichés sur les cartes) ──
+
+SECTEURS: dict[str, dict[str, str]] = {
+    "tech": {"fr": "tech et logiciel", "nl": "tech en software", "en": "tech and software"},
+    "industrie": {"fr": "industrie", "nl": "industrie", "en": "manufacturing"},
+    "commerce": {"fr": "commerce et distribution", "nl": "handel en distributie", "en": "retail and distribution"},
+    "horeca": {"fr": "horeca et tourisme", "nl": "horeca en toerisme", "en": "hospitality and tourism"},
+    "sante": {"fr": "santé", "nl": "gezondheid", "en": "healthcare"},
+    "finance": {"fr": "finance et assurance", "nl": "financiën en verzekeringen", "en": "finance and insurance"},
+    "immobilier": {"fr": "immobilier et construction", "nl": "vastgoed en bouw", "en": "real estate and construction"},
+    "energie": {"fr": "énergie et environnement", "nl": "energie en milieu", "en": "energy and environment"},
+    "agro": {"fr": "agroalimentaire", "nl": "voeding en landbouw", "en": "food and agriculture"},
+    "logistique": {"fr": "transport et logistique", "nl": "transport en logistiek", "en": "transport and logistics"},
+    "services": {"fr": "services aux entreprises", "nl": "zakelijke dienstverlening", "en": "business services"},
+    "conseil": {"fr": "conseil", "nl": "consultancy", "en": "consulting"},
+    "juridique": {"fr": "juridique", "nl": "juridisch", "en": "legal"},
+    "education": {"fr": "éducation et formation", "nl": "onderwijs en opleiding", "en": "education and training"},
+    "media": {"fr": "médias, culture et création", "nl": "media, cultuur en creatie", "en": "media, culture and creative"},
+    "public": {"fr": "public et associatif", "nl": "publiek en non-profit", "en": "public and non-profit"},
+    "autre": {"fr": "autre secteur", "nl": "andere sector", "en": "other sector"},
+}
+
+TAILLES: dict[str, dict[str, str]] = {
+    "solo": {"fr": "indépendant", "nl": "zelfstandige", "en": "self-employed"},
+    "2-10": {"fr": "2 à 10 personnes", "nl": "2 tot 10 mensen", "en": "2 to 10 people"},
+    "11-50": {"fr": "11 à 50 personnes", "nl": "11 tot 50 mensen", "en": "11 to 50 people"},
+    "51-250": {"fr": "51 à 250 personnes", "nl": "51 tot 250 mensen", "en": "51 to 250 people"},
+    "250+": {"fr": "plus de 250 personnes", "nl": "meer dan 250 mensen", "en": "over 250 people"},
+}
+
+REGIONS: dict[str, dict[str, str]] = {
+    "bruxelles": {"fr": "Bruxelles", "nl": "Brussel", "en": "Brussels"},
+    "wallonie": {"fr": "Wallonie", "nl": "Wallonië", "en": "Wallonia"},
+    "flandre": {"fr": "Flandre", "nl": "Vlaanderen", "en": "Flanders"},
+    "hors_belgique": {"fr": "hors de Belgique", "nl": "buiten België", "en": "outside Belgium"},
+}
+
+STADES: dict[str, dict[str, str]] = {
+    "idee": {"fr": "au stade de l'idée", "nl": "in de ideefase", "en": "at the idea stage"},
+    "lancement": {"fr": "en lancement", "nl": "in de opstartfase", "en": "launching"},
+    "croissance": {"fr": "en croissance", "nl": "in groei", "en": "growing"},
+    "etablie": {"fr": "entreprise établie", "nl": "gevestigd bedrijf", "en": "established company"},
+    "transmission": {"fr": "en transmission ou cession", "nl": "in overdracht", "en": "in transfer or sale"},
+}
+
+VOCABULAIRES = {"secteur": SECTEURS, "taille": TAILLES, "region": REGIONS, "stade": STADES}
+
+
+def libelle(vocabulaire: str, cle: str | None, langue: str) -> str | None:
+    if not cle:
+        return None
+    valeurs = VOCABULAIRES[vocabulaire].get(cle)
+    return valeurs.get(langue, valeurs["fr"]) if valeurs else None
+
+
+# ── Les textes ───────────────────────────────────────────────────────────────
+
+TEXTES: dict[str, dict[str, str]] = {
+    "accord": {
+        "fr": "Bonjour{nom} ! Ici BeRing, le cercle qui met en relation les dirigeants de "
+              "Belgique — toujours avec l'accord des deux.\n\nPour vous accompagner, je garde "
+              "votre profil et nos échanges, et je vous écris ici quand j'ai quelqu'un pour "
+              "vous. Quand je cherche une mise en relation, je ne "
+              "partage que des informations ANONYMES ; votre identité n'est révélée qu'après "
+              "votre accord et celui de l'autre personne. Les retours après rencontre ne "
+              "servent que de manière agrégée.{lien}\n\nÊtes-vous d'accord ?",
+        "nl": "Hallo{nom}! Hier BeRing, de kring die ondernemers in België met elkaar in "
+              "contact brengt — altijd met het akkoord van beiden.\n\nOm u te begeleiden, "
+              "bewaar ik uw profiel en onze gesprekken, en stuur ik u hier een bericht als ik "
+              "iemand voor u heb. Bij het zoeken naar een contact deel ik "
+              "enkel ANONIEME informatie; uw identiteit wordt pas onthuld na uw akkoord én dat "
+              "van de andere persoon. Feedback na een ontmoeting wordt enkel geaggregeerd "
+              "gebruikt.{lien}\n\nGaat u akkoord?",
+        "en": "Hello{nom}! BeRing here, the circle that connects business leaders in Belgium "
+              "— always with both sides' consent.\n\nTo help you, I keep your profile and our "
+              "conversations, and I message you here when I have someone for you. When I look for an introduction, I only share ANONYMOUS "
+              "information; your identity is revealed only after you and the other person "
+              "both agree. Feedback after meetings is only used in aggregate.{lien}\n\n"
+              "Do you agree?",
+    },
+    "lien_confidentialite": {
+        "fr": "\n\nLe détail : {url}", "nl": "\n\nMeer details: {url}", "en": "\n\nDetails: {url}",
+    },
+    "bouton_accord_oui": {"fr": "J'accepte", "nl": "Akkoord", "en": "I agree"},
+    "bouton_accord_non": {"fr": "Non merci", "nl": "Nee, bedankt", "en": "No thanks"},
+    "accord_rappel": {
+        "fr": "Pour que je puisse vous aider, j'ai d'abord besoin de votre accord.",
+        "nl": "Om u te kunnen helpen, heb ik eerst uw akkoord nodig.",
+        "en": "Before I can help, I need your agreement.",
+    },
+    "accord_refuse": {
+        "fr": "C'est noté : je ne garde rien de plus. Si vous changez d'avis, écrivez-moi "
+              "simplement, je vous reposerai la question.",
+        "nl": "Genoteerd: ik bewaar verder niets. Verandert u van gedachten, stuur me gewoon "
+              "een bericht.",
+        "en": "Noted: I won't keep anything further. If you change your mind, just message me.",
+    },
+    "resume_profil": {
+        "fr": "Voici ce que j'ai retenu de vous :\n\n{lignes}\n\nC'est juste ? Si quelque chose "
+              "cloche, corrigez-moi simplement en répondant.",
+        "nl": "Dit heb ik over u onthouden:\n\n{lignes}\n\nKlopt dit? Zo niet, verbeter me "
+              "gewoon in een antwoord.",
+        "en": "Here is what I've noted about you:\n\n{lignes}\n\nIs this right? If anything is "
+              "off, just correct me in a reply.",
+    },
+    "bouton_profil_ok": {"fr": "C'est juste", "nl": "Dat klopt", "en": "That's right"},
+    "profil_confirme": {
+        "fr": "Merci ! Vous pouvez m'écrire ici dès que vous cherchez quelqu'un.",
+        "nl": "Bedankt! Stuur me hier een bericht zodra u iemand zoekt.",
+        "en": "Thank you! Message me here whenever you're looking for someone.",
+    },
+    "proposition_a": {
+        "fr": "J'ai peut-être quelqu'un pour vous 👇\n\n{carte}\n\nPourquoi : {raison}\n\n"
+              "Souhaitez-vous que je vous présente ? (réf. {code})",
+        "nl": "Ik heb misschien iemand voor u 👇\n\n{carte}\n\nWaarom: {raison}\n\n"
+              "Wilt u dat ik u voorstel? (ref. {code})",
+        "en": "I may have someone for you 👇\n\n{carte}\n\nWhy: {raison}\n\n"
+              "Would you like me to introduce you? (ref. {code})",
+    },
+    "bouton_a_oui": {"fr": "Oui, présentez-nous", "nl": "Ja, stel ons voor", "en": "Yes, introduce us"},
+    "bouton_a_non": {"fr": "Non merci", "nl": "Nee, bedankt", "en": "No thanks"},
+    "a_accepte": {
+        "fr": "Parfait. Je contacte la personne et je reviens vers vous dès qu'elle a répondu.",
+        "nl": "Perfect. Ik contacteer de persoon en kom bij u terug zodra die geantwoord heeft.",
+        "en": "Great. I'll reach out to them and get back to you as soon as they reply.",
+    },
+    "a_refuse": {
+        "fr": "Bien noté. Qu'est-ce qui ne convenait pas ? Votre réponse m'aide à mieux chercher.",
+        "nl": "Genoteerd. Wat paste er niet? Uw antwoord helpt me beter te zoeken.",
+        "en": "Noted. What wasn't right? Your answer helps me search better.",
+    },
+    "proposition_b": {
+        "fr": "Bonjour{nom} ! Quelqu'un du cercle BeRing pourrait vraiment profiter de votre "
+              "expérience 👇\n\n{carte}\n\nPourquoi vous : {raison}\n\nAccepteriez-vous un "
+              "échange ? Vous restez anonyme tant que vous n'avez pas dit oui. (réf. {code})",
+        "nl": "Hallo{nom}! Iemand uit de BeRing-kring zou veel hebben aan uw ervaring 👇\n\n"
+              "{carte}\n\nWaarom u: {raison}\n\nStaat u open voor een gesprek? U blijft anoniem "
+              "zolang u geen ja zegt. (ref. {code})",
+        "en": "Hello{nom}! Someone in the BeRing circle could really benefit from your "
+              "experience 👇\n\n{carte}\n\nWhy you: {raison}\n\nWould you be open to a chat? "
+              "You stay anonymous until you say yes. (ref. {code})",
+    },
+    "bouton_b_oui": {"fr": "Oui, avec plaisir", "nl": "Ja, graag", "en": "Yes, happy to"},
+    "bouton_b_non": {"fr": "Pas cette fois", "nl": "Deze keer niet", "en": "Not this time"},
+    "relance_b": {
+        "fr": "Petit rappel : quelqu'un aimerait échanger avec vous (réf. {code}). Êtes-vous partant ?",
+        "nl": "Kleine herinnering: iemand wil graag met u praten (ref. {code}). Doet u mee?",
+        "en": "A quick reminder: someone would like to talk with you (ref. {code}). Are you in?",
+    },
+    "b_refuse": {
+        "fr": "Bien compris, merci pour votre réponse. Puis-je vous demander pourquoi ? "
+              "(facultatif — cela m'aide à mieux cibler)",
+        "nl": "Begrepen, bedankt voor uw antwoord. Mag ik vragen waarom? (vrijblijvend — het "
+              "helpt me beter te richten)",
+        "en": "Understood, thanks for your reply. May I ask why? (optional — it helps me "
+              "target better)",
+    },
+    "merci_raison": {
+        "fr": "Merci, c'est précieux. Je le transmets avec tact.",
+        "nl": "Bedankt, dat is waardevol. Ik geef het tactvol door.",
+        "en": "Thank you, that's helpful. I'll pass it on tactfully.",
+    },
+    "presentation": {
+        "fr": "Bonne nouvelle : l'échange est accepté des deux côtés 🎉\n\n{fiche}\n\n{raison}\n\n"
+              "Je lui ai aussi transmis vos coordonnées. À vous de jouer !",
+        "nl": "Goed nieuws: het gesprek is aan beide kanten aanvaard 🎉\n\n{fiche}\n\n{raison}\n\n"
+              "Ik heb uw gegevens ook doorgegeven. Aan u!",
+        "en": "Good news: both sides have agreed to connect 🎉\n\n{fiche}\n\n{raison}\n\n"
+              "I've shared your details with them too. Over to you!",
+    },
+    "refus_b_pour_a": {
+        "fr": "La personne que je vous avais proposée n'est pas disponible pour cet échange.{raison} "
+              "Je continue de chercher pour vous.",
+        "nl": "De persoon die ik had voorgesteld is niet beschikbaar voor dit gesprek.{raison} "
+              "Ik zoek verder voor u.",
+        "en": "The person I suggested isn't available for this conversation.{raison} "
+              "I'll keep looking for you.",
+    },
+    "expiration_b_pour_a": {
+        "fr": "Pas de réponse de la personne dans les temps : je comprends que ce n'est pas le "
+              "bon moment pour elle. Je continue de chercher pour vous.",
+        "nl": "Geen antwoord van de persoon binnen de termijn: blijkbaar is het nu geen goed "
+              "moment. Ik zoek verder voor u.",
+        "en": "No reply from them in time: it seems it isn't the right moment for them. "
+              "I'll keep looking for you.",
+    },
+    "refus_admin_pour_a": {
+        "fr": "Après vérification, je ne pense pas que ce soit la meilleure personne pour vous. "
+              "Je continue de chercher.",
+        "nl": "Na controle denk ik niet dat dit de beste persoon voor u is. Ik zoek verder.",
+        "en": "On reflection, I don't think this is the best person for you. I'll keep looking.",
+    },
+    "pas_de_match": {
+        "fr": "Je n'ai pas encore la bonne personne pour cette demande. Je préfère vous le dire "
+              "franchement plutôt que de vous proposer un profil approximatif. Je la garde "
+              "ouverte et je reviens vers vous dès qu'un bon profil nous rejoint.{piste}",
+        "nl": "Ik heb nog niet de juiste persoon voor deze vraag. Ik zeg het u liever eerlijk "
+              "dan u een benaderend profiel voor te stellen. Ik houd ze open en kom bij u terug "
+              "zodra er een goed profiel bijkomt.{piste}",
+        "en": "I don't have the right person for this request yet. I'd rather tell you honestly "
+              "than suggest a so-so profile. I'll keep it open and come back to you as soon as a "
+              "good profile joins.{piste}",
+    },
+    "piste": {
+        "fr": "\n\nUne piste à laquelle vous n'avez peut-être pas pensé : {piste}",
+        "nl": "\n\nEen spoor waar u misschien niet aan dacht: {piste}",
+        "en": "\n\nAn idea you may not have considered: {piste}",
+    },
+    "demande_expiree": {
+        "fr": "Votre demande est restée sans bon profil depuis {jours} jours : je la clos. "
+              "Écrivez-moi si elle est toujours d'actualité, je relance la recherche.",
+        "nl": "Uw vraag bleef {jours} dagen zonder goed profiel: ik sluit ze af. Laat het me "
+              "weten als ze nog actueel is, dan zoek ik opnieuw.",
+        "en": "Your request has had no good match for {jours} days, so I'm closing it. Message "
+              "me if it's still relevant and I'll search again.",
+    },
+    "pause": {
+        "fr": "C'est noté : je mets mes propositions en pause. Écrivez « reprendre » quand vous le souhaitez.",
+        "nl": "Genoteerd: ik pauzeer mijn voorstellen. Schrijf « hervatten » wanneer u wilt.",
+        "en": "Noted: I'm pausing my suggestions. Write \"resume\" whenever you like.",
+    },
+    "reprise": {
+        "fr": "Avec plaisir, je reprends mes recherches pour vous.",
+        "nl": "Graag, ik hervat mijn zoektocht voor u.",
+        "en": "Happy to — I'm resuming my search for you.",
+    },
+    "suppression": {
+        "fr": "Pour supprimer vos données, il suffit d'écrire à {email} : l'équipe s'en occupe "
+              "et vous confirme la suppression.",
+        "nl": "Om uw gegevens te laten verwijderen, mailt u naar {email}: het team regelt het "
+              "en bevestigt de verwijdering.",
+        "en": "To delete your data, just email {email}: the team will handle it and confirm "
+              "the deletion.",
+    },
+    "demande_massive": {
+        "fr": "Je ne fais pas de mises en relation en nombre : chaque présentation est choisie, "
+              "une à la fois. Dites-moi plutôt la personne qui vous aiderait le plus en ce moment.",
+        "nl": "Ik maak geen contacten in bulk: elke kennismaking is gekozen, één per keer. "
+              "Vertel me liever wie u nu het meest zou helpen.",
+        "en": "I don't do introductions in bulk: each one is hand-picked, one at a time. Tell "
+              "me instead who would help you most right now.",
+    },
+    "expert_pas_de_demande": {
+        "fr": "Merci ! Votre rôle dans le cercle est surtout d'aider les autres : si vous avez "
+              "besoin de quelqu'un, dites-le à l'équipe, elle s'en occupe personnellement.",
+        "nl": "Bedankt! Uw rol in de kring is vooral anderen helpen: hebt u zelf iemand nodig, "
+              "laat het het team weten, dat regelt het persoonlijk.",
+        "en": "Thank you! Your role in the circle is mainly to help others: if you need "
+              "someone, tell the team and they'll handle it personally.",
+    },
+    "annule_pour_b": {
+        "fr": "La personne n'a finalement plus besoin de cet échange (réf. {code}). Merci pour "
+              "votre disponibilité !",
+        "nl": "De persoon heeft dit gesprek uiteindelijk niet meer nodig (ref. {code}). Bedankt "
+              "voor uw beschikbaarheid!",
+        "en": "The person no longer needs this conversation after all (ref. {code}). Thank you "
+              "for being available!",
+    },
+    "bienvenue": {
+        "fr": "Merci ! Pour bien vous connaître : quel est votre rôle, dans quelle entreprise, "
+              "et que cherchez-vous en ce moment ?",
+        "nl": "Bedankt! Om u goed te leren kennen: wat is uw rol, in welk bedrijf, en wat "
+              "zoekt u op dit moment?",
+        "en": "Thank you! To get to know you: what's your role, at which company, and what "
+              "are you looking for right now?",
+    },
+    "q_role": {
+        "fr": "Quel est votre rôle, et dans quelle entreprise ?",
+        "nl": "Wat is uw rol, en in welk bedrijf?",
+        "en": "What's your role, and at which company?",
+    },
+    "q_sector": {
+        "fr": "Dans quel secteur travaillez-vous ?",
+        "nl": "In welke sector bent u actief?",
+        "en": "Which sector do you work in?",
+    },
+    "q_region": {
+        "fr": "Où êtes-vous basé : Bruxelles, Wallonie, Flandre ?",
+        "nl": "Waar bent u gevestigd: Brussel, Vlaanderen, Wallonië?",
+        "en": "Where are you based: Brussels, Flanders, Wallonia?",
+    },
+    "q_offers": {
+        "fr": "Et vous, qu'aimeriez-vous apporter aux autres membres : une expertise, un "
+              "réseau, une expérience ?",
+        "nl": "En wat zou u zelf aan andere leden kunnen bieden: expertise, een netwerk, "
+              "ervaring?",
+        "en": "And what could you offer other members: expertise, a network, experience?",
+    },
+    "recherche_lancee": {
+        "fr": "Bien noté. Je regarde qui, dans le cercle, pourrait vous aider, et je reviens "
+              "vers vous ici.",
+        "nl": "Genoteerd. Ik bekijk wie in de kring u kan helpen en kom hier bij u terug.",
+        "en": "Noted. I'll look at who in the circle could help and get back to you here.",
+    },
+    "demande_annulee": {
+        "fr": "C'est noté, j'arrête cette recherche.",
+        "nl": "Genoteerd, ik stop deze zoektocht.",
+        "en": "Noted, I'm stopping this search.",
+    },
+    "trop_de_demandes": {
+        "fr": "Vous avez déjà trois demandes en cours : je me concentre sur elles. Dites-moi "
+              "si l'une d'elles n'est plus d'actualité.",
+        "nl": "U hebt al drie lopende vragen: ik concentreer me daarop. Laat het me weten als "
+              "er een niet meer actueel is.",
+        "en": "You already have three requests in progress, so I'm focusing on those. Let me "
+              "know if one is no longer relevant.",
+    },
+    "merci_raison_a": {
+        "fr": "Merci, j'en tiens compte pour la suite de ma recherche.",
+        "nl": "Bedankt, ik houd er rekening mee bij het verder zoeken.",
+        "en": "Thank you, I'll take that into account as I keep looking.",
+    },
+    "deja_traite": {
+        "fr": "Cette proposition n'attend plus de réponse (réf. {code}).",
+        "nl": "Dit voorstel wacht niet meer op een antwoord (ref. {code}).",
+        "en": "This proposal no longer needs an answer (ref. {code}).",
+    },
+    "attente_equipe": {
+        "fr": "Votre accord est bien noté (réf. {code}) : l'équipe vérifie la proposition, "
+              "puis je contacte la personne.",
+        "nl": "Uw akkoord is genoteerd (ref. {code}): het team controleert het voorstel, "
+              "daarna contacteer ik de persoon.",
+        "en": "Your agreement is noted (ref. {code}): the team is checking the proposal, then "
+              "I'll reach out to the person.",
+    },
+    "pas_plus": {
+        "fr": "Je ne peux pas en dire plus tant que vous n'avez pas tous les deux accepté "
+              "l'échange.",
+        "nl": "Meer kan ik niet zeggen zolang u allebei het gesprek niet aanvaard hebt.",
+        "en": "I can't say more until you've both agreed to connect.",
+    },
+    "suppression_equipe": {
+        "fr": "C'est noté : l'équipe vous recontacte pour supprimer vos données.",
+        "nl": "Genoteerd: het team neemt contact met u op om uw gegevens te verwijderen.",
+        "en": "Noted: the team will contact you to delete your data.",
+    },
+    "indisponible": {
+        "fr": "Merci pour votre message. Je reviens vers vous très vite ici.",
+        "nl": "Bedankt voor uw bericht. Ik kom hier heel snel bij u terug.",
+        "en": "Thank you for your message. I'll get back to you here very soon.",
+    },
+    "repli": {
+        "fr": "Merci, c'est bien noté.", "nl": "Bedankt, goed genoteerd.", "en": "Thanks, noted.",
+    },
+    "non_lisible": {
+        "fr": "Je ne lis encore que les messages écrits. Pouvez-vous me l'écrire ?",
+        "nl": "Ik lees voorlopig alleen geschreven berichten. Kunt u het mij schrijven?",
+        "en": "For now I can only read written messages. Could you type it for me?",
+    },
+}
+
+# Les libellés du résumé de profil et de la fiche.
+CHAMPS: dict[str, dict[str, str]] = {
+    "role": {"fr": "Rôle", "nl": "Rol", "en": "Role"},
+    "entreprise": {"fr": "Entreprise", "nl": "Bedrijf", "en": "Company"},
+    "secteur": {"fr": "Secteur", "nl": "Sector", "en": "Sector"},
+    "taille": {"fr": "Taille", "nl": "Grootte", "en": "Size"},
+    "region": {"fr": "Région", "nl": "Regio", "en": "Region"},
+    "stade": {"fr": "Stade", "nl": "Fase", "en": "Stage"},
+    "besoins": {"fr": "Ce que vous cherchez", "nl": "Wat u zoekt", "en": "What you're looking for"},
+    "apports": {"fr": "Ce que vous pouvez apporter", "nl": "Wat u kunt bijdragen", "en": "What you can offer"},
+    "langues": {"fr": "Langues", "nl": "Talen", "en": "Languages"},
+    "apporte": {"fr": "Peut apporter", "nl": "Kan bijdragen", "en": "Can offer"},
+    "cherche": {"fr": "Cherche", "nl": "Zoekt", "en": "Looking for"},
+}
+
+
+def t(cle: str, langue: str | None, **valeurs: str) -> str:
+    """Le texte `cle` dans la langue du membre (français à défaut), complété."""
+    textes = TEXTES[cle]
+    modele = textes.get(langue or "fr") or textes["fr"]
+    return modele.format(**valeurs) if valeurs else modele
+
+
+def champ(cle: str, langue: str | None) -> str:
+    return CHAMPS[cle].get(langue or "fr") or CHAMPS[cle]["fr"]

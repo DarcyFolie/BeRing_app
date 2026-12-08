@@ -6,6 +6,7 @@ datée s'ajoute dans le bon fichier — jamais dans `CLAUDE.md`, qui reste court
 | Fichier | Thème |
 |---|---|
 | `socle.md` | phase 0 : base, file de tâches, WhatsApp, modèles, déploiement |
+| `mise-en-relation.md` | phases 1 et 2 : orchestrateur, profil, boîte d'envoi, matching, double accord |
 
 Format d'une entrée : `## AAAA-MM-JJ — titre`, puis le constat, la cause, la décision, et le
 test qui la tient.

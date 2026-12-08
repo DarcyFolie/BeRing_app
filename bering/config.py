@@ -81,6 +81,32 @@ class Settings(BaseSettings):
     # membres lisent ; `fast` classe, extrait, résume.
     llm_role_writer: str = "claude"
     llm_role_fast: str = "gemini"
+    # Les vecteurs du matching. Une autre dimension que 768 exige une migration.
+    llm_role_embed: str = "gemini:gemini-embedding-001"
+
+    # ── Le matching et le double opt-in (spécification § 4.4 à 4.7, § 6) ──
+    # Score minimal (0-100) d'un « bon match » : en dessous, on le dit
+    # franchement plutôt que de proposer un mauvais profil.
+    match_threshold: int = 70
+    # Candidats passés au classement par le modèle, après filtres et vecteurs.
+    match_candidates: int = 12
+    # Rareté : une sollicitation (proposition reçue en B) tous les N jours.
+    cap_days: int = 3
+    # Délais de réponse : A (il a demandé), B (relance à mi-chemin).
+    answer_a_days: int = 7
+    answer_b_hours: int = 72
+    reminder_b_hours: int = 36
+    # Le temps laissé à B pour dire pourquoi il refuse, avant de prévenir A.
+    refusal_relay_hours: int = 12
+    # Une demande sans bon profil reste ouverte ce temps-là.
+    request_ttl_days: int = 42
+    # Validation des propositions par l'équipe, avant B : la valeur de départ ;
+    # « validation on/off » sur WhatsApp la change (table app_settings).
+    admin_validation_default: bool = True
+    # Où écrire pour les actions définitives (suppression, § 4.9) ; la politique
+    # de confidentialité, citée à l'accueil.
+    contact_email: str = ""
+    privacy_url: str = ""
 
     # ── WhatsApp (Cloud API de Meta) ──────────────────────────────────────
     # Les quatre premiers vont ensemble : un webhook sans secret ne peut pas
@@ -97,6 +123,10 @@ class Settings(BaseSettings):
     # Où le simulateur poste les notifications qu'il fabrique : le webhook de
     # CE processus.
     whatsapp_simulator_webhook_url: str = "http://127.0.0.1:8000/whatsapp/webhook"
+    # Le modèle de message (approuvé par Meta) qui rouvre la fenêtre de 24 h :
+    # « BeRing a du nouveau pour vous ». Vide : les messages attendent que le
+    # membre écrive (boîte aux lettres, services/envoi.notifier).
+    whatsapp_template_news: str = ""
 
     # ── Propriétés dérivées ───────────────────────────────────────────────
 

@@ -29,7 +29,7 @@ from bering.llm.fournisseurs.gemini import Gemini
 from bering.llm.fournisseurs.mistral import Mistral
 from bering.llm.quarantaine import nettoyer_sortie, nettoyer_structure
 from bering.llm.sortie_json import premier_objet
-from bering.llm.types import LLMRequest, LLMResult, Role
+from bering.llm.types import EmbedRequest, EmbedResult, LLMRequest, LLMResult, Role
 
 logger = logging.getLogger(__name__)
 
@@ -60,6 +60,7 @@ class LLMService:
         self._routes = {
             Role.WRITER: _route(settings.llm_role_writer),
             Role.FAST: _route(settings.llm_role_fast),
+            Role.EMBED: _route(settings.llm_role_embed),
         }
         for role, (nom, _) in self._routes.items():
             if nom not in CONSTRUCTEURS:
@@ -110,7 +111,35 @@ class LLMService:
         await self._compter(role, demande, resultat)
         return resultat
 
-    async def _compter(self, role: Role, demande: LLMRequest, r: LLMResult) -> None:
+    async def embed(self, demande: EmbedRequest) -> EmbedResult:
+        """Des vecteurs, par le rôle `embed`. Compté comme tout appel."""
+        nom, modele = self.route(Role.EMBED)
+        fournisseur = self._fournisseurs.get(nom)
+        debut = time.monotonic()
+        if fournisseur is None:
+            resultat = EmbedResult.echec(nom, modele, "non_configure")
+        elif not hasattr(fournisseur, "embed"):
+            resultat = EmbedResult.echec(nom, modele, "non_supporte")
+        else:
+            try:
+                resultat = await fournisseur.embed(modele, demande)
+            except Exception:
+                logger.exception("[LLM] Erreur inattendue (vecteurs %s:%s, %s).",
+                                 nom, modele, demande.purpose)
+                resultat = EmbedResult.echec(nom, modele, "inattendue")
+        if resultat.ok and len(resultat.vectors) != len(demande.texts):
+            resultat = EmbedResult.echec(nom, modele, "incomplet")
+        if resultat.ok and any(len(v) != demande.dimensions for v in resultat.vectors):
+            resultat = EmbedResult.echec(nom, modele, "dimension")
+        resultat.latency_ms = int((time.monotonic() - debut) * 1000)
+        if not resultat.ok:
+            logger.warning("[LLM] Échec %s (vecteurs %s:%s, %s).", resultat.error_kind,
+                           nom, modele, demande.purpose)
+        await self._compter(Role.EMBED, demande, resultat)
+        return resultat
+
+    async def _compter(self, role: Role, demande: LLMRequest | EmbedRequest,
+                       r: LLMResult | EmbedResult) -> None:
         if self._sessions is None:
             return
         u = r.usage

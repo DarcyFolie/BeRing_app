@@ -14,7 +14,7 @@ docker compose down                            # arrêter (le volume bering_pgda
 ### Tests et qualité
 
 ```bash
-docker compose exec backend python -m pytest                    # tout (≈ 25 s)
+docker compose exec backend python -m pytest                    # tout : 159 tests (≈ 20 s)
 docker compose exec backend python -m pytest tests/test_tour.py -x
 docker compose exec backend ruff check bering migrations tests
 ```
@@ -30,9 +30,31 @@ Aucun test n'appelle Meta ni un modèle : le simulateur et un faux fournisseur l
 | `test_base.py` | migrations sans écart, CHECK des statuts = code, chiffrement et rotation, consentements |
 | `test_file.py` | dédoublonnage, un tour à la fois par membre, recul, abandon, bail expiré |
 | `test_webhook.py` | signature, idempotence, rafale = un tour, statuts qui ne reculent pas |
-| `test_envoi.py` | fenêtre de 24 h, accord pour un modèle, refus de Meta, ce qu'on réessaie ou non |
+| `test_envoi.py` | fenêtre de 24 h, accord pour un modèle, refus de Meta, ce qu'on réessaie ou non ; la boîte d'envoi (ordre, attente hors fenêtre, réponse perdue, envois concurrents) |
 | `test_llm.py` | comptage de chaque appel, JSON, quarantaine, garde de structure des imports |
-| `test_tour.py` | **la phase 0 de bout en bout** : un message envoyé et reçu |
+| `test_tour.py` | un tour de bout en bout : accord d'abord, rafale, reprise, panne de Meta rejouée sans redécider |
+| `test_orchestrateur.py` | analyse → actions : accueil et questions, profil et sources, demandes (vague, massive, plafond), pause, suppression, gardes |
+| `test_matching.py` | filtres stricts, langue, ordre des vecteurs, seuil, anonymat du classement, panne rejouée |
+| `test_opt_in.py` | double accord : A, validation de l'équipe, B, présentation, refus et raison relayée, délais et relance |
+| `test_admin.py` | commandes de l'équipe sur WhatsApp (sans modèle, journalisées) |
+
+Le faux fournisseur (`tests/faux.py`) passe par `LLMService` comme un vrai : chaque test
+scénarise ce que rend chaque usage (`analyse_tour`, `reponse_membre`, `classement`,
+`relais_refus`) et les vecteurs sont des sacs de mots hachés.
+
+### Banc LIVE des prompts
+
+```bash
+docker compose exec backend python -m pytest tests/bench_prompts.py -v -s -rs
+docker compose exec backend python -m pytest tests/bench_prompts.py -k classement -s
+```
+
+33 cas sur de VRAIS modèles (Vertex UE), la base de test et le simulateur : l'analyse d'un tour
+en fr, nl, en (14), le classement sur le cercle de démonstration (10), la rédaction (4), le
+relais d'un refus (4), un parcours complet jusqu'à la présentation. Ignoré sans
+`GOOGLE_CLOUD_PROJECT` (ou clé) ; une sonde ignore le banc si un rôle est injoignable. Chaque
+cas imprime ce que le modèle a rendu (`-s`) ; les appels sont comptés dans `llm_calls` de
+`bering_test`.
 
 ### Migrations
 
@@ -46,7 +68,8 @@ docker compose exec backend alembic check     # doit dire « No new upgrade oper
 ### CLI de l'équipe
 
 ```bash
-docker compose exec backend python -m bering.cli llm-check
+docker compose exec backend python -m bering.cli llm-check       # writer, fast ET vecteurs
+docker compose exec backend python -m bering.cli demo-membres    # dev : 17 membres fictifs (+32 499 00 01 01 à 17)
 docker compose exec backend python -m bering.cli membre-ajouter --tel "+32 470 12 34 56" --prenom Camille --langue fr --accord
 docker compose exec backend python -m bering.cli modele --tel "+32 470 12 34 56"            # hello_world
 docker compose exec backend python -m bering.cli envoyer --tel "+32 470 12 34 56" --texte "…"  # fenêtre de 24 h
@@ -61,8 +84,9 @@ docker compose exec backend python -m bering.cli file
 | Route | Rôle |
 |---|---|
 | `GET /dev/wa/console` | page de discussion (le téléphone d'un membre) |
-| `POST /dev/wa/inbound` | `{"phone", "name", "text"}` → notification SIGNÉE postée au vrai webhook |
-| `GET /dev/wa/thread?phone=…` | le fil d'un numéro, tel qu'en base |
+| `POST /dev/wa/inbound` | `{"phone", "name", "text", "button_id", "reply_to"}` → notification SIGNÉE postée au vrai webhook (un clic de bouton, une réponse « en citant ») |
+| `GET /dev/wa/thread?phone=…` | le fil d'un numéro, tel qu'en base, avec `wamid` et boutons |
+| `GET /dev/wa/members` | les membres, pour changer de téléphone dans la console |
 | `POST /dev/wa/graph/{version}/{pnid}/messages` | la Graph API : jeton, règle des 24 h, statuts renvoyés |
 
 ```bash
@@ -70,6 +94,26 @@ curl -s -X POST localhost:8010/dev/wa/inbound -H 'Content-Type: application/json
   -d '{"phone":"+32 470 12 34 56","name":"Camille","text":"Bonjour"}'
 curl -s "localhost:8010/dev/wa/thread?phone=%2B32470123456"
 ```
+
+Dans la console, les boutons des messages se cliquent, et un sélecteur change de membre :
+lancer `demo-membres`, écrire en tant que demandeur, puis passer sur le téléphone de la
+personne proposée pour accepter.
+
+## Les commandes de l'équipe sur WhatsApp
+
+Un numéro de `ADMIN_PHONES` qui écrit à BeRing parle à l'équipe, sans modèle ni accord.
+Chaque action est gardée dans `admin_actions`.
+
+| Commande | Effet |
+|---|---|
+| `✅ CODE` (ou `ok`, `oui` en citant le message) | valide une proposition : elle part vers B |
+| `❌ CODE raison` | la refuse ; A n'en sait rien, la recherche reprend |
+| `attente` | les propositions qui attendent l'équipe |
+| `fiche +32…` | le profil d'un membre |
+| `ajouter +32 475 … Prénom Nom [fr|nl|en] [accord]` | un membre de la base de départ |
+| `type +32… demandeur|hybride|expert`, `pause +32…`, `reprise +32…` | |
+| `validation on|off` | valider ou non chaque proposition avant B |
+| `stats` | demandes et propositions par statut |
 
 ## Ports
 
@@ -80,7 +124,7 @@ curl -s "localhost:8010/dev/wa/thread?phone=%2B32470123456"
 
 (Bhoa garde 8001 et 5435 ; les deux tournent ensemble sur le Mac.)
 
-## Les tables (phase 0)
+## Les tables
 
 | Table | Contenu |
 |---|---|
@@ -89,3 +133,12 @@ curl -s "localhost:8010/dev/wa/thread?phone=%2B32470123456"
 | `messages` | entrants et sortants, corps CHIFFRÉ, statut de traitement ou de livraison, code d'erreur de Meta |
 | `jobs` | la file de tâches |
 | `llm_calls` | chaque appel à un modèle : rôle, objet, jetons, latence, coût s'il est connu |
+| `member_profiles` | rôle, entreprise, projets, besoins, apports CHIFFRÉS ; secteur, taille, région, stade en clair (vocabulaire fermé, filtrable) ; source de chaque champ ; deux vecteurs (apports, besoins) |
+| `requests` | les demandes : brouillon, ouverte, en proposition, satisfaite, annulée, expirée ; vecteur de la demande |
+| `matches` | les propositions : code à 4 caractères, statut du double accord, score, raisons et aperçus pour chaque côté, raison d'un refus |
+| `admin_actions` | ce que l'équipe a fait, par qui |
+| `app_settings` | les réglages changés à chaud (`validation`) |
+
+Les tâches de la file : `tour_whatsapp`, `boite` (renvoyer une boîte après une panne),
+`chercher`, `plonger` (vecteurs d'un profil), `relayer_refus`, `expirer_a`, `relancer_b`,
+`expirer_b`, `expirer_demande`.

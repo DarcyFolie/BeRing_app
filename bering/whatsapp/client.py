@@ -38,8 +38,9 @@ logger = logging.getLogger(__name__)
 DELAI = httpx.Timeout(20.0, connect=5.0)
 # Trois essais en tout : l'immédiat, puis après 1 s, puis après 3 s.
 ATTENTES = (1.0, 3.0)
-# Longueur maximale du corps d'un message texte chez Meta.
+# Longueur maximale du corps d'un message texte chez Meta, et d'un message à boutons.
 LONGUEUR_MAX = 4096
+LONGUEUR_MAX_BOUTONS = 1024
 
 # Les codes qui disent « réessaie » : débit, panne passagère de Meta.
 CODES_PASSAGERS = {1, 2, 4, 17, 341, 80007, 130429, 131000, 131016, 131056, 133004}
@@ -155,6 +156,23 @@ class ClientWhatsApp:
             raise ValueError("Texte trop long pour un message WhatsApp : le découper avant.")
         charge: dict[str, Any] = {"recipient_type": "individual", "to": a, "type": "text",
                                   "text": {"body": texte, "preview_url": apercu_liens}}
+        if en_reponse_a:
+            charge["context"] = {"message_id": en_reponse_a}
+        return self._wamid(await self._appel(charge))
+
+    async def envoyer_boutons(self, a: str, texte: str, boutons: list[tuple[str, str]], *,
+                              en_reponse_a: str | None = None) -> str:
+        """
+        Un message à boutons de réponse (trois au plus). Chaque bouton :
+        (identifiant rendu dans la notification, titre de 20 caractères au plus).
+        """
+        if len(texte) > LONGUEUR_MAX_BOUTONS:
+            raise ValueError("Texte trop long pour un message à boutons (1024 caractères).")
+        charge: dict[str, Any] = {
+            "recipient_type": "individual", "to": a, "type": "interactive",
+            "interactive": {"type": "button", "body": {"text": texte}, "action": {"buttons": [
+                {"type": "reply", "reply": {"id": ident[:256], "title": titre[:20]}}
+                for ident, titre in boutons[:3]]}}}
         if en_reponse_a:
             charge["context"] = {"message_id": en_reponse_a}
         return self._wamid(await self._appel(charge))

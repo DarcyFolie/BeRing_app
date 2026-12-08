@@ -54,16 +54,25 @@ DELAIS_STATUTS: tuple[tuple[float, str], ...] = ((0.2, "sent"), (0.4, "delivered
 # ── Les notifications, telles que Meta les forme ──────────────────────────────
 
 def notification_message(pnid: str, numero: str, nom: str | None, wamid: str, texte: str,
-                         horodatage: int | None = None) -> dict[str, Any]:
+                         horodatage: int | None = None, *, bouton: str | None = None,
+                         cite: str | None = None) -> dict[str, Any]:
+    """Un message reçu ; `bouton` = l'identifiant du bouton cliqué (`texte` en est le titre)."""
+    message: dict[str, Any] = {"from": numero, "id": wamid,
+                               "timestamp": str(horodatage or int(time.time()))}
+    if bouton:
+        message |= {"type": "interactive", "interactive": {
+            "type": "button_reply", "button_reply": {"id": bouton, "title": texte}}}
+    else:
+        message |= {"type": "text", "text": {"body": texte}}
+    if cite:
+        message["context"] = {"from": "32000000000", "id": cite}
     return {"object": "whatsapp_business_account", "entry": [{"id": "WABA-SIM", "changes": [{
         "field": "messages",
         "value": {
             "messaging_product": "whatsapp",
             "metadata": {"display_phone_number": "32000000000", "phone_number_id": pnid},
             "contacts": [{"profile": {"name": nom or ""}, "wa_id": numero}],
-            "messages": [{"from": numero, "id": wamid,
-                          "timestamp": str(horodatage or int(time.time())),
-                          "type": "text", "text": {"body": texte}}],
+            "messages": [message],
         }}]}]}
 
 
@@ -145,6 +154,9 @@ class Entrant(BaseModel):
     phone: str
     name: str | None = None
     text: str
+    # Un bouton cliqué (son identifiant ; `text` est son titre), un message cité.
+    button_id: str | None = None
+    reply_to: str | None = None
 
 
 @router.post("/inbound")
@@ -157,7 +169,8 @@ async def inbound(entrant: Entrant, request: Request) -> dict[str, str]:
     wamid = "wamid.SIM.IN." + secrets.token_hex(12)
     pnid = request.app.state.ctx.whatsapp.config.phone_number_id
     rep = await poster(request.app, notification_message(pnid, numero, entrant.name, wamid,
-                                                         entrant.text))
+                                                         entrant.text, bouton=entrant.button_id,
+                                                         cite=entrant.reply_to))
     if rep.status_code != 200:
         raise HTTPException(status_code=502, detail=f"le webhook a répondu {rep.status_code}")
     return {"wamid": wamid, "phone": numero}
@@ -174,7 +187,20 @@ async def fil(phone: str, request: Request) -> list[dict[str, Any]]:
             select(Message).join(Member).where(Member.phone == numero)
             .order_by(Message.created_at))).scalars()
         return [{"direction": m.direction.value, "kind": m.kind, "body": m.body,
-                 "status": m.status.value, "at": m.created_at.isoformat()} for m in lignes]
+                 "status": m.status.value, "at": m.created_at.isoformat(),
+                 "wamid": m.wa_message_id,
+                 "buttons": (m.payload or {}).get("boutons", []) if m.kind == "interactive"
+                 and m.direction.value == "out" else []} for m in lignes]
+
+
+@router.get("/members")
+async def liste_membres(request: Request) -> list[dict[str, Any]]:
+    """Les membres connus, pour passer de l'un à l'autre dans la console."""
+    async with request.app.state.ctx.sessions() as session:
+        lignes = (await session.execute(select(Member).order_by(Member.created_at))).scalars()
+        return [{"phone": m.phone, "name": " ".join(x for x in (m.first_name, m.last_name) if x)
+                 or m.wa_profile_name or "", "admin": m.is_admin, "status": m.status.value}
+                for m in lignes]
 
 
 @router.get("/console", response_class=HTMLResponse)
@@ -205,11 +231,16 @@ CONSOLE = """<!doctype html>
   form button { border: 0; border-radius: 1.2rem; padding: 0 1.1rem; background: #075e54;
                 color: #fff; font-size: 1rem; }
   .vide { color: #667; text-align: center; margin-top: 3rem; font-size: .9rem; }
+  .boutons { display: flex; gap: .3rem; flex-wrap: wrap; margin-top: .4rem; }
+  .boutons button { border: 1px solid #075e54; background: #fff; color: #075e54;
+                    border-radius: 1rem; padding: .25rem .7rem; font-size: .85rem; cursor: pointer; }
+  header select { padding: .3rem; border-radius: .4rem; border: 0; font-size: .85rem; max-width: 14rem; }
 </style></head>
 <body>
 <header><strong>BeRing · simulateur</strong>
   <label>Numéro <input id="tel" value="+32 470 12 34 56" size="16"></label>
   <label>Nom <input id="nom" value="Camille" size="10"></label>
+  <select id="membres" title="Changer de membre"><option value="">membres…</option></select>
 </header>
 <main id="fil"><p class="vide">Écrivez comme si vous étiez un membre sur WhatsApp.</p></main>
 <form id="f"><input id="txt" placeholder="Message" autocomplete="off" autofocus>
@@ -231,10 +262,28 @@ async function rafraichir() {
     meta.className = 'meta' + (m.status === 'lu' ? ' lu' : '');
     meta.textContent = new Date(m.at).toLocaleTimeString() +
       (m.direction === 'out' ? ' ' + (coches[m.status] || m.status) : '');
+    if (m.buttons && m.buttons.length) {
+      const zone = document.createElement('div');
+      zone.className = 'boutons';
+      for (const b of m.buttons) {
+        const bt = document.createElement('button');
+        bt.textContent = b.titre;
+        bt.onclick = () => envoyer(b.titre, b.id);
+        zone.appendChild(bt);
+      }
+      d.appendChild(zone);
+    }
     d.appendChild(meta);
     return d;
   }));
   window.scrollTo(0, document.body.scrollHeight);
+}
+async function envoyer(texte, bouton) {
+  await fetch('/dev/wa/inbound', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({phone: document.getElementById('tel').value,
+                          name: document.getElementById('nom').value, text: texte,
+                          button_id: bouton || null})});
+  rafraichir();
 }
 document.getElementById('f').addEventListener('submit', async e => {
   e.preventDefault();
@@ -242,12 +291,29 @@ document.getElementById('f').addEventListener('submit', async e => {
   const texte = champ.value.trim();
   if (!texte) return;
   champ.value = '';
-  await fetch('/dev/wa/inbound', {method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({phone: document.getElementById('tel').value,
-                          name: document.getElementById('nom').value, text: texte})});
+  envoyer(texte);
+});
+async function membres() {
+  const r = await fetch('/dev/wa/members');
+  if (!r.ok) return;
+  const choix = document.getElementById('membres');
+  const actuel = choix.value;
+  choix.replaceChildren(new Option('membres…', ''), ...(await r.json()).map(m =>
+    new Option((m.admin ? '★ ' : '') + (m.name || '?') + ' · +' + m.phone + ' · ' + m.status,
+               JSON.stringify(m))));
+  choix.value = actuel;
+}
+document.getElementById('membres').addEventListener('change', e => {
+  if (!e.target.value) return;
+  const m = JSON.parse(e.target.value);
+  document.getElementById('tel').value = '+' + m.phone;
+  document.getElementById('nom').value = m.name;
+  fil.replaceChildren();
   rafraichir();
 });
 setInterval(rafraichir, 1000);
+setInterval(membres, 5000);
 rafraichir();
+membres();
 </script></body></html>
 """

@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 
 from alembic import context
+from pgvector.sqlalchemy import Vector
 from sqlalchemy.engine import Connection
 
 from bering.config import get_settings
@@ -38,6 +39,9 @@ def _rendre(type_, objet, autogen_context):
     """
     if type_ == "type" and isinstance(objet, (EncryptedString, EncryptedJSON)):
         return "sa.Text()"
+    if type_ == "type" and isinstance(objet, Vector):
+        autogen_context.imports.add("from pgvector.sqlalchemy import Vector")
+        return f"Vector({objet.dim})"
     return False
 
 

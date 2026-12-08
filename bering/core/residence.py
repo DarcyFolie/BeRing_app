@@ -47,7 +47,8 @@ MISTRAL_UE = "https://api.mistral.ai/"
 def fournisseurs_utilises(settings: Settings) -> set[str]:
     """Les fournisseurs qu'au moins un rôle désigne."""
     return {role.split(":", 1)[0].strip().lower()
-            for role in (settings.llm_role_writer, settings.llm_role_fast) if role}
+            for role in (settings.llm_role_writer, settings.llm_role_fast,
+                         settings.llm_role_embed) if role}
 
 
 def ecarts(settings: Settings) -> list[str]:

@@ -27,7 +27,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any
 
-from sqlalchemy import text, update
+from sqlalchemy import func, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -43,22 +43,27 @@ PARALLELE = 8                      # tâches menées de front par processus
 
 async def ajouter(session: AsyncSession, kind: str, payload: dict[str, Any], *,
                   dedup_key: str | None = None, concurrency_key: str | None = None,
-                  delai: timedelta = timedelta(0), max_attempts: int = 5) -> bool:
+                  delai: timedelta = timedelta(0), max_attempts: int = 5,
+                  avancer: bool = False) -> bool:
     """
     Ajoute une tâche DANS la transaction de l'appelant (qui valide).
-    Rend `False` si une tâche en attente porte déjà cette `dedup_key`.
+    Rend `False` si une tâche en attente porte déjà cette `dedup_key` — sauf
+    `avancer` : la tâche en attente est alors avancée à cette date si elle
+    est plus proche (une raison de refus arrivée tôt fait partir tout de suite
+    le relais prévu dans douze heures).
     """
-    requete = (
-        insert(Job)
-        .values(kind=kind, payload=payload, status=JobStatus.QUEUED, dedup_key=dedup_key,
-                concurrency_key=concurrency_key, run_at=maintenant() + delai,
-                attempts=0, max_attempts=max_attempts)
-        .on_conflict_do_nothing(
-            index_elements=[Job.dedup_key],
-            index_where=text("status = 'en_attente' AND dedup_key IS NOT NULL"))
-        .returning(Job.id)
-    )
-    return (await session.execute(requete)).scalar_one_or_none() is not None
+    insertion = insert(Job).values(
+        kind=kind, payload=payload, status=JobStatus.QUEUED, dedup_key=dedup_key,
+        concurrency_key=concurrency_key, run_at=maintenant() + delai,
+        attempts=0, max_attempts=max_attempts)
+    cible = {"index_elements": [Job.dedup_key],
+             "index_where": text("status = 'en_attente' AND dedup_key IS NOT NULL")}
+    if avancer:
+        requete = insertion.on_conflict_do_update(
+            **cible, set_={"run_at": func.least(Job.run_at, insertion.excluded.run_at)})
+    else:
+        requete = insertion.on_conflict_do_nothing(**cible)
+    return (await session.execute(requete.returning(Job.id))).scalar_one_or_none() is not None
 
 
 @dataclass(frozen=True)

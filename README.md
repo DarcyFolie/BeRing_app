@@ -20,8 +20,19 @@ Puis ouvrir **http://localhost:8010/dev/wa/console** : une page de discussion qu
 téléphone d'un membre. Le message passe par le vrai chemin — webhook signé, rangement, file,
 tour, envoi — et la réponse revient avec ses coches (envoyé, délivré, lu).
 
-Sans clé de modèle, BeRing répond avec un texte fixe dans la langue du membre (fr, nl, en).
-Avec un projet Google Cloud (Vertex), il rédige avec Claude : voir `.env.example`.
+Sans clé de modèle, BeRing demande l'accord puis répond avec un texte fixe dans la langue du
+membre (fr, nl, en). Avec un projet Google Cloud (Vertex), il comprend avec Gemini et rédige
+avec Claude : voir `.env.example`.
+
+Pour essayer une mise en relation :
+
+```bash
+docker compose exec backend python -m bering.cli demo-membres   # 17 membres fictifs
+```
+
+puis, dans la console, écrire une demande (« je cherche un CFO à temps partiel pour notre
+levée seed »), accepter la proposition, et passer sur le téléphone de la personne proposée
+(sélecteur de membre de la console) pour accepter à son tour.
 
 ## Tests
 
@@ -29,7 +40,9 @@ Avec un projet Google Cloud (Vertex), il rédige avec Claude : voir `.env.exampl
 docker compose exec backend python -m pytest
 ```
 
-Ils tournent sur la base `bering_test`, sans appeler ni Meta ni un modèle.
+Ils tournent sur la base `bering_test`, sans appeler ni Meta ni un modèle. Le banc LIVE des
+prompts et du matching, sur de vrais modèles : `tests/bench_prompts.py`
+([docs/REFERENCE.md](docs/REFERENCE.md)).
 
 ## Documentation
 
@@ -39,4 +52,4 @@ Ils tournent sur la base `bering_test`, sans appeler ni Meta ni un modèle.
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Architecture, et ce qui vient de Bhoa |
 | [docs/WHATSAPP.md](docs/WHATSAPP.md) | Brancher un vrai numéro WhatsApp (Meta) |
 | [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md) | Production sur le VPS Infomaniak |
-| [docs/FEUILLE_DE_ROUTE.md](docs/FEUILLE_DE_ROUTE.md) | Phases 1 à 5 |
+| [docs/FEUILLE_DE_ROUTE.md](docs/FEUILLE_DE_ROUTE.md) | Phases 1 à 5 (0 à 2 faites en local) |

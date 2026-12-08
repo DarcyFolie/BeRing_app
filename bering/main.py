@@ -20,7 +20,7 @@ from bering.db import session as db
 from bering.jobs.file import Travailleur
 from bering.llm.service import LLMService, construire_fournisseurs
 from bering.routers import sante, whatsapp
-from bering.services import membres, reception, tour
+from bering.services import envoi, matching, membres, mises_en_relation, reception, taches, tour
 from bering.whatsapp import simulateur
 from bering.whatsapp.client import ClientWhatsApp, ConfigWhatsApp
 
@@ -37,9 +37,20 @@ def construire_contexte(settings: Settings) -> Contexte:
         whatsapp=ClientWhatsApp(config_wa) if config_wa else None,
         admins=frozenset(membres.numeros_admins(settings.admin_phones)),
     )
+    gestionnaires = {
+        reception.TACHE_TOUR: tour.jouer,
+        envoi.TACHE_BOITE: envoi.jouer_boite,
+        taches.CHERCHER: matching.chercher,
+        taches.PLONGER: matching.plonger,
+        taches.RELAYER_REFUS: mises_en_relation.relayer_refus,
+        taches.EXPIRER_A: mises_en_relation.expirer_a,
+        taches.RELANCER_B: mises_en_relation.relancer_b,
+        taches.EXPIRER_B: mises_en_relation.expirer_b,
+        taches.EXPIRER_DEMANDE: mises_en_relation.expirer_demande,
+    }
     ctx.travailleur = Travailleur(sessions, {
-        reception.TACHE_TOUR: lambda payload: tour.jouer(ctx, payload),
-    })
+        genre: (lambda g: lambda payload: g(ctx, payload))(gestionnaire)
+        for genre, gestionnaire in gestionnaires.items()})
     return ctx
 
 

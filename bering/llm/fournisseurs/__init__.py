@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from bering.llm.types import LLMRequest, LLMResult
+from bering.llm.types import EmbedRequest, EmbedResult, LLMRequest, LLMResult
 
 
 class Fournisseur(Protocol):
@@ -19,3 +19,9 @@ class Fournisseur(Protocol):
     async def complete(self, modele: str, demande: LLMRequest) -> LLMResult: ...
 
     async def fermer(self) -> None: ...
+
+
+class FournisseurDeVecteurs(Protocol):
+    """Un fournisseur qui sait aussi rendre des vecteurs (Gemini)."""
+
+    async def embed(self, modele: str, demande: EmbedRequest) -> EmbedResult: ...

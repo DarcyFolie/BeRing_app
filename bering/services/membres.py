@@ -68,3 +68,19 @@ async def consentement_actuel(session: AsyncSession, membre_id: uuid.UUID,
         .order_by(Consent.recorded_at.desc())
         .limit(1))).scalar_one_or_none()
     return bool(ligne)
+
+
+async def admins_en_base(session: AsyncSession, numeros: frozenset[str] | set[str]) -> list[Member]:
+    """Les membres-admins, créés s'il le faut : on doit pouvoir leur écrire (validation, alertes)."""
+    return [await trouver_ou_creer(session, n, source="admin", admins=numeros)
+            for n in sorted(numeros)]
+
+
+def nom_complet(membre: Member) -> str:
+    """Pour l'ÉQUIPE seulement (jamais pour un autre membre avant le double accord)."""
+    nom = " ".join(p for p in (membre.first_name, membre.last_name) if p)
+    return nom or membre.wa_profile_name or telephone.masquer(membre.phone)
+
+
+def langue(membre: Member) -> str:
+    return membre.preferred_language or "fr"
