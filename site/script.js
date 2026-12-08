@@ -1,7 +1,7 @@
 /*
- * Le site : la langue, l'en-tête, le ciel du haut de page, la vidéo
- * d'ambiance (si elle existe), et le formulaire qui appelle `POST /inscription`
- * du backend (bering/routers/inscription.py).
+ * Le site : la langue, l'en-tête, l'écran du film (le ciel animé en attendant
+ * la vidéo, puis la vidéo si config.js en déclare une), et le formulaire qui
+ * appelle `POST /inscription` du backend (bering/routers/inscription.py).
  *
  * La langue voyage dans l'adresse (`?lang=nl`), jamais dans un cookie ni dans
  * le stockage local : le site ne dépose rien chez le visiteur.
@@ -66,22 +66,21 @@
     return (MSG[langue] || MSG.fr)[cle] || MSG.fr[cle];
   }
 
-  // ── L'en-tête : clair sur le film, papier ensuite ───────────────────────
+  // ── L'en-tête : un trait dessous dès qu'on quitte le haut de page ────────
   var entete = document.querySelector(".top");
-  var hero = document.querySelector(".hero");
   var attente = false;
   function surDefilement() {
     if (attente) return;
     attente = true;
     requestAnimationFrame(function () {
-      entete.classList.toggle("defile", scrollY > hero.offsetHeight - 80);
+      entete.classList.toggle("defile", scrollY > 24);
       attente = false;
     });
   }
 
-  // ── Le ciel : les membres, et des liens qui s'allument ──────────────────
+  // ── Le ciel de l'écran : les membres, et des liens qui s'allument ───────
   function ciel() {
-    var toile = document.querySelector(".hero-ciel");
+    var toile = document.querySelector(".ecran-ciel");
     if (!toile || !toile.getContext) return;
     var ctx = toile.getContext("2d");
     var calme = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -119,8 +118,12 @@
         if (age > 3.4) return false;
         var trace = Math.min(1, age / 1.2), alpha = age < 1.9 ? 1 : 1 - (age - 1.9) / 1.5;
         var mx = (k.a.x + k.b.x) / 2, my = (k.a.y + k.b.y) / 2 - Math.hypot(k.a.x - k.b.x, k.a.y - k.b.y) * .28;
-        ctx.strokeStyle = "rgba(212,74,35," + (.75 * alpha).toFixed(3) + ")";
-        ctx.lineWidth = 1.2;
+        // De l'indigo (celle qui cherche) à l'orange (celle qui aide).
+        var degrade = ctx.createLinearGradient(k.a.x, k.a.y, k.b.x, k.b.y);
+        degrade.addColorStop(0, "rgba(91,92,246," + (.9 * alpha).toFixed(3) + ")");
+        degrade.addColorStop(1, "rgba(255,107,61," + (.9 * alpha).toFixed(3) + ")");
+        ctx.strokeStyle = degrade;
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
         for (var s = 0; s <= 24 * trace; s++) {
           var u = s / 24, x = (1 - u) * (1 - u) * k.a.x + 2 * (1 - u) * u * mx + u * u * k.b.x;
@@ -130,7 +133,7 @@
         ctx.stroke();
         [k.a, k.b].forEach(function (p, i) {
           if (i === 1 && trace < 1) return;
-          ctx.fillStyle = "rgba(232,178,122," + alpha.toFixed(3) + ")";
+          ctx.fillStyle = (i ? "rgba(255,107,61," : "rgba(124,125,255,") + alpha.toFixed(3) + ")";
           ctx.beginPath(); ctx.arc(p.x, p.y, 2.6, 0, Math.PI * 2); ctx.fill();
         });
         return true;
@@ -152,14 +155,33 @@
     requestAnimationFrame(tic);
   }
 
-  // ── La vidéo d'ambiance : seulement si un fichier est déclaré ───────────
-  function video() {
-    var v = document.querySelector(".hero-video");
-    var src = CONFIG.video;
-    if (!v || !src || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    v.src = src;
-    v.addEventListener("canplay", function () { v.classList.add("prete"); v.play().catch(function () {}); },
-                       { once: true });
+  // ── L'écran du film ─────────────────────────────────────────────────────
+  // Sans vidéo déclarée (config.js → video) : le ciel et « Bientôt ». Avec :
+  // le bouton lance la vidéo, chargée seulement à ce moment-là.
+  function ecran() {
+    var cadre = document.querySelector(".ecran");
+    if (!cadre) return;
+    var v = cadre.querySelector(".ecran-video");
+    var bouton = cadre.querySelector(".ecran-play");
+    var calme = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (calme || !("IntersectionObserver" in window)) cadre.classList.add("vu");
+    else {
+      new IntersectionObserver(function (e, obs) {
+        if (e[0].isIntersecting) { cadre.classList.add("vu"); obs.disconnect(); }
+      }, { threshold: 0.2 }).observe(cadre);
+    }
+    var src = String(CONFIG.video || "").trim();
+    if (!src) return;
+    cadre.dataset.etat = "pret";
+    bouton.disabled = false;
+    if (CONFIG.affiche) { v.poster = CONFIG.affiche; v.hidden = false; }   // l'affiche couvre le ciel
+    bouton.addEventListener("click", function () {
+      if (!v.src) v.src = src;
+      v.hidden = false;
+      v.controls = true;
+      cadre.dataset.etat = "lecture";
+      v.play().catch(function () {});
+    });
   }
 
   // ── Le formulaire ───────────────────────────────────────────────────────
@@ -256,7 +278,7 @@
   window.addEventListener("scroll", surDefilement, { passive: true });
   surDefilement();
   ciel();
-  video();
+  ecran();
   formulaire();
   appliquer(langueDeDepart());
 })();

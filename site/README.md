@@ -7,11 +7,11 @@ sans construction ni dépendance : ce qui est dans ce dossier est ce qui est ser
 |---|---|
 | `index.html` | la page, en FRANÇAIS (la source) ; chaque texte traduit porte une clé `data-t`, `data-t-html` ou `data-t-aria` |
 | `i18n.js` | les mêmes clés en néerlandais et en anglais ; les messages du formulaire (`BERING_MSG`) et le script du film (`BERING_FILM`) dans les trois langues |
-| `film.js` | le film du haut de page : deux téléphones jouent une demande, une proposition anonyme et le double oui |
-| `script.js` | la langue, l'en-tête, le ciel animé, la vidéo d'ambiance (si elle existe), le formulaire |
-| `config.js` | ce qui change d'un hébergement à l'autre : adresse de l'API, version des accords, vidéo, email de contact |
+| `film.js` | le haut de page : deux conversations WhatsApp (celle qui cherche, celle qui aide) et le fil qui les relie ; une demande, une proposition anonyme, le double oui |
+| `script.js` | la langue, l'en-tête, l'écran du film (le ciel animé, puis la vidéo si elle est déclarée), le formulaire |
+| `config.js` | ce qui change d'un hébergement à l'autre : adresse de l'API, version des accords, vidéo et affiche du film, email de contact |
 | `confidentialite.html`, `page.js` | la confidentialité, un `<article>` complet par langue |
-| `styles.css` | la palette et les polices du site de Bhoa (corail, encre, papier ; Newsreader, Inter, Caveat) |
+| `styles.css` | blanc et encre, l'indigo de celle qui cherche et l'orange de celle qui aide (le dégradé de l'une à l'autre : la mise en relation) ; Inter et Inter Tight ; les téléphones reproduisent WhatsApp en thème clair |
 
 ## Voir le site en local
 
@@ -48,8 +48,10 @@ ses trois articles.
   visiteur à Google. Les héberger ici (`assets/fonts/`, fichiers `woff2`, licence OFL), puis
   retirer `fonts.googleapis.com` et `fonts.gstatic.com` des pages et de la
   `Content-Security-Policy` du Nginx.
-- **La vidéo d'ambiance** (facultative) : un fichier court, muet, en boucle
-  (`assets/video/hero.mp4`, quelques Mo au plus), déclaré dans `config.js` → `video`. Le film
-  des téléphones et le ciel restent devant elle. Sans vidéo, le ciel animé suffit.
+- **Le film** : l'écran sous le haut de page l'attend. Un `mp4` (H.264, 1080p, sous-titres
+  incrustés si l'on y parle : beaucoup le regardent sans le son) dans `assets/video/`,
+  déclaré dans `config.js` → `video`, et une image d'affiche → `affiche`. Il ne se charge
+  qu'au clic. Sans vidéo, l'écran montre le ciel animé et « Bientôt ». Au-delà de quelques
+  dizaines de Mo, le garder hors du dépôt (servi à côté, même domaine).
 - **`versionAccords`** dans `config.js` change chaque fois qu'un texte d'accord change : la
   version est rangée avec chaque accord donné.

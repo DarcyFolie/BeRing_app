@@ -96,12 +96,12 @@ def test_film_et_messages_ont_les_memes_cles_dans_les_trois_langues():
 
 def test_ce_que_lisent_film_js_et_script_js_existe():
     film = set(_objet_js("BERING_FILM")["fr"])
-    lus = set(re.findall(r"\bS\.([a-z_]+)", _lire("film.js")))
+    lus = set(re.findall(r"\bS\.(\w+)", _lire("film.js")))
     assert lus and not lus - film, sorted(lus - film)
 
     messages = set(_objet_js("BERING_MSG")["fr"])
     script = _lire("script.js")
-    lus = set(re.findall(r'\b(?:msg|signaler)\("([a-z_]+)"', script))
+    lus = set(re.findall(r'\b(?:msg|signaler)\("(\w+)"', script))
     assert lus and not lus - messages, sorted(lus - messages)
 
 

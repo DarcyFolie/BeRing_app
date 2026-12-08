@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-t="meta.titre">BeRing — Le cercle des dirigeants de Belgique</title>
 <meta name="description" content="BeRing est un superconnecteur : une IA à qui l'on parle sur WhatsApp, qui vous présente les dirigeants, experts et investisseurs belges qui peuvent vraiment vous aider. Toujours avec l'accord des deux.">
-<meta name="theme-color" content="#15110E">
+<meta name="theme-color" content="#FFFFFF">
 <meta property="og:title" content="BeRing — Le cercle des dirigeants de Belgique">
 <meta property="og:description" content="Vous cherchez quelqu'un. BeRing connaît quelqu'un. Sur WhatsApp, toujours avec l'accord des deux.">
 <meta property="og:type" content="website">
@@ -13,7 +13,7 @@
 <!-- Polices : Google Fonts pour l'instant ; à héberger ici avant la mise en ligne (README). -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&amp;family=Inter:wght@400;500;600;700&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Inter+Tight:wght@500;600;700&amp;display=swap">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -22,10 +22,11 @@
 
 <header class="top" id="top">
   <a class="logo" href="#top" aria-label="BeRing">
-    <img src="assets/logo.svg" alt="" width="30" height="30">
+    <img src="assets/logo.svg" alt="" width="28" height="28">
     <span>BeRing</span>
   </a>
   <nav class="nav" aria-label="Sections">
+    <a href="#film" data-t="nav.film">Le film</a>
     <a href="#comment" data-t="nav.comment">Comment ça marche</a>
     <a href="#regles" data-t="nav.regles">Nos règles</a>
     <a href="#faq" data-t="nav.faq">Questions</a>
@@ -36,58 +37,94 @@
       <button type="button" data-lang="nl" aria-pressed="false">NL</button>
       <button type="button" data-lang="en" aria-pressed="false">EN</button>
     </div>
-    <a class="btn btn-ghost btn-sm" href="#rejoindre" data-t="nav.rejoindre">Rejoindre</a>
+    <a class="btn btn-encre btn-sm" href="#rejoindre" data-t="nav.rejoindre">Rejoindre</a>
   </div>
 </header>
 
 <main>
 
-<!-- ── Le film d'ouverture ─────────────────────────────────────────────── -->
+<!-- ── Le haut de page : deux personnes, et BeRing entre elles ─────────────
+     À gauche, celle qui cherche ; à droite, celle qui peut aider ; au milieu,
+     le fil qui s'allume à mesure que la conversation avance (film.js). -->
 <section class="hero" aria-labelledby="hero-titre">
-  <video class="hero-video" muted loop playsinline preload="none" aria-hidden="true" data-src=""></video>
-  <canvas class="hero-ciel" aria-hidden="true"></canvas>
-  <div class="hero-voile" aria-hidden="true"></div>
+  <div class="scene" data-phase="">
 
-  <div class="hero-in">
-    <div class="hero-texte">
-      <p class="kicker" data-t="hero.kicker">Le cercle des dirigeants de Belgique</p>
-      <h1 id="hero-titre" data-t-html="hero.titre">Vous cherchez quelqu'un.<br>Je connais <span class="script">quelqu'un.</span></h1>
+    <figure class="poste poste-a" aria-hidden="true">
+      <div class="phone phone-a">
+        <div class="ph-statut"><b>9:41</b><i class="ph-icones"></i></div>
+        <div class="ph-head">
+          <span class="ph-retour"></span>
+          <img class="ph-avatar" src="assets/logo.svg" alt="">
+          <div class="ph-qui"><b>BeRing</b><small class="ph-etat"></small></div>
+          <span class="ph-appels"></span>
+        </div>
+        <div class="ph-corps"><div class="ph-fil"></div></div>
+        <div class="ph-saisie"><span class="ph-plus"></span><span class="ph-champ"><span class="ph-tape"></span><span class="ph-vide" data-t="film.message">Message</span></span><span class="ph-envoi"></span></div>
+      </div>
+      <figcaption class="qui qui-a" data-t="film.qui_a">Camille, fondatrice · cherche un CFO</figcaption>
+    </figure>
+
+    <div class="hero-centre">
+      <p class="pastille"><span class="pouls"></span><span data-t="hero.kicker">Le cercle des dirigeants de Belgique</span></p>
+      <h1 id="hero-titre" data-t-html="hero.titre">Vous cherchez quelqu'un.<br><span class="degrade">Je connais quelqu'un.</span></h1>
       <p class="hero-sous" data-t="hero.sous">BeRing est un superconnecteur : une IA à qui l'on parle sur WhatsApp, qui apprend à vous connaître et vous présente les dirigeants, experts et investisseurs qui peuvent vraiment vous aider. Toujours avec l'accord des deux.</p>
       <div class="hero-cta">
-        <a class="btn btn-coral" href="#rejoindre" data-t="hero.cta">Rejoindre le cercle</a>
-        <a class="btn btn-clair" href="#comment" data-t="hero.voir">Voir comment ça marche</a>
+        <a class="btn btn-encre" href="#rejoindre" data-t="hero.cta">Rejoindre le cercle</a>
+        <a class="btn btn-ligne" href="#film"><span class="mini-play" aria-hidden="true"></span><span data-t="hero.film">Voir le film</span></a>
       </div>
-      <p class="hero-meta" data-t="hero.meta">Gratuit · Sur WhatsApp · Français, Nederlands, English</p>
-    </div>
 
-    <div class="film" aria-hidden="true">
-      <div class="phone phone-a">
-        <div class="ph-head">
-          <img class="ph-avatar" src="assets/logo.svg" alt="">
-          <div class="ph-qui"><b>BeRing</b><small data-t="film.enligne">en ligne</small></div>
-        </div>
-        <div class="ph-corps"><div class="ph-fil"></div></div>
-        <div class="ph-saisie"><span class="ph-champ"><span class="ph-tape"></span><span class="ph-vide" data-t="film.message">Message</span></span><span class="ph-envoi"></span></div>
+      <div class="fil" aria-hidden="true">
+        <span class="fil-base"></span><span class="fil-g"></span><span class="fil-d"></span>
+        <span class="noeud noeud-a"></span>
+        <span class="noeud noeud-c"><img src="assets/logo.svg" alt=""></span>
+        <span class="noeud noeud-b"></span>
+        <span class="fil-point"></span>
       </div>
-      <div class="phone phone-b">
-        <div class="ph-head">
-          <img class="ph-avatar" src="assets/logo.svg" alt="">
-          <div class="ph-qui"><b>BeRing</b><small data-t="film.enligne">en ligne</small></div>
-        </div>
-        <div class="ph-corps"><div class="ph-fil"></div></div>
-        <div class="ph-saisie"><span class="ph-champ"><span class="ph-tape"></span><span class="ph-vide" data-t="film.message">Message</span></span><span class="ph-envoi"></span></div>
-      </div>
-      <svg class="film-anneau" viewBox="0 0 400 120" preserveAspectRatio="none"><path d="M20 100 C 120 -20, 280 -20, 380 100"/></svg>
-      <p class="film-fin"></p>
-      <ol class="film-etapes">
+      <ol class="film-etapes" aria-hidden="true">
         <li data-etape="1" data-t="film.etape1">Vous demandez</li>
         <li data-etape="2" data-t="film.etape2">BeRing cherche</li>
         <li data-etape="3" data-t="film.etape3">Les deux disent oui</li>
       </ol>
+      <p class="film-fin" aria-hidden="true"></p>
+      <p class="hero-meta" data-t="hero.meta">Gratuit · Sur WhatsApp · Français, Nederlands, English</p>
     </div>
+
+    <figure class="poste poste-b" aria-hidden="true">
+      <div class="phone phone-b">
+        <div class="ph-statut"><b>9:41</b><i class="ph-icones"></i></div>
+        <div class="ph-head">
+          <span class="ph-retour"></span>
+          <img class="ph-avatar" src="assets/logo.svg" alt="">
+          <div class="ph-qui"><b>BeRing</b><small class="ph-etat"></small></div>
+          <span class="ph-appels"></span>
+        </div>
+        <div class="ph-corps"><div class="ph-fil"></div></div>
+        <div class="ph-saisie"><span class="ph-plus"></span><span class="ph-champ"><span class="ph-tape"></span><span class="ph-vide" data-t="film.message">Message</span></span><span class="ph-envoi"></span></div>
+      </div>
+      <figcaption class="qui qui-b" data-t="film.qui_b">Sophie, CFO à temps partiel · peut aider</figcaption>
+    </figure>
+
     <p class="sr" data-t="film.alt">Démonstration : une dirigeante demande un CFO à temps partiel sur WhatsApp ; BeRing lui propose un profil anonyme ; elle accepte ; la CFO reçoit à son tour un aperçu anonyme et accepte ; BeRing les présente l'une à l'autre.</p>
   </div>
-  <a class="hero-suite" href="#comment" aria-label="Découvrir la suite" data-t-aria="hero.suite"><span></span></a>
+</section>
+
+<!-- ── Le film : l'emplacement de la vidéo (config.js → video) ────────────── -->
+<section class="sec sec-film" id="film" aria-labelledby="film-titre">
+  <div class="in">
+    <div class="film-tete">
+      <p class="label" data-t="lefilm.label">Le film</p>
+      <h2 id="film-titre" data-t="lefilm.titre">De la première question au premier café.</h2>
+    </div>
+    <figure class="ecran" data-etat="bientot">
+      <canvas class="ecran-ciel" aria-hidden="true"></canvas>
+      <video class="ecran-video" playsinline preload="none" hidden></video>
+      <button class="ecran-play" type="button" aria-label="Lancer le film" data-t-aria="lefilm.lancer" disabled><span></span></button>
+      <figcaption class="ecran-legende">
+        <span class="ecran-titre"><img src="assets/logo.svg" alt="" width="18" height="18"> BeRing</span>
+        <span class="ecran-etat" data-t="lefilm.bientot">Bientôt</span>
+      </figcaption>
+    </figure>
+  </div>
 </section>
 
 <!-- ── Comment ça marche ──────────────────────────────────────────────── -->
@@ -97,17 +134,17 @@
     <h2 id="comment-titre" data-t="comment.titre">Une conversation, pas un annuaire.</h2>
     <ol class="etapes">
       <li>
-        <span class="num">01</span>
+        <span class="noeud noeud-a" aria-hidden="true"></span>
         <h3 data-t="comment.e1.titre">Vous me parlez</h3>
         <p data-t="comment.e1.texte">Sur WhatsApp, comme à quelqu'un qui connaît tout le monde : ce que vous faites, ce qui vous bloque, qui vous aiderait.</p>
       </li>
       <li>
-        <span class="num">02</span>
+        <span class="noeud noeud-c" aria-hidden="true"><img src="assets/logo.svg" alt=""></span>
         <h3 data-t="comment.e2.titre">Je cherche dans le cercle</h3>
         <p data-t="comment.e2.texte">Je regarde qui peut vraiment vous aider, et si l'échange vaut aussi la peine pour l'autre. Personne de pertinent ? Je vous le dis franchement.</p>
       </li>
       <li>
-        <span class="num">03</span>
+        <span class="noeud noeud-b" aria-hidden="true"></span>
         <h3 data-t="comment.e3.titre">Les deux disent oui, je vous présente</h3>
         <p data-t="comment.e3.texte">Chacun voit d'abord l'autre de façon anonyme. Les noms et les numéros ne s'échangent qu'après le oui des deux.</p>
       </li>
@@ -117,24 +154,28 @@
 </section>
 
 <!-- ── Nos règles ─────────────────────────────────────────────────────── -->
-<section class="sec sec-nuit" id="regles" aria-labelledby="regles-titre">
+<section class="sec sec-gris" id="regles" aria-labelledby="regles-titre">
   <div class="in">
     <p class="label" data-t="regles.label">Nos règles</p>
     <h2 id="regles-titre" data-t="regles.titre">Rare, mais juste.</h2>
     <div class="regles">
       <article>
+        <span class="chiffre" aria-hidden="true">3</span>
         <h3 data-t="regles.r1.titre">Une mise en relation tous les trois jours, au plus.</h3>
         <p data-t="regles.r1.texte">Vous n'êtes pas sollicité sans cesse : chaque proposition compte.</p>
       </article>
       <article>
+        <span class="chiffre" aria-hidden="true">2×</span>
         <h3 data-t="regles.r2.titre">Personne n'est nommé avant le double oui.</h3>
         <p data-t="regles.r2.texte">Ni nom, ni entreprise, ni numéro tant que les deux n'ont pas accepté.</p>
       </article>
       <article>
+        <span class="chiffre" aria-hidden="true">0</span>
         <h3 data-t="regles.r3.titre">Pas de bon profil, pas de proposition.</h3>
         <p data-t="regles.r3.texte">Je préfère vous dire que je n'ai personne plutôt que de vous présenter n'importe qui.</p>
       </article>
       <article>
+        <span class="chiffre" aria-hidden="true">EU</span>
         <h3 data-t="regles.r4.titre">Vos données restent en Europe.</h3>
         <p data-t="regles.r4.texte">Stockées en Suisse, analysées dans l'Union européenne. Jamais revendues, jamais utilisées pour de la prospection.</p>
       </article>
@@ -148,15 +189,15 @@
     <p class="label" data-t="qui.label">Pour qui</p>
     <h2 id="qui-titre" data-t="qui.titre">Pour les dirigeants, et pour ceux qui les aident.</h2>
     <div class="cartes">
-      <article>
+      <article class="carte-a">
         <h3 data-t="qui.c1.titre">Fondateurs et dirigeants de PME</h3>
         <p data-t="qui.c1.texte">Un investisseur, un premier client, un associé, un expert : dites ce qu'il vous faut.</p>
       </article>
-      <article>
+      <article class="carte-c">
         <h3 data-t="qui.c2.titre">Investisseurs et dirigeants expérimentés</h3>
         <p data-t="qui.c2.texte">Vous cherchez autant que vous apportez : des projets, des partenaires, des talents.</p>
       </article>
-      <article>
+      <article class="carte-b">
         <h3 data-t="qui.c3.titre">Experts, mentors, conseillers</h3>
         <p data-t="qui.c3.texte">Vous avez de l'expérience à transmettre. Je ne vous sollicite que pour ce qui compte vraiment.</p>
       </article>
@@ -165,7 +206,7 @@
 </section>
 
 <!-- ── Rejoindre ──────────────────────────────────────────────────────── -->
-<section class="sec sec-creme" id="rejoindre" aria-labelledby="rejoindre-titre">
+<section class="sec sec-gris" id="rejoindre" aria-labelledby="rejoindre-titre">
   <div class="in in-form">
     <div class="rej-texte">
       <p class="label" data-t="rej.label">Rejoindre</p>
@@ -209,7 +250,7 @@
       <label class="piege" aria-hidden="true">Site web <input name="site_web" tabindex="-1" autocomplete="off"></label>
 
       <p class="erreur" role="alert" hidden></p>
-      <button class="btn btn-coral btn-large" type="submit" data-t="form.envoyer">Rejoindre le cercle</button>
+      <button class="btn btn-encre btn-large" type="submit" data-t="form.envoyer">Rejoindre le cercle</button>
     </form>
 
     <div class="merci" id="merci" hidden tabindex="-1">
@@ -258,7 +299,7 @@
 
 <footer class="pied">
   <div class="in pied-in">
-    <a class="logo" href="#top" aria-label="BeRing"><img src="assets/logo.svg" alt="" width="26" height="26"><span>BeRing</span></a>
+    <a class="logo" href="#top" aria-label="BeRing"><img src="assets/logo.svg" alt="" width="24" height="24"><span>BeRing</span></a>
     <p data-t="pied.belgique">Fait en Belgique.</p>
     <nav aria-label="Liens">
       <a href="confidentialite.html" data-t="pied.confidentialite">Confidentialité</a>

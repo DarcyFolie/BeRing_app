@@ -8,8 +8,11 @@
  * versionAccords : la version des textes d'accord du formulaire, rangée avec
  *                  chaque accord (`site-<version>`). À changer quand un texte
  *                  d'accord change.
- * video          : la vidéo d'ambiance du haut de page (ex. "assets/video/hero.mp4") ;
- *                  vide = le ciel animé seul.
+ * video          : le film, joué dans l'écran sous le haut de page
+ *                  (ex. "assets/video/bering.mp4") ; vide = l'écran affiche
+ *                  le ciel animé et « Bientôt ».
+ * affiche        : l'image montrée avant la lecture (ex. "assets/video/affiche.jpg") ;
+ *                  vide = le ciel animé.
  * contact        : l'adresse où écrire (suppression, droits), la même que
  *                  CONTACT_EMAIL du backend. Vide = un repère « à compléter »
  *                  sur la page de confidentialité.
@@ -18,5 +21,6 @@ window.BERING_CONFIG = {
   api: "",
   versionAccords: "2026-12",
   video: "",
+  affiche: "",
   contact: ""
 };

@@ -39,3 +39,24 @@ clés du film et des messages, cases d'accord, langues et champs envoyés face a
 `Formulaire` du backend, même plan (titres, puces, repères, liens) dans les trois articles de
 la confidentialité. **Vérifié** en réintroduisant chacun des dix défauts : un test rougit
 chaque fois.
+
+## 2026-12-08 — Deuxième version : deux personnes, un fil, de vraies conversations WhatsApp
+
+**Retour** : la première version restait trop proche du site de Bhoa (nuit, corail, serif) ;
+le film devait se lire comme une vraie conversation WhatsApp ; il manquait une place pour une
+vidéo. **Décision** : le haut de page met les deux personnes de part et d'autre du titre —
+celle qui cherche (indigo) à gauche, celle qui peut aider (orange) à droite — et BeRing au
+milieu, sur un fil qui touche les deux téléphones. Un point suit le message (Camille → BeRing →
+Camille → Sophie) et le fil s'allume d'un bout à l'autre au double oui. Les téléphones
+reproduisent WhatsApp en thème clair : fond beige à motifs, bulles vertes et blanches avec
+leur pointe, coches bleues, « écrit… » dans l'en-tête, dates en pastilles, boutons de
+réponse, fiche de contact. Les messages sont coupés comme on écrit (« Un CFO à temps
+partiel 🙏 » puis la suite), et Camille remercie à la fin. Sous le haut de page, un écran
+16:9 attend le film (`config.js` → `video`, chargé au clic) ; sans lui, un ciel animé et
+« Bientôt ». Sur mobile, les deux téléphones se superposent et celui qui parle passe devant.
+
+**Piège** : la classe `in` d'une bulle reçue héritait du conteneur de page `.in` (72 px de
+marge) : le texte s'enroulait dans une colonne étroite. Les bulles portent `recu` / `envoye`.
+Et la garde de `tests/test_site.py` lisait `S.demande1` comme `S.demande` (chiffres exclus de
+l'expression) : elle a rougi à tort, corrigée en `\w+`.
+
