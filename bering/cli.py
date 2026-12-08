@@ -1,0 +1,174 @@
+"""
+Les commandes de l'équipe : `python -m bering.cli <commande>` (dans le conteneur).
+
+  llm-check                 un appel minuscule à chaque rôle : clé, région, modèle OK ?
+  membre-ajouter            ajoute un membre à la main (la base de départ), avec son accord
+  envoyer                   un message libre (fenêtre de 24 h ouverte seulement)
+  modele                    un modèle de message Meta (ex. hello_world) : premier contact
+  usage                     jetons et coûts connus, par fournisseur et modèle
+  file                      l'état de la file de tâches
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import sys
+from datetime import timedelta
+
+from sqlalchemy import func, select
+
+from bering.config import get_settings
+from bering.core import journal, telephone
+from bering.core.temps import maintenant
+from bering.db.models import ConsentKind, Job, JobStatus, LlmCall, Member
+from bering.llm.types import LLMMessage, LLMRequest, Role
+from bering.main import construire_contexte
+from bering.services import envoi, membres
+from bering.whatsapp.client import ErreurWhatsApp
+
+VERSION_CONSENTEMENT_ADMIN = "admin-oral-2026-12"
+
+
+async def llm_check(ctx, _args) -> int:
+    code = 0
+    for role in Role:
+        nom, modele = ctx.llm.route(role)
+        r = await ctx.llm.complete(role, LLMRequest(
+            system="Tu réponds par un seul mot.",
+            messages=[LLMMessage("user", "Réponds exactement : OK")],
+            purpose="verification", max_output_tokens=2000, effort="low" if nom == "claude" else None))
+        etat = "OK " if r.ok else "ÉCHEC"
+        detail = (f"« {r.text[:40]} »" if r.ok else r.error_kind)
+        print(f"{etat} {role.value:<7} {r.provider}:{r.model:<22} {r.latency_ms:>6} ms  "
+              f"entrée {r.usage.input_tokens}, sortie {r.usage.output_tokens}  {detail}")
+        code |= 0 if r.ok else 1
+    return code
+
+
+async def membre_ajouter(ctx, args) -> int:
+    numero = telephone.normaliser(args.tel)
+    async with ctx.sessions() as session:
+        membre = await membres.trouver_ou_creer(session, numero, source="admin",
+                                                admins=set(ctx.admins))
+        if args.prenom:
+            membre.first_name = args.prenom
+        if args.nom:
+            membre.last_name = args.nom
+        if args.langue:
+            membre.preferred_language = args.langue
+            membre.languages = sorted(set(membre.languages or []) | {args.langue})
+        if args.accord:
+            await membres.consentir(session, membre.id, ConsentKind.WHATSAPP_CONTACT,
+                                    accorde=True, version=VERSION_CONSENTEMENT_ADMIN, source="admin")
+        await session.commit()
+    print(f"Membre {membre.id} ({telephone.masquer(numero)})"
+          + (" — accord WhatsApp enregistré." if args.accord else " — SANS accord WhatsApp."))
+    return 0
+
+
+async def _membre_id(ctx, tel: str):
+    numero = telephone.normaliser(tel)
+    async with ctx.sessions() as session:
+        membre = (await session.execute(select(Member).where(Member.phone == numero))).scalar_one_or_none()
+    if membre is None:
+        raise SystemExit(f"Aucun membre pour {telephone.masquer(numero)} (membre-ajouter d'abord).")
+    return membre.id
+
+
+async def envoyer(ctx, args) -> int:
+    rendu = await envoi.envoyer_texte(ctx, await _membre_id(ctx, args.tel), args.texte)
+    print("Envoyé :", ", ".join(rendu.wamids))
+    return 0
+
+
+async def modele(ctx, args) -> int:
+    rendu = await envoi.envoyer_modele(ctx, await _membre_id(ctx, args.tel), args.nom, args.langue)
+    print("Modèle envoyé :", ", ".join(rendu.wamids))
+    return 0
+
+
+async def usage(ctx, args) -> int:
+    depuis = maintenant() - timedelta(days=args.jours)
+    async with ctx.sessions() as session:
+        lignes = (await session.execute(
+            select(LlmCall.provider, LlmCall.model, func.count(), func.sum(LlmCall.input_tokens),
+                   func.sum(LlmCall.cached_input_tokens), func.sum(LlmCall.output_tokens),
+                   func.sum(LlmCall.cost_usd_micro), func.count(LlmCall.cost_usd_micro),
+                   func.count().filter(~LlmCall.ok))
+            .where(LlmCall.created_at >= depuis)
+            .group_by(LlmCall.provider, LlmCall.model)
+            .order_by(LlmCall.provider, LlmCall.model))).all()
+    print(f"Appels aux modèles depuis {args.jours} jour(s) :")
+    for fournisseur, nom, n, entree, cache, sortie, cout, n_cout, echecs in lignes:
+        prix = (f"{cout / 1e6:.4f} $" if n_cout == n else
+                f"{(cout or 0) / 1e6:.4f} $ (tarif inconnu pour {n - n_cout} appel(s))")
+        print(f"  {fournisseur}:{nom:<22} {n:>5} appels ({echecs or 0} échecs)  entrée {entree or 0} "
+              f"(+{cache or 0} en cache)  sortie {sortie or 0}  {prix}")
+    if not lignes:
+        print("  aucun.")
+    return 0
+
+
+async def etat_file(ctx, _args) -> int:
+    async with ctx.sessions() as session:
+        lignes = (await session.execute(
+            select(Job.kind, Job.status, func.count()).group_by(Job.kind, Job.status))).all()
+        mortes = (await session.execute(
+            select(Job.id, Job.kind, Job.last_error).where(Job.status == JobStatus.DEAD)
+            .order_by(Job.id.desc()).limit(10))).all()
+    for kind, statut, n in lignes:
+        print(f"  {kind:<20} {statut.value:<11} {n}")
+    for id_, kind, erreur in mortes:
+        print(f"  ABANDONNÉE #{id_} {kind} : {(erreur or '')[:160]}")
+    return 0
+
+
+def analyser(argv: list[str]) -> argparse.Namespace:
+    p = argparse.ArgumentParser(prog="python -m bering.cli")
+    sous = p.add_subparsers(dest="commande", required=True)
+    sous.add_parser("llm-check")
+    m = sous.add_parser("membre-ajouter")
+    m.add_argument("--tel", required=True)
+    m.add_argument("--prenom")
+    m.add_argument("--nom")
+    m.add_argument("--langue", choices=["fr", "nl", "en"])
+    m.add_argument("--accord", action="store_true",
+                   help="la personne a accepté d'être contactée sur WhatsApp")
+    e = sous.add_parser("envoyer")
+    e.add_argument("--tel", required=True)
+    e.add_argument("--texte", required=True)
+    t = sous.add_parser("modele")
+    t.add_argument("--tel", required=True)
+    t.add_argument("--nom", default="hello_world")
+    t.add_argument("--langue", default="en_US")
+    u = sous.add_parser("usage")
+    u.add_argument("--jours", type=int, default=30)
+    sous.add_parser("file")
+    return p.parse_args(argv)
+
+
+COMMANDES = {"llm-check": llm_check, "membre-ajouter": membre_ajouter, "envoyer": envoyer,
+             "modele": modele, "usage": usage, "file": etat_file}
+
+
+async def principal(argv: list[str]) -> int:
+    args = analyser(argv)
+    settings = get_settings()
+    journal.configurer("WARNING")
+    ctx = construire_contexte(settings)
+    try:
+        return await COMMANDES[args.commande](ctx, args)
+    except (envoi.EnvoiImpossible, telephone.NumeroInvalide) as exc:
+        print(f"Impossible : {exc}", file=sys.stderr)
+        return 2
+    except ErreurWhatsApp as exc:
+        print(f"Refus de Meta (code {exc.code}) : {exc}", file=sys.stderr)
+        return 3
+    finally:
+        await ctx.llm.fermer()
+        if ctx.whatsapp:
+            await ctx.whatsapp.fermer()
+
+
+if __name__ == "__main__":
+    sys.exit(asyncio.run(principal(sys.argv[1:])))

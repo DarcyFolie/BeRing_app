@@ -1,0 +1,25 @@
+# BeRing, port 80 — à monter dans `bloom-nginx` (le Nginx de Bhoa) :
+#   /etc/nginx/templates/bering-http.conf.template
+# `${BERING_DOMAIN}` est remplacé au démarrage par envsubst (variable d'environnement
+# de `bloom-nginx`, comme `${DOMAIN}` pour Bhoa).
+#
+# Ce bloc ne porte AUCUN certificat : il peut être monté avant que le
+# certificat de BeRing n'existe, et c'est lui qui permet de l'obtenir.
+# Le bloc 443 (bering-https.conf.template) ne se monte qu'APRÈS : un
+# `ssl_certificate` qui pointe dans le vide empêche Nginx de démarrer — et
+# Nginx sert aussi bhoa.app.
+
+server {
+    listen 80;
+    server_name ${BERING_DOMAIN};
+
+    # `^~` : ce préfixe gagne sur toute location régulière (même leçon que Bhoa).
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+        default_type "text/plain";
+    }
+
+    location / {
+        return 301 https://${BERING_DOMAIN}$request_uri;
+    }
+}

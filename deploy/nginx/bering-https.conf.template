@@ -1,0 +1,50 @@
+# BeRing, port 443 — à monter dans `bloom-nginx` SEULEMENT une fois le
+# certificat obtenu (docs/DEPLOIEMENT.md, étape 4) :
+#   /etc/nginx/templates/bering-https.conf.template
+#
+# BeRing n'a pas de site : son API n'a que deux portes publiques, le webhook
+# de Meta et la santé. Tout le reste répond 404 — aucune route de dev,
+# aucun schéma d'API, rien à explorer.
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${BERING_DOMAIN};
+
+    ssl_certificate     /etc/letsencrypt/live/${BERING_DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${BERING_DOMAIN}/privkey.pem;
+
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Content-Type-Options "nosniff" always;
+
+    # Une notification de Meta pèse quelques kilo-octets (le backend refuse
+    # aussi au-delà d'un mégaoctet).
+    client_max_body_size 1m;
+
+    # Résolution à chaque requête (variable dans proxy_pass + resolver de
+    # Docker) : Nginx démarre même si BeRing est arrêté, et suit un conteneur
+    # recréé. Leçon de Bhoa : sinon, un `up -d` de BeRing ferait tomber le
+    # proxy de bhoa.app.
+    resolver 127.0.0.11 valid=10s ipv6=off;
+    set $amont_bering http://bering-backend:8000;
+
+    location = /whatsapp/webhook {
+        proxy_pass $amont_bering;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        # Le corps arrive tel quel : la signature de Meta est calculée sur les
+        # octets bruts.
+        proxy_request_buffering on;
+        proxy_read_timeout 30s;
+    }
+
+    location = /health {
+        proxy_pass $amont_bering;
+        proxy_set_header Host $host;
+    }
+
+    location / {
+        return 404;
+    }
+}

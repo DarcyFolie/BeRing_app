@@ -1,0 +1,27 @@
+# Les dépendances DIRECTES. La production installe depuis requirements.lock
+# (la fermeture complète, `pip freeze`), jamais d'ici : deux constructions du
+# même commit doivent installer le même code (leçon de Bhoa, alembic 1.19).
+#
+# Pour monter une version : la changer ici, reconstruire, lancer les tests,
+# puis régénérer le lock (cf. docs/REFERENCE.md) et relire le diff.
+
+# --- Serveur ---
+fastapi==0.141.1
+uvicorn[standard]==0.52.4
+pydantic-settings==2.15.0
+httpx==0.28.1
+
+# --- Base de données ---
+SQLAlchemy[asyncio]==2.0.52
+asyncpg==0.32.0
+alembic==1.19.1
+pgvector==0.5.0
+cryptography==50.0.1
+
+# --- Modèles d'IA ---
+google-genai==2.20.0
+anthropic[vertex]==2.18.0
+
+# --- Divers ---
+phonenumbers==9.0.45
+tzdata==2026.6

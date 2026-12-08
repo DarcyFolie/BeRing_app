@@ -1,0 +1,107 @@
+# Brancher un vrai numéro WhatsApp
+
+Le code est prêt (webhook signé, envois, statuts, fenêtre de 24 h, modèles). Le **simulateur**
+prouve la chaîne en local ; cette page dit comment passer à Meta, en deux temps :
+
+1. **Tout de suite, sans numéro de TVA** : l'application Meta et son **numéro de test gratuit**,
+   qui peut écrire à cinq numéros vérifiés (les nôtres). C'est le « bac à sable » de la phase 0.
+2. **Plus tard, avec la vérification de l'entreprise** : un vrai numéro BeRing, un nom affiché,
+   des limites d'envoi relevées, les appels.
+
+> Les écrans de Meta changent souvent. Les étapes ci-dessous disent QUOI obtenir ; si un libellé
+> a bougé, chercher l'équivalent dans la documentation de la Cloud API.
+
+**Choix retenu : Meta en direct (Cloud API), sans intermédiaire (BSP).** Un sous-traitant de
+moins pour le RGPD, pas de marge sur les messages, et l'API d'appels est disponible en direct.
+
+## Ce qu'il faut récupérer
+
+| Variable | Où la trouver |
+|---|---|
+| `WHATSAPP_PHONE_NUMBER_ID` | App → WhatsApp → Configuration de l'API : « ID du numéro de téléphone » (pas le numéro lui-même) |
+| `WHATSAPP_ACCESS_TOKEN` | Pour essayer : le jeton temporaire (24 h) de la même page. Pour durer : un jeton d'**utilisateur système** (ci-dessous) |
+| `WHATSAPP_APP_SECRET` | App → Paramètres → Général → Clé secrète |
+| `WHATSAPP_VERIFY_TOKEN` | Choisi par nous (`openssl rand -hex 16`), recopié chez Meta à la déclaration du webhook |
+| `WHATSAPP_BUSINESS_NUMBER` | Le numéro affiché (information, pour les messages et la doc) |
+
+Et dans `.env` (ou `.env.prod`) : `WHATSAPP_SIMULATOR=false`,
+`WHATSAPP_GRAPH_URL=https://graph.facebook.com`.
+
+## Étape 1 — L'application et le numéro de test
+
+1. developers.facebook.com → **Créer une application** → cas d'usage « Business » / WhatsApp.
+   Meta crée un compte WhatsApp Business de test et un **numéro de test**.
+2. WhatsApp → Configuration de l'API → **destinataires** : ajouter son propre numéro
+   (code de vérification par WhatsApp). Jusqu'à cinq.
+3. Premier envoi, depuis notre code (le modèle `hello_world` est pré-approuvé) :
+
+   ```bash
+   docker compose exec backend python -m bering.cli membre-ajouter --tel "+32 4.." --prenom Alex --accord
+   docker compose exec backend python -m bering.cli modele --tel "+32 4.."
+   ```
+
+   Le message « Hello World » arrive sur le téléphone. **Moitié « envoyé » de la phase 0 : faite.**
+
+## Étape 2 — Le webhook (la moitié « reçu »)
+
+Meta n'appelle qu'une adresse **publique en HTTPS** avec un certificat valide. Deux voies :
+
+- **La production** (recommandé) : BeRing déployé sur le VPS Infomaniak avec son domaine
+  (`docs/DEPLOIEMENT.md`) → `https://<domaine>/whatsapp/webhook`.
+- **Un tunnel vers le Mac**, le temps d'un essai (cloudflared, ngrok…) → `https://<tunnel>/whatsapp/webhook`,
+  `PUBLIC_URL` à l'adresse du tunnel. Le tunnel expose la machine : à couper après l'essai.
+
+Puis, chez Meta : WhatsApp → Configuration → **Webhook** :
+
+1. URL de rappel : `https://…/whatsapp/webhook` ; jeton de vérification : `WHATSAPP_VERIFY_TOKEN`.
+   Meta appelle `GET /whatsapp/webhook` ; BeRing répond le défi s'il reconnaît le jeton.
+2. **S'abonner au champ `messages`** (sans lui, rien n'arrive).
+3. Répondre « Bonjour » depuis le téléphone au numéro de test : la fenêtre de 24 h s'ouvre,
+   BeRing range le message, joue le tour et répond. Les coches suivent dans `messages.status`.
+
+**La phase 0 est faite quand ce dernier aller-retour passe avec le vrai Meta** :
+
+- [ ] `hello_world` reçu sur le téléphone
+- [ ] « Bonjour » depuis le téléphone → ligne `in` en base, statut `traite`
+- [ ] réponse de BeRing reçue sur le téléphone, statut `lu` en base
+- [ ] une notification non signée (curl) → 401
+
+## Étape 3 — Un jeton qui ne meurt pas
+
+Le jeton de la page de configuration expire en 24 h. Pour la production :
+Business Manager → Paramètres de l'entreprise → **Utilisateurs système** → ajouter (rôle admin)
+→ lui attribuer l'application et le compte WhatsApp → **Générer un jeton** avec les permissions
+`whatsapp_business_messaging` et `whatsapp_business_management`. Le garder dans `.env.prod`
+seulement (un jeton révoqué rend le code 190 : BeRing le journalise et n'insiste pas).
+
+## Étape 4 — Le vrai numéro (après la TVA)
+
+- Un **portefeuille Business** au nom de l'entreprise, et sa **vérification** (documents
+  officiels : numéro d'entreprise BCE/TVA). Elle relève les limites d'envoi et ouvre les
+  fonctions avancées.
+- Un numéro qui n'est **pas** déjà actif dans l'application WhatsApp (ou retiré de celle-ci).
+- Le **nom affiché** (« BeRing ») passe une revue de Meta.
+- Changer `WHATSAPP_PHONE_NUMBER_ID` ; rien d'autre ne bouge dans le code.
+
+## Les modèles de message à faire approuver
+
+Hors de la fenêtre de 24 h, seul un modèle approuvé peut partir (et il est facturé selon sa
+catégorie). Ceux dont BeRing aura besoin, en **fr, nl et en** :
+
+| Modèle | Phase | Quand |
+|---|---|---|
+| `bienvenue_inscription` | 1 | juste après le formulaire du site (premier contact) |
+| `proposition_mise_en_relation` | 2 | une personne pourrait vous aider : intéressé ? |
+| `relance_proposition` | 4 | pas de réponse à une proposition |
+| `invitation_appel` | 3 | bouton d'appel pour l'onboarding vocal |
+| `lien_feedback` | 4 | après la rencontre |
+
+Côté code, `services/envoi.envoyer_modele` refuse déjà tout modèle vers quelqu'un qui n'a ni
+donné son accord (`contact_whatsapp`) ni écrit le premier.
+
+## Les appels (phase 3)
+
+WhatsApp Business **Calling API** : appels sur Internet, signalisation par le webhook (champ
+`calls`) et média en WebRTC. On s'appuie sur les appels **lancés par le membre** (bouton) ;
+ceux que l'entreprise lance demandent une permission au membre, en nombre limité. Les
+conditions d'accès (vérification, limites) sont à relire au moment de l'activer.

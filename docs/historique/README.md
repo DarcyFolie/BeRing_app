@@ -1,0 +1,11 @@
+# Historique
+
+Le journal des décisions, des mesures et des défauts trouvés, par thème. Une nouvelle entrée
+datée s'ajoute dans le bon fichier — jamais dans `CLAUDE.md`, qui reste court.
+
+| Fichier | Thème |
+|---|---|
+| `socle.md` | phase 0 : base, file de tâches, WhatsApp, modèles, déploiement |
+
+Format d'une entrée : `## AAAA-MM-JJ — titre`, puis le constat, la cause, la décision, et le
+test qui la tient.

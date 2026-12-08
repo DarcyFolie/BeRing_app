@@ -1,0 +1,82 @@
+# Production, sur le VPS Infomaniak que BeRing partage avec Bhoa.
+#
+#   docker compose -f deploy/docker-compose.prod.yml --env-file .env.prod build backend
+#   docker compose -f deploy/docker-compose.prod.yml --env-file .env.prod up -d
+#
+# (depuis la racine du dépôt sur le serveur ; docs/DEPLOIEMENT.md dit tout, dans l'ordre.)
+#
+# Ce qui n'est PAS ici, et pourquoi :
+# - aucun port publié : le seul accès est le Nginx de Bhoa (`bloom-nginx`, qui
+#   tient 80 et 443), par le réseau `passerelle` ;
+# - pas de Nginx ni de Certbot propres : deux serveurs ne peuvent pas écouter
+#   sur 443, et les certificats de BeRing se renouvellent avec ceux de Bhoa ;
+# - la base de BeRing n'est PAS sur `passerelle` : Nginx voit l'API, jamais la
+#   base ; et les conteneurs de Bhoa ne voient rien de BeRing (ni l'inverse).
+name: bering
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: bering-db
+    restart: always
+    environment:
+      POSTGRES_DB: bering
+      POSTGRES_USER: bering
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env.prod}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bering -d bering"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    # Le VPS a 4 Go pour deux produits : chacun ses bornes.
+    mem_limit: 512m
+    logging:
+      driver: "json-file"
+      options: { max-size: "20m", max-file: "5" }
+
+  backend:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: prod
+    image: bering-backend:prod
+    container_name: bering-backend
+    restart: always
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - ../.env.prod
+    environment:
+      APP_ENV: ${APP_ENV:-prod}
+      DATABASE_URL: postgresql+asyncpg://bering:${POSTGRES_PASSWORD}@postgres:5432/bering
+      # Vertex (Gemini et Claude) s'authentifie par le compte de service.
+      GOOGLE_APPLICATION_CREDENTIALS: /app/secrets/service-account.json
+    volumes:
+      - ../secrets:/app/secrets:ro
+    networks:
+      - default
+      - passerelle
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    mem_limit: 768m
+    logging:
+      driver: "json-file"
+      options: { max-size: "20m", max-file: "5" }
+
+volumes:
+  pgdata:
+    name: bering_pgdata
+
+networks:
+  # Créé une fois à la main (`docker network create passerelle`) ; `bloom-nginx`
+  # y est branché aussi (docs/DEPLOIEMENT.md, étape 2).
+  passerelle:
+    external: true

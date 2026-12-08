@@ -1,0 +1,27 @@
+[project]
+name = "bering"
+version = "0.1.0"
+description = "BeRing — superconnecteur IA pour dirigeants belges (WhatsApp et voix)"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests"]
+# Le cache de pytest ne peut pas s'écrire dans /app (le conteneur tourne sans être root).
+addopts = "-q -p no:cacheprovider"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "ASYNC", "S"]
+ignore = [
+    "E501",   # la longueur se règle au formatage, pas au linter
+    "S101",   # assert est permis dans les tests
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "B"]

@@ -1,0 +1,60 @@
+# Environnement de développement : `docker compose up --build`.
+#
+# Nom de projet fixe : les conteneurs et volumes ne dépendent pas du nom du
+# dossier (Bhoa a appris qu'un renommage de dossier recrée des volumes vides).
+# Ports choisis pour cohabiter avec Bhoa (8001, 5435) sur la même machine.
+name: bering
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: bering-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: bering
+      POSTGRES_USER: bering
+      POSTGRES_PASSWORD: bering
+    ports:
+      - "5436:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Crée la base des tests à la première initialisation du volume.
+      - ./deploy/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bering -d bering"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  backend:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+      target: dev
+    container_name: bering-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      APP_ENV: dev
+      DATABASE_URL: postgresql+asyncpg://bering:bering@postgres:5432/bering
+      TEST_DATABASE_URL: postgresql+asyncpg://bering:bering@postgres:5432/bering_test
+      # /app n'est pas inscriptible (le conteneur tourne sans être root).
+      RUFF_CACHE_DIR: /tmp/ruff
+    ports:
+      - "8010:8000"
+    volumes:
+      - ./bering:/app/bering
+      - ./migrations:/app/migrations
+      - ./tests:/app/tests
+      - ./alembic.ini:/app/alembic.ini:ro
+      - ./pyproject.toml:/app/pyproject.toml:ro
+      # Le compte de service Google, s'il existe (Vertex : Gemini et Claude).
+      - ./secrets:/app/secrets:ro
+
+volumes:
+  pgdata:
+    name: bering_pgdata

@@ -1,0 +1,146 @@
+# Déploiement — VPS Infomaniak (partagé avec Bhoa)
+
+BeRing tourne sur le VPS Lite de Bhoa (Infomaniak, Plan-les-Ouates, 4 Go + 4 Go de swap), à
+côté de lui, sans rien lui prendre :
+
+```
+Internet ──443──> bloom-nginx (Bhoa) ──réseau « passerelle »──> bering-backend ──> bering-db
+                       │                                         (réseau privé de BeRing)
+                       └──> conteneurs de Bhoa (leur réseau à eux)
+```
+
+- **Un seul Nginx** (celui de Bhoa tient 80 et 443) : BeRing y ajoute deux blocs `server`.
+- **Un réseau dédié, `passerelle`**, ne relie que Nginx et l'API de BeRing. Ni la base de BeRing
+  ni les conteneurs de Bhoa n'y sont.
+- **Certificats** : le Certbot de Bhoa renouvelle aussi celui de BeRing.
+- **Mémoire bornée** : 768 Mo pour l'API, 512 Mo pour la base.
+
+> Rien de ce qui suit n'a encore été fait sur le serveur. Chaque étape qui touche Bhoa
+> (Nginx) se fait avec un `nginx -t` AVANT le rechargement : ce Nginx sert aussi bhoa.app.
+
+## 0. Prérequis
+
+- Le **domaine** de BeRing (ex. `api.<domaine>`) avec un enregistrement A vers l'IP du VPS.
+- Le **projet Google Cloud** de BeRing, Vertex AI activé, un compte de service (rôle
+  « Vertex AI User ») et sa clé JSON.
+- L'accès SSH au serveur (`serveur-pilote`).
+
+## 1. Le code et la configuration
+
+```bash
+cd /root && git clone https://github.com/DarcyFolie/BeRing_app.git && cd BeRing_app
+cp deploy/env.prod.example .env.prod && chmod 600 .env.prod
+# Remplir .env.prod : POSTGRES_PASSWORD, ENCRYPTION_KEY, GOOGLE_CLOUD_PROJECT, WHATSAPP_*…
+#   ENCRYPTION_KEY : python3 -c "import base64,os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())"
+install -m 600 /chemin/vers/cle.json secrets/service-account.json
+```
+
+Garder **une copie de `ENCRYPTION_KEY` hors du serveur** (le coffre du Mac) : sans elle, les
+données chiffrées ne se relisent jamais, sauvegardes comprises.
+
+## 2. Le réseau partagé, et Nginx de Bhoa en HTTP seulement
+
+```bash
+docker network create passerelle
+```
+
+Dans `/root/Bhoa-app/docker-compose.prod.yml`, service `nginx` (changement à reporter aussi
+dans le dépôt de Bhoa) :
+
+```yaml
+    networks: [default, passerelle]
+    environment:
+      DOMAIN: ${DOMAIN}
+      BERING_DOMAIN: ${BERING_DOMAIN}      # dans le .env de Bhoa
+    volumes:
+      # … les montages existants, plus :
+      - /root/BeRing_app/deploy/nginx/bering-http.conf.template:/etc/nginx/templates/bering-http.conf.template:ro
+# et en bas du fichier :
+networks:
+  passerelle:
+    external: true
+```
+
+Seulement le bloc **HTTP** pour l'instant : le bloc HTTPS pointe vers un certificat qui
+n'existe pas encore, et Nginx refuserait de démarrer — bhoa.app avec.
+
+```bash
+cd /root/Bhoa-app
+docker compose -f docker-compose.prod.yml up -d nginx
+docker exec bloom-nginx nginx -t && curl -sI http://<domaine-bering>/ | head -1   # 301
+```
+
+## 3. Le certificat
+
+```bash
+cd /root/Bhoa-app
+docker compose -f docker-compose.prod.yml run --rm --entrypoint certbot certbot \
+  certonly --webroot -w /var/www/certbot -d <domaine-bering> --email <email> --agree-tos --no-eff-email
+```
+
+## 4. Nginx en HTTPS
+
+Ajouter le second montage, puis recréer Nginx :
+
+```yaml
+      - /root/BeRing_app/deploy/nginx/bering-https.conf.template:/etc/nginx/templates/bering-https.conf.template:ro
+```
+
+```bash
+docker compose -f docker-compose.prod.yml up -d nginx && docker exec bloom-nginx nginx -t
+curl -s https://bhoa.app/api/health        # Bhoa toujours là
+```
+
+## 5. BeRing
+
+```bash
+cd /root/BeRing_app
+docker compose -f deploy/docker-compose.prod.yml --env-file .env.prod build backend
+docker compose -f deploy/docker-compose.prod.yml --env-file .env.prod up -d
+docker logs bering-backend --tail 20     # « [démarrage] BeRing (prod) — WhatsApp : Meta — modèles : … »
+curl -s https://<domaine-bering>/health  # {"status":"ok","base":true}
+curl -s -o /dev/null -w '%{http_code}\n' https://<domaine-bering>/dev/wa/console   # 404
+docker exec bering-backend python -m bering.cli llm-check
+```
+
+Le démarrage **refuse** une configuration fausse et le dit dans les journaux : clé de
+chiffrement absente, `PUBLIC_URL` en HTTP, simulateur allumé, Graph API autre que Meta,
+région de modèle hors UE, WhatsApp à moitié configuré.
+
+Puis déclarer le webhook chez Meta (`docs/WHATSAPP.md`, étape 2).
+
+## Mettre à jour
+
+```bash
+cd /root/BeRing_app
+deploy/sauvegarde.sh                       # avant chaque déploiement
+git pull --ff-only
+docker compose -f deploy/docker-compose.prod.yml --env-file .env.prod build backend
+docker compose -f deploy/docker-compose.prod.yml --env-file .env.prod up -d backend
+```
+
+Les migrations s'appliquent au démarrage du conteneur (`deploy/entrypoint.sh`). Une
+construction à la fois : sans swap, un `build` saturait les 4 Go (leçon de Bhoa, 28 oct. 2026).
+
+## Sauvegardes
+
+`deploy/sauvegarde.sh` prend la base, `.env.prod` et `secrets/`, les chiffre pour une clé
+publique `age` (la privée reste sur le Mac), et peut pousser l'archive hors site (rclone).
+
+```bash
+AGE_DESTINATAIRE=age1… RCLONE_CIBLE=swissbackup:bering-sauvegardes deploy/sauvegarde.sh
+```
+
+**Avant le premier vrai membre** : la brancher sur un minuteur systemd (comme
+`bhoa-sauvegarde.timer`), et éprouver une restauration complète une fois. L'abonnement Swiss
+Backup n'a qu'un appareil, déjà pris par le serveur : un second conteneur (bucket) du même
+appareil suffit.
+
+## Revenir en arrière
+
+```bash
+git checkout <commit-précédent> && docker compose -f deploy/docker-compose.prod.yml --env-file .env.prod up -d --build backend
+```
+
+Une migration descendue se fait à la main (`alembic downgrade -1` dans le conteneur), après
+sauvegarde. Retirer BeRing de Nginx = retirer ses deux montages et recréer `bloom-nginx`.

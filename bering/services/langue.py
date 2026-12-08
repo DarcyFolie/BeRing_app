@@ -1,0 +1,39 @@
+"""
+Deviner la langue d'un message court (fr, nl, en), sans appel au modèle.
+
+Sert à répondre dans la bonne langue quand le modèle n'est pas là (repli) et à
+poser une première langue préférée. Volontairement simple : des mots-outils
+fréquents. Sur un « ok » ou un émoji, on ne devine rien (`None`) plutôt que de
+se tromper avec aplomb.
+"""
+from __future__ import annotations
+
+import re
+
+LANGUES = ("fr", "nl", "en")
+
+_MOTS = {
+    "fr": {"je", "tu", "vous", "nous", "le", "la", "les", "un", "une", "des", "est", "et",
+           "pour", "avec", "bonjour", "merci", "cherche", "suis", "pas", "que", "qui", "mon",
+           "ma", "mes", "dans", "sur", "salut", "oui", "non", "votre", "c'est", "j'ai"},
+    "nl": {"ik", "je", "jij", "u", "wij", "we", "de", "het", "een", "is", "en", "voor",
+           "met", "hallo", "dag", "bedankt", "dank", "zoek", "ben", "niet", "dat", "die",
+           "mijn", "in", "op", "ja", "nee", "uw", "goedemorgen", "graag", "heb"},
+    "en": {"i", "you", "we", "the", "a", "an", "is", "and", "for", "with", "hello", "hi",
+           "thanks", "thank", "looking", "am", "not", "that", "who", "my", "in", "on",
+           "yes", "no", "your", "i'm", "have", "need"},
+}
+_MOT = re.compile(r"[a-zà-ÿ']+")
+
+
+def deviner(texte: str | None) -> str | None:
+    mots = _MOT.findall((texte or "").lower())
+    if not mots:
+        return None
+    scores = {langue: sum(m in vocab for m in mots) for langue, vocab in _MOTS.items()}
+    meilleure = max(scores, key=lambda langue: scores[langue])
+    ordonnes = sorted(scores.values(), reverse=True)
+    # Il faut au moins un indice, et qu'il départage.
+    if ordonnes[0] == 0 or ordonnes[0] == ordonnes[1]:
+        return None
+    return meilleure

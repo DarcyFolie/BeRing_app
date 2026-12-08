@@ -1,0 +1,82 @@
+"""
+L'application FastAPI : `uvicorn bering.main:app`.
+
+Le démarrage (lifespan) fait, dans l'ordre, tout ce qui peut échouer AVANT de
+servir le premier message : configuration, résidence UE, chiffrement, base,
+fournisseurs de modèles, client WhatsApp, admins, puis la file de tâches.
+"""
+from __future__ import annotations
+
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from bering.config import Settings, get_settings
+from bering.contexte import Contexte
+from bering.core import chiffrement, environnement, journal
+from bering.db import session as db
+from bering.jobs.file import Travailleur
+from bering.llm.service import LLMService, construire_fournisseurs
+from bering.routers import sante, whatsapp
+from bering.services import membres, reception, tour
+from bering.whatsapp import simulateur
+from bering.whatsapp.client import ClientWhatsApp, ConfigWhatsApp
+
+logger = logging.getLogger(__name__)
+
+
+def construire_contexte(settings: Settings) -> Contexte:
+    sessions = db.initialiser(settings.database_url)
+    config_wa = ConfigWhatsApp.depuis(settings)
+    ctx = Contexte(
+        settings=settings,
+        sessions=sessions,
+        llm=LLMService(settings, sessions, construire_fournisseurs(settings)),
+        whatsapp=ClientWhatsApp(config_wa) if config_wa else None,
+        admins=frozenset(membres.numeros_admins(settings.admin_phones)),
+    )
+    ctx.travailleur = Travailleur(sessions, {
+        reception.TACHE_TOUR: lambda payload: tour.jouer(ctx, payload),
+    })
+    return ctx
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        journal.configurer(settings.log_level)
+        environnement.verifier_au_demarrage(settings)
+        chiffrement.verifier_au_demarrage()
+        ctx = construire_contexte(settings)
+        app.state.ctx = ctx
+        async with ctx.sessions() as session:
+            await membres.synchroniser_admins(session, set(ctx.admins))
+            await session.commit()
+        canal = ("simulateur" if settings.whatsapp_simulator else "Meta") if ctx.whatsapp else "non configuré"
+        logger.info("[démarrage] BeRing (%s) — WhatsApp : %s — modèles : %s",
+                    settings.app_env, canal, ctx.llm.etat())
+        assert ctx.travailleur is not None
+        ctx.travailleur.demarrer()
+        try:
+            yield
+        finally:
+            await ctx.travailleur.arreter()
+            await ctx.llm.fermer()
+            if ctx.whatsapp:
+                await ctx.whatsapp.fermer()
+            await db.fermer()
+
+    app = FastAPI(title="BeRing", lifespan=lifespan, docs_url=None, redoc_url=None,
+                  openapi_url="/openapi.json" if settings.app_env == "dev" else None)
+    app.include_router(sante.router)
+    app.include_router(whatsapp.router)
+    if settings.whatsapp_simulator and settings.app_env in ("dev", "test"):
+        app.include_router(simulateur.router)
+    return app
+
+
+app = create_app()

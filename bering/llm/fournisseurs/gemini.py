@@ -1,0 +1,123 @@
+"""
+Gemini (Google), par Vertex AI en région UE — ou, hors mode strict, par l'API
+Developer (clé d'API, sans région).
+
+Repris de Bhoa, ce qui a été appris à la dure :
+- un modèle Gemini a SA région, et le plus récent n'est pas servi partout : le
+  principal (`gemini-3.8-flash`) vit au point `eu` ;
+- quand le principal sature (429), est en panne (5xx) ou n'existe pas dans la
+  région (404), on bascule UNE fois sur le secours (`gemini-3.5-flash`). Jamais
+  vers un autre fournisseur : la promesse faite sur les données change avec lui ;
+- `prompt_token_count` INCLUT les jetons servis par le cache, et la réflexion
+  est comptée à part mais facturée en sortie : les deux se corrigent ici.
+"""
+from __future__ import annotations
+
+import logging
+from typing import Any
+
+import httpx
+from google import genai
+from google.genai import errors as genai_errors
+from google.genai import types
+
+from bering.config import Settings, secret
+from bering.llm.types import LLMRequest, LLMResult, Usage
+
+logger = logging.getLogger(__name__)
+
+# Ce qui justifie le secours : saturation, panne, modèle absent de la région.
+CODES_SECOURS = {404, 429, 500, 502, 503, 504}
+FINS_REFUS = {"SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION"}
+
+
+class Gemini:
+    nom = "gemini"
+
+    def __init__(self, client: Any, modele_par_defaut: str, secours: str | None):
+        self.client = client
+        self.modele_par_defaut = modele_par_defaut
+        self.secours = secours
+
+    @classmethod
+    def depuis(cls, settings: Settings) -> Gemini | None:
+        options = types.HttpOptions(timeout=120_000)   # en millisecondes
+        if settings.google_genai_use_vertexai:
+            if not settings.google_cloud_project:
+                return None
+            client = genai.Client(vertexai=True, project=settings.google_cloud_project,
+                                  location=settings.gemini_location, http_options=options)
+        else:
+            cle = secret(settings.google_api_key)
+            if not cle:
+                return None
+            client = genai.Client(api_key=cle, http_options=options)
+        return cls(client, settings.gemini_fast_model, settings.gemini_fallback_model or None)
+
+    async def complete(self, modele: str, demande: LLMRequest) -> LLMResult:
+        resultat, code = await self._appel(modele, demande)
+        if code in CODES_SECOURS and self.secours and self.secours != modele:
+            logger.warning("[Gemini] %s indisponible (%s) : bascule sur %s.", modele, code, self.secours)
+            resultat, _ = await self._appel(self.secours, demande)
+        return resultat
+
+    async def _appel(self, modele: str, demande: LLMRequest) -> tuple[LLMResult, int | None]:
+        contenus = [
+            types.Content(role="user" if m.role == "user" else "model",
+                          parts=[types.Part.from_text(text=m.content)])
+            for m in demande.messages
+        ]
+        config = types.GenerateContentConfig(
+            system_instruction=demande.system,
+            max_output_tokens=demande.max_output_tokens,
+        )
+        if demande.json_schema:
+            config.response_mime_type = "application/json"
+            config.response_json_schema = demande.json_schema
+        try:
+            reponse = await self.client.aio.models.generate_content(
+                model=modele, contents=contenus, config=config)
+        except genai_errors.APIError as exc:
+            code = getattr(exc, "code", None)
+            genre = {429: "quota", 404: "modele_introuvable", 401: "acces", 403: "acces",
+                     400: "requete"}.get(code, "panne" if (code or 0) >= 500 else "api")
+            return LLMResult.echec(self.nom, modele, genre), code
+        except (httpx.TimeoutException, TimeoutError):
+            return LLMResult.echec(self.nom, modele, "delai"), 503
+        except httpx.HTTPError:
+            return LLMResult.echec(self.nom, modele, "reseau"), 503
+
+        usage = _usage(reponse)
+        fin = _fin(reponse)
+        if fin in FINS_REFUS:
+            return LLMResult.echec(self.nom, modele, "refus", usage), None
+        if fin == "MAX_TOKENS":
+            return LLMResult.echec(self.nom, modele, "tronque", usage), None
+        texte = (reponse.text or "").strip()
+        if not texte:
+            return LLMResult.echec(self.nom, modele, "vide", usage), None
+        return LLMResult(ok=True, provider=self.nom, model=modele, text=texte, usage=usage), None
+
+    async def fermer(self) -> None:
+        aclose = getattr(self.client.aio, "aclose", None)
+        if aclose is not None:
+            await aclose()
+
+
+def _usage(reponse: Any) -> Usage:
+    meta = getattr(reponse, "usage_metadata", None)
+    if meta is None:
+        return Usage()
+    total = meta.prompt_token_count or 0
+    cache = meta.cached_content_token_count or 0
+    reflexion = meta.thoughts_token_count or 0
+    return Usage(input_tokens=max(total - cache, 0), cached_input_tokens=cache,
+                 output_tokens=(meta.candidates_token_count or 0) + reflexion)
+
+
+def _fin(reponse: Any) -> str | None:
+    candidats = getattr(reponse, "candidates", None) or []
+    if not candidats or candidats[0].finish_reason is None:
+        return None
+    fin = candidats[0].finish_reason
+    return getattr(fin, "name", str(fin))
