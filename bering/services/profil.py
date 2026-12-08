@@ -190,7 +190,7 @@ def carte_anonyme(profil: MemberProfile, langue: str, *, apports: bool = False,
     return "\n".join(lignes)
 
 
-def carte_proposition(profil: MemberProfile, apercu: str, langue: str) -> str:
+def carte_proposition(profil: MemberProfile, apercu: str, langue: str, retours: str = "") -> str:
     """
     La carte d'une proposition, pour l'AUTRE membre : l'aperçu anonyme écrit
     dans sa langue (classement), puis le contexte en vocabulaire fermé.
@@ -202,10 +202,12 @@ def carte_proposition(profil: MemberProfile, apercu: str, langue: str) -> str:
     lignes = [f"• {apercu.strip()}"] if apercu.strip() else []
     if contexte:
         lignes.append("• " + " · ".join(contexte))
+    if retours:
+        lignes.append(f"• {retours}")    # agrégé, jamais un avis cité (§ 8)
     return "\n".join(lignes)
 
 
-def fiche_anonyme(profil: MemberProfile) -> str:
+def fiche_anonyme(profil: MemberProfile, retours: str = "") -> str:
     """
     Tout ce qui sert au classement, SANS nom ni entreprise (en français pour le
     vocabulaire fermé ; les champs libres dans la langue de leur auteur).
@@ -223,6 +225,8 @@ def fiche_anonyme(profil: MemberProfile) -> str:
         lignes.append("Cherche en général : " + "; ".join(profil.needs))
     if profil.projects:
         lignes.append(f"Projets : {profil.projects}")
+    if retours:
+        lignes.append(f"Retours des membres rencontrés : {retours}")
     return "\n".join(ligne for ligne in lignes if ligne)
 
 

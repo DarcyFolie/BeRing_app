@@ -24,6 +24,7 @@ from bering.db.models import (
     MessageStatus,
 )
 from bering.services import tour
+from bering.services.reception import TACHE_TOUR
 from bering.textes import t
 from bering.whatsapp import simulateur
 from bering.whatsapp.client import ErreurWhatsApp
@@ -174,7 +175,7 @@ async def test_panne_passagere_l_envoi_est_rejoue_pas_la_decision(ctx, client, m
     await ecrire(client, "Bonjour")
     await ctx.travailleur.vider()
     async with ctx.sessions() as session:
-        job = (await session.execute(select(Job))).scalar_one()
+        job = (await session.execute(select(Job).where(Job.kind == TACHE_TOUR))).scalar_one()
     assert (job.status, job.attempts) == (JobStatus.QUEUED, 1)
     assert [(m["direction"], m["status"]) for m in await fil(client)] == [
         ("in", "traite"), ("out", "a_envoyer")]
@@ -199,7 +200,8 @@ async def test_fenetre_fermee_chez_meta_le_message_attend(ctx, client):
     assert [(m["direction"], m["status"]) for m in await fil(client)] == [
         ("in", "traite"), ("out", "a_envoyer")]
     async with ctx.sessions() as session:
-        assert (await session.execute(select(Job.status))).scalar_one() == JobStatus.DONE
+        assert (await session.execute(select(Job.status).where(Job.kind == TACHE_TOUR))
+                ).scalar_one() == JobStatus.DONE
 
     await ecrire(client, "Vous êtes là ?")
     await ctx.travailleur.vider()
@@ -220,7 +222,8 @@ async def test_refus_definitif_de_meta(ctx, client, monkeypatch):
     entrant, sortant = await fil(client)
     assert (entrant["status"], sortant["status"]) == ("traite", "non_delivre")
     async with ctx.sessions() as session:
-        assert (await session.execute(select(Job.status))).scalar_one() == JobStatus.DONE
+        assert (await session.execute(select(Job.status).where(Job.kind == TACHE_TOUR))
+                ).scalar_one() == JobStatus.DONE
 
 
 async def _orphelin(ctx) -> Member:

@@ -24,8 +24,12 @@ liste à cocher), ce qui demande une adresse HTTPS publique → le déploiement 
 - **Consentements** : les quatre accords donnés d'un clic, horodatés et versionnés ; rien ne se
   retient avant l'accord (sauf le message, pour y répondre ensuite).
 - **Commandes admin** sur WhatsApp (`services/admin.py`, sans modèle, journalisées).
-- **Reste** : résumés de conversation par membre (aujourd'hui : profil + situation + derniers
-  échanges) ; `POST /inscription` depuis le formulaire du site.
+- **Mémoire** (`services/memoire.py`) : au-delà des 12 derniers messages, les échanges se
+  plient dans un résumé par membre (Gemini, 15 lignes au plus, chiffré), repris à chaque tour.
+- **Inscription par le site** (`POST /inscription`) : les quatre accords donnés sur le
+  formulaire, l'équipe prévenue, un lien wa.me ; le modèle d'accueil (`WHATSAPP_TEMPLATE_WELCOME`)
+  part s'il est approuvé. Le premier message du membre l'active sans redemander l'accord.
+  **Reste côté site** (`../Bloom-website`) : brancher le formulaire sur cette route.
 
 ## Phase 2 — Première vraie mise en relation ✅ (8 déc. 2026, en local)
 
@@ -49,12 +53,24 @@ liste à cocher), ce qui demande une adresse HTTPS publique → le déploiement 
 - Transcription → extraction structurée → profil ; première recherche en direct.
 - FR, NL, EN. À trancher : durée (§ 12.1), conservation des enregistrements.
 
-## Phase 4 — Le système tourne seul
+## Phase 4 — Le système tourne seul ✅ (8 déc. 2026, en local)
 
-Le planificateur est la file existante avec des dates (`file.ajouter(..., delai=…)`). Déjà
-là depuis la phase 2 : relances et expirations de l'opt-in, expiration des demandes, plafond
-d'une sollicitation tous les 3 jours. Reste : feedback après la rencontre (lien à jeton),
-propositions proactives, plafond par expert.
+Le planificateur est la file existante avec des dates (`file.ajouter(..., delai=…)`).
+
+- **Retours** (§ 4.6) : 7 jours après une présentation, un lien personnel à chacun
+  (`/retour/{jeton}`, 30 jours, sans compte) : la rencontre a-t-elle eu lieu, une note de 1 à
+  5, un commentaire. L'agrégat (« 3 rencontres via BeRing, 4,3/5 ») n'apparaît qu'à partir de
+  deux rencontres notées par l'autre, sur les cartes et dans la fiche anonyme du classement ;
+  aucun commentaire n'est montré aux membres (§ 8), l'équipe les lit dans `fiche`.
+- **Propositions proactives** (§ 4.7) : une ronde quotidienne revoit au plus 25 membres
+  (demandeurs et hybrides, profil avec besoins, sans demande ni proposition en cours, pas revus
+  depuis 7 jours) ; seul un score ≥ 80 part. Le plafond d'une mise en relation tous les 3 jours
+  vaut **toutes sources confondues** : une proposition proactive compte comme une sollicitation.
+- **Plafond des experts** (§ 9) : 4 sollicitations sur 30 jours au plus.
+- **Effacement** (§ 8) : la commande d'équipe `effacer +32… confirmer`, après la demande par email.
+- **Tranché par défaut** (réglable dans `.env`, à confirmer) : 7 jours avant le retour, lien
+  valable 30 jours, revue proactive tous les 7 jours au plus et seuil 80, 4 sollicitations par
+  expert sur 30 jours, 25 membres par ronde (constante `proactif.PAR_RONDE`).
 
 ## Phase 5 — Prêt pour les premiers membres
 

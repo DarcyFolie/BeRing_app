@@ -101,7 +101,7 @@ async def test_parcours_complet_avec_validation(ctx, client):
         assert (await session.get(MatchRequest, d.id)).status == RequestStatus.SATISFIED
         assert (await session.execute(select(AdminAction.action))).scalars().all() == ["valider"]
     # Les tâches de relance trouvent la proposition close : elles ne font rien.
-    await echu(ctx)
+    await echu(ctx, "relancer_b", "expirer_b", "expirer_a")
     assert (await sortants(client, SOPHIE))[-1]["body"] == pour_b
 
 

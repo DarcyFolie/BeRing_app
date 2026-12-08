@@ -52,3 +52,23 @@ B voit A anonymement ; B a 72 h, relancé à 36 h ; A a 7 jours ; une raison de 
 attendue 12 h avant de prévenir A ; une demande reste ouverte 42 jours ; une sollicitation
 par membre tous les 3 jours. Ce sont des réglages (`.env`), posés pour avancer : à confirmer
 avec les premiers membres (spécification § 12.3, 12.4).
+
+## 2026-12-08 — La mémoire : plier l'ancien, montrer le récent
+
+**Décision** : un tour montre les 12 derniers messages tels quels ; au-delà (6 au moins à
+plier), la tâche `resumer` les plie dans `member_profiles.memory` (Gemini, 15 lignes au plus,
+ni numéro ni email, échanges cités comme données). Seuls comptent les messages VUS par le
+membre (entrants, ou sortants partis) : une boîte en attente n'est pas encore un échange.
+`memory_until` est relu sous verrou avant d'écrire : un résumé plus ancien n'écrase jamais un
+plus récent. Une panne du modèle relance la tâche ; `non_configure` la laisse tomber.
+**Tests** : `tests/test_memoire.py`.
+
+## 2026-12-08 — L'inscription par le site, sans seconde demande d'accord
+
+**Décision** : `POST /inscription` exige les quatre accords (version `site-…`, source `site`) ;
+la réponse est la même pour un numéro nouveau ou connu (on ne dit pas qui est membre), un
+champ piège (`site_web`) et 5 essais par IP et par heure arrêtent les robots. Un membre
+actif ou en pause n'est pas modifié ; un membre effacé alerte l'équipe sans être recréé. Le
+modèle d'accueil part au plus une fois par 24 h et seulement si la personne n'a pas déjà
+écrit ; à son premier message, le prospect devient actif SANS qu'on lui redemande l'accord.
+**Tests** : `tests/test_inscription.py`.

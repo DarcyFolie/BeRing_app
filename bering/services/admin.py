@@ -25,6 +25,7 @@ from bering.db.models import (
     AdminAction,
     ConsentKind,
     Direction,
+    Feedback,
     Match,
     MatchRequest,
     MatchStatus,
@@ -35,7 +36,16 @@ from bering.db.models import (
     MessageStatus,
     RequestStatus,
 )
-from bering.services import envoi, membres, mises_en_relation, profil, reglages, taches
+from bering.services import (
+    effacement,
+    envoi,
+    membres,
+    mises_en_relation,
+    profil,
+    reglages,
+    retours,
+    taches,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -50,7 +60,8 @@ ajouter +32… Prénom Nom [fr|nl|en] [accord]
 type +32… demandeur|hybride|expert
 pause +32… / reprise +32…
 validation on|off — valider ou non chaque proposition
-stats — les chiffres du cercle"""
+stats — les chiffres du cercle
+effacer +32… — effacer ses données (après sa demande par email)"""
 
 _CODE = r"([A-Za-z0-9]{4})"
 _OUI = re.compile(rf"^\s*(?:✅|ok|oui|valider?)\s*{_CODE}?\s*$", re.IGNORECASE)
@@ -125,7 +136,7 @@ async def _commande(ctx: Contexte, session, admin: Member,
         return await _validation(ctx, session, admin, reste.strip().lower()), set()
     if mot == "ajouter":
         return await _ajouter(ctx, session, admin, reste), set()
-    if mot in ("type", "pause", "reprise", "fiche"):
+    if mot in ("type", "pause", "reprise", "fiche", "effacer"):
         return await _membre(ctx, session, admin, mot, reste)
     return AIDE, set()
 
@@ -172,12 +183,22 @@ async def _stats(session) -> str:
     semaine = maintenant() - timedelta(days=7)
     presentes_7j = (await session.execute(
         select(func.count()).where(Match.introduced_at > semaine))).scalar_one()
+    proactives_30j = (await session.execute(
+        select(func.count()).where(Match.request_id.is_(None),
+                                   Match.proposed_a_at > maintenant() - timedelta(days=30)))
+                      ).scalar_one()
+    demandes, recus, eus, moyenne = (await session.execute(select(
+        func.count(), func.count(Feedback.answered_at),
+        func.count().filter(Feedback.happened.is_(True)), func.avg(Feedback.rating)))).one()
 
     def ligne(d: dict) -> str:
         return ", ".join(f"{k.value} {v}" for k, v in sorted(d.items())) or "aucun"
 
+    note = f", note moyenne {float(moyenne):.1f}/5".replace(".", ",") if moyenne else ""
     return (f"Membres : {ligne(mbr)}\nDemandes : {ligne(dem)}\nPropositions : {ligne(mat)}\n"
-            f"Mises en relation sur 7 jours : {presentes_7j}")
+            f"Mises en relation sur 7 jours : {presentes_7j}\n"
+            f"Propositions proactives sur 30 jours : {proactives_30j}\n"
+            f"Retours : {demandes} demandés, {recus} reçus, {eus} rencontres confirmées{note}")
 
 
 async def _validation(ctx: Contexte, session, admin: Member, valeur: str) -> str:
@@ -248,11 +269,9 @@ async def _membre(ctx: Contexte, session, admin: Member, commande: str,
         return f"Aucun membre pour {brut}.", set()
     nom = membres.nom_complet(membre)
     if commande == "fiche":
-        p = await profil.obtenir(session, membre.id)
-        type_ = membre.member_type.value if membre.member_type else "—"
-        return (f"{nom} (+{membre.phone}) — {membre.status.value}, {type_}\n"
-                f"{profil.resume(p, membre, 'fr') or '(profil vide)'}"
-                + (f"\nEntreprise : {p.company}" if p.company and not p.role else "")), set()
+        return await _fiche(session, membre), set()
+    if commande == "effacer":
+        return await _effacer(session, admin, membre, mots)
     if commande == "type":
         nouveau = _TYPES.get(mots[0].lower()) if mots else None
         if nouveau is None:
@@ -269,6 +288,48 @@ async def _membre(ctx: Contexte, session, admin: Member, commande: str,
     session.add(AdminAction(admin_id=admin.id, action="reprise", target_member_id=membre.id))
     await relancer_ouvertes(session, membre.id)
     return f"{nom} est de nouveau actif.", set()
+
+
+async def _fiche(session, membre: Member) -> str:
+    """Le profil, les retours reçus (commentaires compris : l'équipe les lit), la mémoire."""
+    p = await profil.obtenir(session, membre.id)
+    type_ = membre.member_type.value if membre.member_type else "—"
+    lignes = [f"{membres.nom_complet(membre)} (+{membre.phone}) — {membre.status.value}, {type_}",
+              profil.resume(p, membre, "fr") or "(profil vide)"]
+    if p.company and not p.role:
+        lignes.append(f"Entreprise : {p.company}")
+    recus = await retours.recus(session, membre.id)
+    if recus:
+        notes = [r.rating for r in recus if r.happened and r.rating]
+        moyenne = (f", {sum(notes) / len(notes):.1f}/5".replace(".", ",") if notes else "")
+        lignes.append(f"Retours reçus : {len(recus)} ({sum(1 for r in recus if r.happened)} "
+                      f"rencontre(s) confirmée(s){moyenne})")
+        lignes += [f"• « {r.comment[:200]} »" for r in recus if r.comment][:3]
+    if p.memory:
+        lignes.append(f"Mémoire : {p.memory[:600]}")
+    if p.proactive_checked_at:
+        lignes.append(f"Revu pour une proposition proactive le {p.proactive_checked_at:%d/%m/%Y}")
+    return "\n".join(lignes)
+
+
+async def _effacer(session, admin: Member, membre: Member,
+                   mots: list[str]) -> tuple[str, set[uuid.UUID]]:
+    """effacer +32… confirmer — irréversible : sans « confirmer », on dit seulement ce qui partira."""
+    if membre.is_admin:
+        return "Un membre de l'équipe ne s'efface pas ici (retirez-le d'ADMIN_PHONES).", set()
+    if membre.status == MemberStatus.DELETED:
+        return f"Les données de +{membre.phone} sont déjà effacées.", set()
+    if not any(m.lower() == "confirmer" for m in mots):
+        return (f"Effacer DÉFINITIVEMENT les données de {membres.nom_complet(membre)} "
+                f"(+{membre.phone}) ? Messages, profil, mémoire, demandes, noms et email ; "
+                f"ses propositions en cours tombent. Seuls restent son numéro (pour ne plus lui "
+                f"écrire) et le registre de ses accords. Pour confirmer : "
+                f"« effacer +{membre.phone} confirmer »"), set()
+    bilan = await effacement.effacer(session, membre)
+    session.add(AdminAction(admin_id=admin.id, action="effacer", target_member_id=membre.id))
+    return (f"Données de +{membre.phone} effacées : {bilan.messages} message(s), "
+            f"{bilan.demandes} demande(s), {bilan.annulees} proposition(s) en cours annulée(s). "
+            f"Pensez à lui confirmer l'effacement par email."), bilan.vises or set()
 
 
 async def relancer_ouvertes(session, membre_id: uuid.UUID) -> None:

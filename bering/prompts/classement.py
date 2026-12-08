@@ -66,13 +66,24 @@ def systeme() -> str:
     return SYSTEME
 
 
-def message(demande: str, fiche_a: str, langue_a: str, candidats: list[tuple[str, str, str]]) -> str:
+PROACTIF = """A n'a RIEN demandé : BeRing pense à lui de lui-même, à partir des besoins de son \
+profil (§ proactivité). Une proposition non sollicitée doit être évidente : ne donne 80 ou \
+plus qu'à un apport précis et immédiatement utile. raison_a le dit sans détour (« vous \
+m'aviez parlé de… »)."""
+
+
+def message(demande: str, fiche_a: str, langue_a: str, candidats: list[tuple[str, str, str]],
+            *, proactif: bool = False) -> str:
     """
-    Le message de l'utilisateur : la demande et la fiche de A (déjà citées),
-    puis chaque candidat (étiquette, langue, fiche citée).
+    Le message de l'utilisateur : la demande (ou, en proactif, les besoins) et la
+    fiche de A, déjà citées, puis chaque candidat (étiquette, langue, fiche citée).
     """
-    blocs = [f"## La demande de A (langue de A : {NOM_LANGUE[langue_a]})\n\n{demande}",
+    titre = ("Ce dont A a besoin en ce moment, d'après son profil" if proactif
+             else "La demande de A")
+    blocs = [f"## {titre} (langue de A : {NOM_LANGUE[langue_a]})\n\n{demande}",
              f"## La fiche de A\n\n{fiche_a or '(peu renseignée)'}", "## Les candidats"]
+    if proactif:
+        blocs.insert(0, PROACTIF)
     for etiquette, langue, fiche in candidats:
         blocs.append(f"### {etiquette} (langue du candidat : {NOM_LANGUE[langue]})\n\n{fiche}")
     return "\n\n".join(blocs)

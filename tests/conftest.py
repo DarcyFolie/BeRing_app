@@ -37,7 +37,7 @@ from bering.whatsapp.client import ClientWhatsApp, signer
 RACINE = Path(__file__).resolve().parents[1]
 URL = os.environ.get("TEST_DATABASE_URL", "")
 TABLES = ("members, consents, messages, jobs, llm_calls, member_profiles, requests, matches, "
-          "admin_actions, app_settings")
+          "admin_actions, app_settings, feedbacks")
 NUMERO = "32470123456"
 
 

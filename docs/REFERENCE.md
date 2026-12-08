@@ -14,7 +14,7 @@ docker compose down                            # arrêter (le volume bering_pgda
 ### Tests et qualité
 
 ```bash
-docker compose exec backend python -m pytest                    # tout : 159 tests (≈ 20 s)
+docker compose exec backend python -m pytest                    # tout : 191 tests (≈ 25 s)
 docker compose exec backend python -m pytest tests/test_tour.py -x
 docker compose exec backend ruff check bering migrations tests
 ```
@@ -36,11 +36,15 @@ Aucun test n'appelle Meta ni un modèle : le simulateur et un faux fournisseur l
 | `test_orchestrateur.py` | analyse → actions : accueil et questions, profil et sources, demandes (vague, massive, plafond), pause, suppression, gardes |
 | `test_matching.py` | filtres stricts, langue, ordre des vecteurs, seuil, anonymat du classement, panne rejouée |
 | `test_opt_in.py` | double accord : A, validation de l'équipe, B, présentation, refus et raison relayée, délais et relance |
-| `test_admin.py` | commandes de l'équipe sur WhatsApp (sans modèle, journalisées) |
+| `test_admin.py` | commandes de l'équipe sur WhatsApp (sans modèle, journalisées) ; `fiche` et `stats` avec les retours ; `effacer` (confirmation, ce qui part, ce qui reste, l'autre prévenu ou recherché) |
+| `test_memoire.py` | la mémoire résumée : ce qui se plie, ce qui reste tel quel, panne, course entre deux résumés |
+| `test_inscription.py` | `POST /inscription` : validation, accords, pot de miel, plafond par IP, réponse identique (nouveau ou connu), modèle d'accueil, premier message sans seconde demande d'accord |
+| `test_retours.py` | le retour après une rencontre : un lien à chacun, la page, lien inconnu ou expiré, l'agrégat (deux retours au moins) sur la carte et au classement |
+| `test_proactif.py` | propositions proactives : qui la ronde revoit, plafond toutes sources confondues, seuil plus haut, même double accord ; plafond des experts sur 30 jours |
 
 Le faux fournisseur (`tests/faux.py`) passe par `LLMService` comme un vrai : chaque test
 scénarise ce que rend chaque usage (`analyse_tour`, `reponse_membre`, `classement`,
-`relais_refus`) et les vecteurs sont des sacs de mots hachés.
+`relais_refus`, `memoire`) et les vecteurs sont des sacs de mots hachés.
 
 ### Banc LIVE des prompts
 
@@ -49,9 +53,11 @@ docker compose exec backend python -m pytest tests/bench_prompts.py -v -s -rs
 docker compose exec backend python -m pytest tests/bench_prompts.py -k classement -s
 ```
 
-33 cas sur de VRAIS modèles (Vertex UE), la base de test et le simulateur : l'analyse d'un tour
-en fr, nl, en (14), le classement sur le cercle de démonstration (10), la rédaction (4), le
-relais d'un refus (4), un parcours complet jusqu'à la présentation. Ignoré sans
+35 cas sur de VRAIS modèles (Vertex UE), la base de test et le simulateur : l'analyse d'un tour
+en fr, nl, en (14), le classement sur le cercle de démonstration (10), le classement proactif
+(2 : un besoin évident, des besoins vagues qui ne doivent rien déclencher), la rédaction (4),
+le relais d'un refus (4), un parcours complet jusqu'à la présentation. La marche à suivre pour
+brancher Vertex : `docs/GOOGLE_CLOUD.md`. Ignoré sans
 `GOOGLE_CLOUD_PROJECT` (ou clé) ; une sonde ignore le banc si un rôle est injoignable. Chaque
 cas imprime ce que le modèle a rendu (`-s`) ; les appels sont comptés dans `llm_calls` de
 `bering_test`.
@@ -109,11 +115,20 @@ Chaque action est gardée dans `admin_actions`.
 | `✅ CODE` (ou `ok`, `oui` en citant le message) | valide une proposition : elle part vers B |
 | `❌ CODE raison` | la refuse ; A n'en sait rien, la recherche reprend |
 | `attente` | les propositions qui attendent l'équipe |
-| `fiche +32…` | le profil d'un membre |
+| `fiche +32…` | le profil d'un membre, ses retours reçus (commentaires compris), sa mémoire |
 | `ajouter +32 475 … Prénom Nom [fr|nl|en] [accord]` | un membre de la base de départ |
 | `type +32… demandeur|hybride|expert`, `pause +32…`, `reprise +32…` | |
 | `validation on|off` | valider ou non chaque proposition avant B |
-| `stats` | demandes et propositions par statut |
+| `stats` | membres, demandes et propositions par statut ; propositions proactives ; retours |
+| `effacer +32…` puis `effacer +32… confirmer` | efface ses données, après sa demande par email (§ 8) : voir ci-dessous |
+
+**Effacer** (`services/effacement.py`) retire ses messages (et sa boîte), son profil (mémoire et
+vecteurs), ses demandes, ses noms et son email, les commentaires de retours sur ses rencontres,
+les textes des propositions où il figure, et les messages de l'équipe qui portaient son numéro.
+Restent : une ligne-témoin (statut `supprime` et numéro, pour ne plus rien lui envoyer), ses
+accords et leur retrait, les propositions réduites à leurs dates et statuts, les notes sans
+commentaire, `llm_calls`. Une proposition en cours tombe : B est prévenu s'il devait répondre,
+la demande de A repart en recherche. Un membre de l'équipe ne s'efface pas ainsi.
 
 ## Ports
 
@@ -133,12 +148,24 @@ Chaque action est gardée dans `admin_actions`.
 | `messages` | entrants et sortants, corps CHIFFRÉ, statut de traitement ou de livraison, code d'erreur de Meta |
 | `jobs` | la file de tâches |
 | `llm_calls` | chaque appel à un modèle : rôle, objet, jetons, latence, coût s'il est connu |
-| `member_profiles` | rôle, entreprise, projets, besoins, apports CHIFFRÉS ; secteur, taille, région, stade en clair (vocabulaire fermé, filtrable) ; source de chaque champ ; deux vecteurs (apports, besoins) |
+| `member_profiles` | rôle, entreprise, projets, besoins, apports CHIFFRÉS ; secteur, taille, région, stade en clair (vocabulaire fermé, filtrable) ; source de chaque champ ; deux vecteurs (apports, besoins) ; la mémoire résumée (CHIFFRÉE) et la date qu'elle couvre ; la dernière revue proactive |
 | `requests` | les demandes : brouillon, ouverte, en proposition, satisfaite, annulée, expirée ; vecteur de la demande |
 | `matches` | les propositions : code à 4 caractères, statut du double accord, score, raisons et aperçus pour chaque côté, raison d'un refus |
+| `feedbacks` | un retour par rencontre et par membre : empreinte du jeton, échéance, eu lieu ou non, note 1-5, commentaire CHIFFRÉ |
 | `admin_actions` | ce que l'équipe a fait, par qui |
 | `app_settings` | les réglages changés à chaud (`validation`) |
 
 Les tâches de la file : `tour_whatsapp`, `boite` (renvoyer une boîte après une panne),
 `chercher`, `plonger` (vecteurs d'un profil), `relayer_refus`, `expirer_a`, `relancer_b`,
-`expirer_b`, `expirer_demande`.
+`expirer_b`, `expirer_demande`, `resumer` (mémoire, 10 min après un tour), `bienvenue_site`
+(modèle d'accueil après le formulaire), `demander_retour` (7 jours après une présentation),
+`ronde_proactive` (une fois par jour, semée au démarrage) et `proactif` (un membre revu).
+
+## Les routes publiques
+
+| Route | Rôle |
+|---|---|
+| `POST /whatsapp/webhook`, `GET /whatsapp/webhook` | notifications de Meta (signées), vérification |
+| `POST /inscription` | le formulaire du site (§ 7.3) : prénom, nom, email, téléphone, langue, les quatre accords ; pot de miel `site_web`, 5 essais par IP et par heure ; rend `{"ok", "whatsapp"}` (un lien wa.me), la même réponse pour un numéro connu. CORS : `SITE_ORIGINS` |
+| `GET /retour/{jeton}`, `POST /retour/{jeton}` | la page du retour après une rencontre (fr, nl, en), sans compte ni JavaScript ; 404 si le lien est inconnu ou expiré |
+| `GET /health` | santé (base comprise) |

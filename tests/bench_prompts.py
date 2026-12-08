@@ -361,7 +361,7 @@ async def test_classement(ctx, cas: CasMatching, caplog):
         liste = await matching.candidats(ctx, session, a, await matching._vecteur(ctx, d))
         await session.commit()
     with caplog.at_level(logging.WARNING, logger="bering.services.matching"):
-        choix, piste = await matching.classer(ctx, d, a, pa, liste)
+        choix, piste = await matching.classer(ctx, d.body, a, pa, liste)
     tableau = "\n".join(
         f"  {c.score:3d}  {c.candidat.membre.phone}  {c.candidat.membre.first_name} — "
         f"{c.raison_a}" for c in choix) or "  (aucun)"
@@ -382,6 +382,56 @@ async def test_classement(ctx, cas: CasMatching, caplog):
     for texte, attendue in ((tete.raison_a, cas.langue), (tete.apercu_b, cas.langue),
                             (tete.raison_b, lb), (tete.apercu_a, lb)):
         assert _langue_ok(texte, attendue), f"« {texte} » n'est pas en {attendue}"
+
+
+# ── Le classement proactif (§ 4.7) : A n'a rien demandé, le seuil est plus haut ──
+
+@dataclass
+class CasProactif:
+    nom: str
+    besoins: tuple[str, ...]
+    attendus: set[str]   # vide = rien d'assez évident pour une proposition non sollicitée
+
+
+PROACTIFS = [
+    CasProactif("levee_seed_evidente",
+                ("un CFO à temps partiel pour préparer notre levée de fonds seed",), {SOPHIE}),
+    CasProactif("besoins_vagues", ("développer l'entreprise", "rencontrer des gens intéressants"),
+                set()),
+]
+
+
+@pytest.mark.parametrize("cas", PROACTIFS, ids=lambda c: c.nom)
+async def test_classement_proactif(ctx, cas: CasProactif, caplog):
+    await _cercle(ctx)
+    a = await adherent(ctx)
+    async with ctx.sessions() as session:
+        pa = await profil.obtenir(session, a.id)
+        pa.role, pa.sector, pa.region = "fondatrice d'une startup SaaS B2B", "tech", "bruxelles"
+        pa.needs = list(cas.besoins)
+        await session.commit()
+    await profil.plonger(ctx, a.id)
+    async with ctx.sessions() as session:
+        a = await session.get(Member, a.id)
+        pa = await profil.obtenir(session, a.id)
+        vecteur = list(pa.needs_embedding) if pa.needs_embedding is not None else None
+        liste = await matching.candidats(ctx, session, a, vecteur)
+        await session.commit()
+    besoin = "\n".join(f"- {n}" for n in cas.besoins)
+    with caplog.at_level(logging.WARNING, logger="bering.services.matching"):
+        choix, _piste = await matching.classer(ctx, besoin, a, pa, liste, proactif=True)
+    tableau = "\n".join(
+        f"  {c.score:3d}  {c.candidat.membre.phone}  {c.candidat.membre.first_name} — "
+        f"{c.raison_a}" for c in choix) or "  (aucun)"
+    print(f"\n[proactif {cas.nom}] {len(liste)} candidat(s)\n{tableau}")
+
+    assert "Candidat écarté" not in caplog.text, "la garde d'anonymat a dû écarter un texte"
+    bons = [c for c in choix if c.score >= ctx.settings.proactive_threshold]
+    if not cas.attendus:
+        assert not bons, f"rien ne devait être assez évident pour une proposition non sollicitée :\n{tableau}"
+        return
+    assert bons, f"personne au-dessus du seuil proactif :\n{tableau}"
+    assert bons[0].candidat.membre.phone in cas.attendus, tableau
 
 
 # ── La rédaction ──────────────────────────────────────────────────────────────

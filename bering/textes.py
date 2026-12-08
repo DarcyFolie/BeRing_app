@@ -132,6 +132,14 @@ TEXTES: dict[str, dict[str, str]] = {
         "en": "I may have someone for you 👇\n\n{carte}\n\nWhy: {raison}\n\n"
               "Would you like me to introduce you? (ref. {code})",
     },
+    "proposition_proactive": {
+        "fr": "Je pensais à vous 👇\n\n{carte}\n\nPourquoi : {raison}\n\n"
+              "Souhaitez-vous que je vous présente ? (réf. {code})",
+        "nl": "Ik dacht aan u 👇\n\n{carte}\n\nWaarom: {raison}\n\n"
+              "Wilt u dat ik u voorstel? (ref. {code})",
+        "en": "I thought of you 👇\n\n{carte}\n\nWhy: {raison}\n\n"
+              "Would you like me to introduce you? (ref. {code})",
+    },
     "bouton_a_oui": {"fr": "Oui, présentez-nous", "nl": "Ja, stel ons voor", "en": "Yes, introduce us"},
     "bouton_a_non": {"fr": "Non merci", "nl": "Nee, bedankt", "en": "No thanks"},
     "a_accepte": {
@@ -270,6 +278,32 @@ TEXTES: dict[str, dict[str, str]] = {
               "voor uw beschikbaarheid!",
         "en": "The person no longer needs this conversation after all (ref. {code}). Thank you "
               "for being available!",
+    },
+    "retour_demande": {
+        "fr": "Bonjour{nom} ! Il y a quelques jours, je vous ai présenté {autre}. La rencontre "
+              "a-t-elle eu lieu ? Dites-le-moi en trente secondes : {lien}",
+        "nl": "Hallo{nom}! Enkele dagen geleden heb ik u voorgesteld aan {autre}. Heeft de "
+              "ontmoeting plaatsgevonden? Laat het me in dertig seconden weten: {lien}",
+        "en": "Hello{nom}! A few days ago I introduced you to {autre}. Did the meeting take "
+              "place? Tell me in thirty seconds: {lien}",
+    },
+    "retours_agreges": {
+        "fr": "{n} rencontres via BeRing, jugées utiles ({moyenne}/5)",
+        "nl": "{n} ontmoetingen via BeRing, nuttig bevonden ({moyenne}/5)",
+        "en": "{n} meetings through BeRing, rated useful ({moyenne}/5)",
+    },
+    "premier_mot_site": {
+        "fr": "Bonjour BeRing !",
+        "nl": "Hallo BeRing!",
+        "en": "Hello BeRing!",
+    },
+    "accueil_site_resume": {
+        "fr": "[modèle d'accueil] Bonjour{nom}, merci pour votre inscription à BeRing ! "
+              "Répondez à ce message pour commencer.",
+        "nl": "[welkomstsjabloon] Hallo{nom}, bedankt voor uw inschrijving bij BeRing! "
+              "Antwoord op dit bericht om te beginnen.",
+        "en": "[welcome template] Hello{nom}, thank you for signing up to BeRing! "
+              "Reply to this message to get started.",
     },
     "bienvenue": {
         "fr": "Merci ! Pour bien vous connaître : quel est votre rôle, dans quelle entreprise, "

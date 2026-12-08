@@ -28,14 +28,17 @@ from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    CheckConstraint,
     DateTime,
     Enum,
     ForeignKey,
     Index,
     Integer,
     MetaData,
+    SmallInteger,
     String,
     Text,
+    UniqueConstraint,
     func,
     text,
 )
@@ -378,6 +381,12 @@ class MemberProfile(Base):
     needs_embedding: Mapped[list[float] | None] = mapped_column(Vector(DIMENSIONS))
     embedding_model: Mapped[str | None] = mapped_column(String(64))
     embedded_at: Mapped[datetime | None] = _horodatage()
+    # La mémoire résumée des échanges qui ne tiennent plus dans le prompt
+    # (§ 6.1), et la date du dernier message qu'elle couvre.
+    memory: Mapped[str | None] = mapped_column(EncryptedString)
+    memory_until: Mapped[datetime | None] = _horodatage()
+    # Dernière recherche PROACTIVE pour ce membre (§ 4.7), pour l'espacer.
+    proactive_checked_at: Mapped[datetime | None] = _horodatage()
     created_at: Mapped[datetime] = _horodatage(server_default=func.now())
     updated_at: Mapped[datetime] = _horodatage(server_default=func.now(), onupdate=func.now())
 
@@ -495,3 +504,31 @@ class AppSetting(Base):
     key: Mapped[str] = mapped_column(String(64), primary_key=True)
     value: Mapped[Any] = mapped_column(JSONB)
     updated_at: Mapped[datetime] = _horodatage(server_default=func.now(), onupdate=func.now())
+
+
+# ── Phase 4 : après la rencontre ──────────────────────────────────────────────
+
+class Feedback(Base):
+    """
+    Le retour d'un membre après une mise en relation (§ 4.6, § 7.4), par un lien
+    à jeton, sans compte. Seule l'empreinte du jeton est gardée : la base ne
+    suffit pas à ouvrir le formulaire de quelqu'un.
+    """
+    __tablename__ = "feedbacks"
+    __table_args__ = (
+        UniqueConstraint("match_id", "member_id", name="uq_feedbacks_match_membre"),
+        CheckConstraint("rating IS NULL OR rating BETWEEN 1 AND 5", name="note"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    match_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("matches.id", ondelete="CASCADE"))
+    # Celui qui répond ; le retour porte sur l'AUTRE membre du match.
+    member_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("members.id", ondelete="CASCADE"))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = _horodatage()
+    answered_at: Mapped[datetime | None] = _horodatage()
+    happened: Mapped[bool | None] = mapped_column(Boolean)
+    rating: Mapped[int | None] = mapped_column(SmallInteger)
+    # Pour l'équipe seulement : jamais cité à un autre membre (§ 8).
+    comment: Mapped[str | None] = mapped_column(EncryptedString)
+    created_at: Mapped[datetime] = _horodatage(server_default=func.now())

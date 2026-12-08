@@ -52,4 +52,5 @@ prompts et du matching, sur de vrais modèles : `tests/bench_prompts.py`
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Architecture, et ce qui vient de Bhoa |
 | [docs/WHATSAPP.md](docs/WHATSAPP.md) | Brancher un vrai numéro WhatsApp (Meta) |
 | [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md) | Production sur le VPS Infomaniak |
-| [docs/FEUILLE_DE_ROUTE.md](docs/FEUILLE_DE_ROUTE.md) | Phases 1 à 5 (0 à 2 faites en local) |
+| [docs/GOOGLE_CLOUD.md](docs/GOOGLE_CLOUD.md) | Brancher Vertex AI (Claude, Gemini, vecteurs) |
+| [docs/FEUILLE_DE_ROUTE.md](docs/FEUILLE_DE_ROUTE.md) | Phases 1 à 5 (0, 1, 2 et 4 faites en local) |

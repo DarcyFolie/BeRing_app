@@ -54,7 +54,16 @@ from bering.db.models import (
 from bering.llm.quarantaine import citer
 from bering.llm.types import LLMMessage, LLMRequest, Role
 from bering.prompts import NOM_LANGUE, analyse, reponse
-from bering.services import admin, envoi, membres, mises_en_relation, profil, taches
+from bering.services import (
+    admin,
+    envoi,
+    membres,
+    memoire,
+    mises_en_relation,
+    profil,
+    retours,
+    taches,
+)
 from bering.textes import t
 from bering.whatsapp.evenements import LISIBLES
 
@@ -66,7 +75,6 @@ ACCORDS = (ConsentKind.WHATSAPP_CONTACT, ConsentKind.PROFILE_AND_CALLS,
 # Un « oui » écrit plutôt que cliqué, après la demande d'accord.
 OUI_ACCORD = {"oui", "ok", "okay", "oké", "d'accord", "daccord", "j'accepte", "accepte",
               "ja", "akkoord", "ik ga akkoord", "yes", "i agree", "agree", "👍"}
-HISTORIQUE = 12
 MAX_DEMANDES = 3            # demandes en cours (brouillon, ouverte, en cours) par membre
 MAX_PRECISIONS = 2          # questions de précision sur une demande (§ 4.4.2)
 # Les intentions qu'un texte fixe suffit à servir.
@@ -148,6 +156,11 @@ async def traiter(ctx: Contexte, membre: Member, messages: list[Message],
             await _accorder(session, m, langue)
             accorde = vient_d_accepter = True
             textes = []
+        inscrit_site = accorde and m.status == MemberStatus.PROSPECT
+        if inscrit_site:
+            # Accords donnés sur le site (§ 7.3) : il est accueilli, sans seconde demande.
+            _activer(m, langue)
+            vient_d_accepter = True
         if not accorde:
             if refuse:
                 envoi.deposer(session, m.id, t("accord_refuse", langue))
@@ -187,13 +200,17 @@ async def traiter(ctx: Contexte, membre: Member, messages: list[Message],
             _sans_analyse(plan, p, langue, vient_d_accepter)
         else:
             boites |= await _agir(ctx, session, m, p, donnees, situation, langue, plan)
-        if vient_d_accepter:
+        if inscrit_site:
+            plan.notes.insert(0, "Il s'est inscrit sur le site de BeRing et t'écrit pour la "
+                                 "première fois : accueille-le en quelques mots chaleureux.")
+        elif vient_d_accepter:
             plan.notes.insert(0, "Il vient d'accepter les conditions de BeRing : remercie-le en "
                                  "quelques mots ; s'il avait écrit quelque chose avant, reprends-le.")
             plan.repli = plan.repli or t("bienvenue", langue)
         if not plan.exclusif:
             _accueil(plan, p, m, langue)
         await _marquer(session, textes, MessageStatus.DONE)
+        await memoire.planifier(session, m.id)
         await session.commit()
 
     if plan.exclusif or (plan.fixe and plan.intentions <= SANS_REDACTION and not plan.question):
@@ -267,6 +284,11 @@ async def _accorder(session: AsyncSession, m: Member, langue: str) -> None:
     for genre in ACCORDS:
         await membres.consentir(session, m.id, genre, accorde=True, version=VERSION_ACCORD,
                                 source="whatsapp")
+    _activer(m, langue)
+
+
+def _activer(m: Member, langue: str) -> None:
+    """Le prospect devient membre actif (demandeur, sauf si l'équipe en a décidé autrement)."""
     if m.status == MemberStatus.PROSPECT:
         m.status = MemberStatus.ACTIVE
     if m.member_type is None:
@@ -312,6 +334,9 @@ async def _situation(session: AsyncSession, membre_id: uuid.UUID, langue: str,
     resume = profil.resume(p, m, "fr")
     lignes.append("Son profil (ce que BeRing a retenu) :\n" + (resume or "(vide : l'accueil "
                                                                          "commence)"))
+    if p.memory:
+        lignes.append("Ce qu'il a raconté dans vos échanges plus anciens (mémoire résumée par "
+                      "BeRing) :\n" + citer(p.memory, "mémoire résumée des échanges", 4000))
     if p.confirmed_at:
         lignes.append("Il a confirmé ce résumé.")
     elif p.summary_sent_at:
@@ -349,7 +374,9 @@ async def _situation(session: AsyncSession, membre_id: uuid.UUID, langue: str,
             s.a_taire += profil.identifiants(autre, pa)
         if est_a and x.status == MatchStatus.PROPOSED_A:
             s.en_attente.append(x)
-            carte = profil.carte_proposition(pa, x.preview_b, langue)
+            carte = profil.carte_proposition(
+                pa, x.preview_b, langue, retours.ligne(await retours.agregat(session, autre.id),
+                                                       langue))
             lignes.append(f"Proposition réf. {x.code}, qui attend SA réponse (oui ou non) — "
                           f"fiche anonyme de la personne proposée :\n"
                           + citer(f"{carte}\nPourquoi : {x.reason_a}", "fiche anonyme d'un membre"))
@@ -361,7 +388,9 @@ async def _situation(session: AsyncSession, membre_id: uuid.UUID, langue: str,
                           "contactée, on attend sa réponse.")
         elif not est_a and x.status == MatchStatus.PROPOSED_B:
             s.en_attente.append(x)
-            carte = profil.carte_proposition(pa, x.preview_a, langue)
+            carte = profil.carte_proposition(
+                pa, x.preview_a, langue, retours.ligne(await retours.agregat(session, autre.id),
+                                                       langue))
             lignes.append(f"On lui propose d'aider quelqu'un, réf. {x.code} ; cela attend SA "
                           f"réponse (oui ou non) — fiche anonyme de la personne :\n"
                           + citer(f"{carte}\nPourquoi lui : {x.reason_b}",
@@ -389,11 +418,9 @@ async def historique(ctx: Contexte, membre_id: uuid.UUID) -> list[LLMMessage]:
     async with ctx.sessions() as session:
         lignes = list((await session.execute(
             select(Message.direction, Message.body)
-            .where(Message.member_id == membre_id, Message.body.is_not(None),
-                   Message.status.not_in([MessageStatus.PENDING, MessageStatus.UNDELIVERED])
-                   | (Message.direction == Direction.IN))
-            .order_by(Message.created_at.desc())
-            .limit(HISTORIQUE))).all())
+            .where(Message.member_id == membre_id, Message.body.is_not(None), memoire.vus())
+            .order_by(Message.created_at.desc(), Message.id.desc())
+            .limit(memoire.HISTORIQUE))).all())
     fil: list[LLMMessage] = []
     for direction, corps in reversed(lignes):
         role = "user" if direction == Direction.IN else "assistant"
@@ -464,7 +491,9 @@ async def _agir(ctx: Contexte, session: AsyncSession, m: Member, p: MemberProfil
         plan.apres.append((t("suppression", langue, email=email) if email
                            else t("suppression_equipe", langue), None))
         boites |= await admin.alerter(ctx, session, f"Demande de suppression des données : "
-                                                    f"{membres.nom_complet(m)} (+{m.phone}).")
+                                                    f"{membres.nom_complet(m)} (+{m.phone}). "
+                                                    f"Quand elle arrive par email : "
+                                                    f"« effacer +{m.phone} ».")
         plan.exclusif = True
         return boites
     if "pause" in intentions:

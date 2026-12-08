@@ -30,7 +30,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any
 
-from sqlalchemy import or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bering.contexte import Contexte
@@ -46,12 +46,13 @@ from bering.db.models import (
     Member,
     MemberProfile,
     MemberStatus,
+    MemberType,
     RequestStatus,
 )
 from bering.llm.quarantaine import citer
 from bering.llm.types import EmbedRequest, LLMMessage, LLMRequest, Role
 from bering.prompts import classement
-from bering.services import envoi, membres, profil, taches
+from bering.services import envoi, membres, profil, retours, taches
 from bering.textes import t
 
 logger = logging.getLogger(__name__)
@@ -68,6 +69,7 @@ class ClassementIndisponible(Exception):
 class Candidat:
     membre: Member
     profil: MemberProfile
+    retours: retours.Agregat | None = None
 
 
 @dataclass(frozen=True)
@@ -92,28 +94,49 @@ def langues_de(membre: Member) -> list[str]:
     return list(membre.languages or []) or [membres.langue(membre)]
 
 
+def accord_de_partage():
+    """La dernière décision du membre sur le partage anonymisé (sous-requête corrélée)."""
+    return (select(Consent.granted)
+            .where(Consent.member_id == Member.id, Consent.kind == ConsentKind.ANONYMIZED_SHARING)
+            .order_by(Consent.recorded_at.desc()).limit(1)
+            .correlate(Member).scalar_subquery())
+
+
+def sollicites(cap_days: int):
+    """
+    Les membres SOLLICITÉS depuis moins de `cap_days` jours, toutes sources
+    confondues (§ 4.7, § 9) : proposés en B, ou proposés en A sans l'avoir
+    demandé (proposition proactive) — plus ceux qu'une proposition occupe.
+    """
+    limite = maintenant() - timedelta(days=cap_days)
+    return (select(Match.member_b_id).where(
+                or_(Match.status.in_(MATCH_ACTIFS), Match.proposed_b_at > limite))
+            .union(select(Match.member_a_id).where(
+                Match.request_id.is_(None), Match.proposed_a_at > limite)))
+
+
 async def candidats(ctx: Contexte, session: AsyncSession, a: Member,
                     vecteur: list[float] | None) -> list[Candidat]:
     """Les filtres stricts, puis l'ordre sémantique. Au plus `match_candidates`."""
-    limite = maintenant() - timedelta(days=ctx.settings.cap_days)
+    s = ctx.settings
+    limite = maintenant() - timedelta(days=s.cap_days)
     deja = (select(Match.member_b_id).where(Match.member_a_id == a.id)
             .union(select(Match.member_a_id).where(Match.member_b_id == a.id)))
-    occupes = select(Match.member_b_id).where(
-        or_(Match.status.in_(MATCH_ACTIFS), Match.proposed_b_at > limite))
     presentes = (select(Match.member_a_id).where(Match.introduced_at > limite)
                  .union(select(Match.member_b_id).where(Match.introduced_at > limite)))
-    accord = (select(Consent.granted)
-              .where(Consent.member_id == Member.id,
-                     Consent.kind == ConsentKind.ANONYMIZED_SHARING)
-              .order_by(Consent.recorded_at.desc()).limit(1)
-              .correlate(Member).scalar_subquery())
+    # Un expert est sollicité au plus `expert_cap_30_days` fois sur trente jours (§ 9).
+    experts_satures = (select(Match.member_b_id)
+                       .where(Match.proposed_b_at > maintenant() - timedelta(days=30))
+                       .group_by(Match.member_b_id)
+                       .having(func.count() >= s.expert_cap_30_days))
     requete = (
         select(Member, MemberProfile)
         .join(MemberProfile, MemberProfile.member_id == Member.id)
         .where(Member.id != a.id, Member.status == MemberStatus.ACTIVE,
                Member.is_admin.is_(False), Member.languages.overlap(langues_de(a)),
-               Member.id.not_in(deja), Member.id.not_in(occupes), Member.id.not_in(presentes),
-               accord.is_(True),
+               Member.id.not_in(deja), Member.id.not_in(sollicites(s.cap_days)),
+               Member.id.not_in(presentes), accord_de_partage().is_(True),
+               ~and_(Member.member_type == MemberType.EXPERT, Member.id.in_(experts_satures)),
                # Les catégories en clair ; le reste (chiffré) se vérifie après lecture.
                MemberProfile.sector.is_not(None), MemberProfile.region.is_not(None)))
     if vecteur is not None:
@@ -124,7 +147,9 @@ async def candidats(ctx: Contexte, session: AsyncSession, a: Member,
         requete = requete.order_by(MemberProfile.updated_at.desc())
     n = ctx.settings.match_candidates
     lignes = (await session.execute(requete.limit(n * 3))).all()
-    return [Candidat(m, p) for m, p in lignes if profil.minimal(p)][:n]
+    retenus = [(m, p) for m, p in lignes if profil.minimal(p)][:n]
+    agregats = await retours.agregats(session, [m.id for m, _p in retenus])
+    return [Candidat(m, p, agregats.get(m.id)) for m, p in retenus]
 
 
 async def _vecteur(ctx: Contexte, demande: MatchRequest) -> list[float] | None:
@@ -147,17 +172,21 @@ async def _vecteur(ctx: Contexte, demande: MatchRequest) -> list[float] | None:
     return vecteur
 
 
-async def classer(ctx: Contexte, demande: MatchRequest, a: Member, pa: MemberProfile,
-                  liste: list[Candidat]) -> tuple[list[Choix], str]:
-    """Le classement par le modèle, filtré par la garde d'anonymat. Rend (choix, piste)."""
+async def classer(ctx: Contexte, besoin: str, a: Member, pa: MemberProfile,
+                  liste: list[Candidat], *, proactif: bool = False) -> tuple[list[Choix], str]:
+    """
+    Le classement par le modèle, filtré par la garde d'anonymat. `besoin` : le
+    texte de la demande, ou (proactif) les besoins du profil. Rend (choix, piste).
+    """
     etiquettes = {f"C{i}": c for i, c in enumerate(liste, start=1)}
     la = membres.langue(a)
     message = classement.message(
-        citer(demande.body, "demande du membre A", 3000),
+        citer(besoin, "besoin du membre A", 3000),
         citer(profil.fiche_anonyme(pa), "fiche anonyme du membre A", 3000), la,
         [(e, membres.langue(c.membre),
-          citer(profil.fiche_anonyme(c.profil), f"fiche anonyme du candidat {e}", 3000))
-         for e, c in etiquettes.items()])
+          citer(profil.fiche_anonyme(c.profil, retours.ligne(c.retours, "fr")),
+                f"fiche anonyme du candidat {e}", 3000))
+         for e, c in etiquettes.items()], proactif=proactif)
     r = await ctx.llm.complete(Role.WRITER, LLMRequest(
         system=classement.systeme(), messages=[LLMMessage("user", message)],
         purpose="classement", member_id=a.id, max_output_tokens=12000,
@@ -194,21 +223,25 @@ async def classer(ctx: Contexte, demande: MatchRequest, a: Member, pa: MemberPro
     return choix[:MAX_RETENUS], piste
 
 
-async def proposer_a(ctx: Contexte, session: AsyncSession, demande: MatchRequest, a: Member,
-                     choix: Choix) -> Match:
-    """La proposition anonyme à A, et sa date d'expiration."""
+async def proposer_a(ctx: Contexte, session: AsyncSession, demande: MatchRequest | None,
+                     a: Member, choix: Choix) -> Match:
+    """La proposition anonyme à A (sans `demande` : proposition proactive), et son expiration."""
     b, pb = choix.candidat.membre, choix.candidat.profil
     la = membres.langue(a)
-    match = Match(id=uuid.uuid4(), code=await nouveau_code(session), request_id=demande.id,
+    match = Match(id=uuid.uuid4(), code=await nouveau_code(session),
+                  request_id=demande.id if demande else None,
                   member_a_id=a.id, member_b_id=b.id, status=MatchStatus.PROPOSED_A,
                   score=choix.score, reason_a=choix.raison_a, reason_b=choix.raison_b,
                   preview_a=choix.apercu_a, preview_b=choix.apercu_b,
                   proposed_a_at=maintenant())
     session.add(match)
-    demande.status = RequestStatus.MATCHING
-    carte = profil.carte_proposition(pb, choix.apercu_b, la)
+    if demande is not None:
+        demande.status = RequestStatus.MATCHING
+    carte = profil.carte_proposition(pb, choix.apercu_b, la,
+                                     retours.ligne(choix.candidat.retours, la))
     envoi.deposer(session, a.id,
-                  t("proposition_a", la, carte=carte, raison=choix.raison_a, code=match.code),
+                  t("proposition_a" if demande else "proposition_proactive", la, carte=carte,
+                    raison=choix.raison_a, code=match.code),
                   [(f"a:oui:{match.code}", t("bouton_a_oui", la)),
                    (f"a:non:{match.code}", t("bouton_a_non", la))],
                   extra={"match": match.code, "pour": "a"})
@@ -234,7 +267,7 @@ async def chercher(ctx: Contexte, payload: dict[str, Any]) -> None:
     vecteur = await _vecteur(ctx, demande)
     async with ctx.sessions() as session:
         liste = await candidats(ctx, session, a, vecteur)
-    choix, piste = await classer(ctx, demande, a, pa, liste) if liste else ([], "")
+    choix, piste = await classer(ctx, demande.body, a, pa, liste) if liste else ([], "")
     retenu = next((c for c in choix if c.score >= ctx.settings.match_threshold), None)
     logger.info("[matching] Demande %s : %d candidat(s), meilleur score %s, %s.", demande_id,
                 len(liste), choix[0].score if choix else "—",

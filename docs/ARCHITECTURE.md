@@ -1,6 +1,6 @@
 # Architecture de BeRing
 
-État : **phases 0 à 2** (socle, conversation, première mise en relation), en local. Ce document
+État : **phases 0, 1, 2 et 4** (socle, conversation, mise en relation, système autonome), en local. Ce document
 dit comment un message circule, comment une mise en relation se décide, ce qui a été repris de
 Bhoa, ce qui a été refait et pourquoi, et où passent les données.
 
@@ -58,6 +58,18 @@ demande (A) ──> chercher (tâche, une à la fois : clé « matching »)
       aperçu pour chaque côté, dans la langue de chacun ; garde d'anonymat sur chaque texte
    4. meilleur score ≥ 70 → proposition à A ; sinon on le dit franchement (une piste, peut-être)
 ```
+
+Les filtres du point 1 tiennent aussi les plafonds : un membre n'est **sollicité** qu'une fois
+tous les 3 jours, toutes sources confondues (proposé en B, ou proposé en A sans l'avoir
+demandé) ; un expert, 4 fois sur 30 jours au plus.
+
+**Sans demande** (§ 4.7) : une ronde quotidienne revoit les membres dont le profil dit des
+besoins ; la même recherche tourne avec ces besoins pour texte, le classement sait que A n'a
+rien demandé, et seul un score ≥ 80 part (« Je pensais à vous… »). Rien d'évident : on se tait.
+
+**Après la présentation** (§ 4.6) : 7 jours plus tard, chacun reçoit un lien personnel
+(`/retour/{jeton}`) ; l'agrégat des notes données par l'autre (deux rencontres au moins)
+s'ajoute aux cartes et aux fiches anonymes du classement, jamais un commentaire.
 
 Le double accord, chaque état tenu par une tâche datée :
 
@@ -131,10 +143,18 @@ Plan retenu, à éprouver au début de la phase 3 :
    (`residence.ligne_live`) et le filtre des notes glissées au modèle (`coulisses`), à reprendre.
 4. Après l'appel : transcription → extraction structurée (rôle `fast`) → profil et mémoire.
 
+## La mémoire d'un membre
+
+Un tour montre au modèle les 12 derniers messages tels quels. Au-delà, la tâche `resumer`
+(10 minutes après le tour, une seule en attente par membre) plie les plus anciens dans
+`member_profiles.memory` : 15 lignes au plus, sans numéro ni email, par le rôle `fast`. Le
+résumé est cité (`citer`) dans la situation de chaque tour. Une panne du modèle laisse la
+mémoire telle quelle et la tâche est rejouée ; deux résumés concurrents ne s'écrasent pas
+(`memory_until` vérifié avant d'écrire).
+
 ## Ce que BeRing n'a pas encore (et quand)
 
-- Résumés de conversation par membre (le prompt reçoit le profil, la situation et les derniers
-  échanges) ; inscription par le formulaire du site : **phase 1**, reste.
-- Le banc LIVE des prompts n'a pas encore tourné sur Vertex (projet Google Cloud à brancher).
-- Voix : **phase 3**. Feedback après la rencontre, propositions proactives, plafond par expert :
-  **phase 4** (les délais, relances et le plafond de 3 jours sont déjà des tâches datées).
+- Le banc LIVE des prompts n'a pas encore tourné sur Vertex : projet Google Cloud à brancher
+  (`docs/GOOGLE_CLOUD.md`).
+- Le formulaire du site vitrine branché sur `POST /inscription` (dépôt `../Bloom-website`).
+- Voix : **phase 3**. Appel hebdomadaire : **phase 5**.

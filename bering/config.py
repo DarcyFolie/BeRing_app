@@ -103,6 +103,23 @@ class Settings(BaseSettings):
     # Validation des propositions par l'équipe, avant B : la valeur de départ ;
     # « validation on/off » sur WhatsApp la change (table app_settings).
     admin_validation_default: bool = True
+    # ── Phase 4 : retours, proactivité, plafonds (valeurs de départ, à confirmer) ──
+    # Le retour est demandé N jours après la présentation (§ 4.6) ; son lien
+    # vit ce temps-là.
+    feedback_days: int = 7
+    feedback_link_days: int = 30
+    # Propositions proactives (§ 4.7) : un membre est revu au plus tous les N
+    # jours, et seul un match très sûr part sans qu'il ait rien demandé.
+    proactive_enabled: bool = True
+    proactive_interval_days: int = 7
+    proactive_threshold: int = 80
+    # Un expert est sollicité au plus N fois sur 30 jours (§ 9, § 12.5).
+    expert_cap_30_days: int = 4
+    # L'inscription par le site (§ 7.3) : les origines permises (CSV, CORS) et
+    # le modèle Meta d'accueil (paramètre : le prénom). Sans modèle, le site
+    # renvoie vers un lien wa.me : c'est le visiteur qui écrit le premier.
+    site_origins: str = ""
+    whatsapp_template_welcome: str = ""
     # Où écrire pour les actions définitives (suppression, § 4.9) ; la politique
     # de confidentialité, citée à l'accueil.
     contact_email: str = ""

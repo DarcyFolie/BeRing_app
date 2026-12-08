@@ -12,6 +12,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from bering.config import Settings, get_settings
 from bering.contexte import Contexte
@@ -19,8 +20,21 @@ from bering.core import chiffrement, environnement, journal
 from bering.db import session as db
 from bering.jobs.file import Travailleur
 from bering.llm.service import LLMService, construire_fournisseurs
-from bering.routers import sante, whatsapp
-from bering.services import envoi, matching, membres, mises_en_relation, reception, taches, tour
+from bering.routers import inscription as page_inscription
+from bering.routers import retour, sante, whatsapp
+from bering.services import (
+    envoi,
+    inscription,
+    matching,
+    membres,
+    memoire,
+    mises_en_relation,
+    proactif,
+    reception,
+    retours,
+    taches,
+    tour,
+)
 from bering.whatsapp import simulateur
 from bering.whatsapp.client import ClientWhatsApp, ConfigWhatsApp
 
@@ -47,6 +61,11 @@ def construire_contexte(settings: Settings) -> Contexte:
         taches.RELANCER_B: mises_en_relation.relancer_b,
         taches.EXPIRER_B: mises_en_relation.expirer_b,
         taches.EXPIRER_DEMANDE: mises_en_relation.expirer_demande,
+        memoire.TACHE: memoire.resumer,
+        inscription.TACHE: inscription.accueillir,
+        retours.TACHE: retours.demander,
+        proactif.RONDE: proactif.ronde,
+        proactif.TACHE: proactif.chercher,
     }
     ctx.travailleur = Travailleur(sessions, {
         genre: (lambda g: lambda payload: g(ctx, payload))(gestionnaire)
@@ -66,6 +85,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.ctx = ctx
         async with ctx.sessions() as session:
             await membres.synchroniser_admins(session, set(ctx.admins))
+            await proactif.semer(ctx, session)
             await session.commit()
         canal = ("simulateur" if settings.whatsapp_simulator else "Meta") if ctx.whatsapp else "non configuré"
         logger.info("[démarrage] BeRing (%s) — WhatsApp : %s — modèles : %s",
@@ -85,6 +105,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                   openapi_url="/openapi.json" if settings.app_env == "dev" else None)
     app.include_router(sante.router)
     app.include_router(whatsapp.router)
+    app.include_router(page_inscription.router)
+    app.include_router(retour.router)
+    origines = [o.strip() for o in settings.site_origins.split(",") if o.strip()]
+    if origines:
+        # Le formulaire du site appelle /inscription depuis le navigateur du visiteur.
+        app.add_middleware(CORSMiddleware, allow_origins=origines, allow_methods=["POST"],
+                           allow_headers=["Content-Type"], max_age=600)
     if settings.whatsapp_simulator and settings.app_env in ("dev", "test"):
         app.include_router(simulateur.router)
     return app

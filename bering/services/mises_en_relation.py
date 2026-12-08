@@ -45,7 +45,7 @@ from bering.db.models import (
 from bering.llm.quarantaine import citer
 from bering.llm.types import LLMMessage, LLMRequest, Role
 from bering.prompts import refus
-from bering.services import envoi, membres, profil, reglages, taches
+from bering.services import envoi, membres, profil, reglages, retours, taches
 from bering.textes import t
 
 logger = logging.getLogger(__name__)
@@ -91,6 +91,11 @@ async def _relancer_recherche(session: AsyncSession, demande: MatchRequest | Non
         await taches.chercher(session, demande.id, delai=delai, avancer=True)
 
 
+async def relancer_apres_annulation(session: AsyncSession, match: Match) -> None:
+    """B a disparu (effacé) : la demande de A repart en recherche, tout de suite."""
+    await _relancer_recherche(session, await _rouvrir(session, match))
+
+
 # ── A répond ──────────────────────────────────────────────────────────────────
 
 async def repondre_a(ctx: Contexte, session: AsyncSession, match: Match,
@@ -127,8 +132,11 @@ async def _demander_validation(ctx: Contexte, session: AsyncSession,
         return f"{membres.nom_complet(m)} (+{m.phone})" + (f" — {detail}" if detail else "")
 
     texte = (f"Proposition {match.code} à valider (score {match.score})\n\n"
-             f"A : {qui(a, pa)}\nDemande : {demande.body if demande else '—'}\n\n"
-             f"B : {qui(b, pb)}\nApporte : {'; '.join(pb.offers or []) or '—'}\n\n"
+             f"A : {qui(a, pa)}\n"
+             + (f"Demande : {demande.body}\n\n" if demande else
+                f"Sans demande (proposition proactive) — besoins : "
+                f"{'; '.join(pa.needs or []) or '—'}\n\n")
+             + f"B : {qui(b, pb)}\nApporte : {'; '.join(pb.offers or []) or '—'}\n\n"
              f"Pour A : {match.reason_a}\nPour B : {match.reason_b}\n\n"
              f"« ✅ {match.code} » pour valider, « ❌ {match.code} raison » pour refuser.")
     vises: set[uuid.UUID] = set()
@@ -171,7 +179,8 @@ async def proposer_b(ctx: Contexte, session: AsyncSession, match: Match) -> set[
     lb = membres.langue(b)
     match.status = MatchStatus.PROPOSED_B
     match.proposed_b_at = maintenant()
-    carte = profil.carte_proposition(pa, match.preview_a, lb)
+    carte = profil.carte_proposition(pa, match.preview_a, lb,
+                                     retours.ligne(await retours.agregat(session, a.id), lb))
     envoi.deposer(session, b.id,
                   t("proposition_b", lb, nom=_prenom(b), carte=carte, raison=match.reason_b,
                     code=match.code),
@@ -210,6 +219,7 @@ async def repondre_b(ctx: Contexte, session: AsyncSession, match: Match,
                                    raison=match.reason_a))
     envoi.deposer(session, b.id, t("presentation", lb, fiche=profil.fiche_contact(a, pa),
                                    raison=match.reason_b))
+    await retours.planifier(ctx, session, match.id)
     return {a.id, b.id}
 
 

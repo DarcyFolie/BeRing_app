@@ -88,13 +88,15 @@ seulement (un jeton révoqué rend le code 190 : BeRing le journalise et n'insis
 Hors de la fenêtre de 24 h, seul un modèle approuvé peut partir (et il est facturé selon sa
 catégorie). Ceux dont BeRing aura besoin, en **fr, nl et en** :
 
-| Modèle | Phase | Quand |
-|---|---|---|
-| `bienvenue_inscription` | 1 | juste après le formulaire du site (premier contact) |
-| `proposition_mise_en_relation` | 2 | une personne pourrait vous aider : intéressé ? |
-| `relance_proposition` | 4 | pas de réponse à une proposition |
-| `invitation_appel` | 3 | bouton d'appel pour l'onboarding vocal |
-| `lien_feedback` | 4 | après la rencontre |
+| Modèle | Réglage | Corps proposé (fr) | Quand |
+|---|---|---|---|
+| accueil | `WHATSAPP_TEMPLATE_WELCOME` | « Bonjour {{1}}, merci pour votre inscription à BeRing ! Répondez à ce message pour commencer. » ({{1}} = prénom) | juste après le formulaire du site (une fois par 24 h au plus) |
+| nouvelles | `WHATSAPP_TEMPLATE_NEWS` | « J'ai du nouveau pour vous sur BeRing. Répondez à ce message pour le recevoir. » | un message attend hors de la fenêtre de 24 h (une proposition, une relance, le lien du retour…) |
+| `invitation_appel` | phase 3 | | bouton d'appel pour l'onboarding vocal |
+
+Le reste (propositions, relances, lien du retour) part en message LIBRE : dans la fenêtre de
+24 h, ou dès que le membre répond au modèle « nouvelles ». Catégorie à demander : « utilitaire »
+pour les deux (pas « marketing »). Les versions nl et en se soumettent sous le même nom.
 
 Côté code, `services/envoi.envoyer_modele` refuse déjà tout modèle vers quelqu'un qui n'a ni
 donné son accord (`contact_whatsapp`) ni écrit le premier.
