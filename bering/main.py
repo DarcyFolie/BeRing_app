@@ -10,9 +10,11 @@ from __future__ import annotations
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from bering.config import Settings, get_settings
 from bering.contexte import Contexte
@@ -39,6 +41,10 @@ from bering.whatsapp import simulateur
 from bering.whatsapp.client import ClientWhatsApp, ConfigWhatsApp
 
 logger = logging.getLogger(__name__)
+
+# Le site vitrine (`site/`). En prod, Nginx le sert ; en dev, l'API le sert à sa
+# racine pour que le formulaire appelle /inscription à la même adresse, comme en prod.
+SITE = Path(__file__).resolve().parents[1] / "site"
 
 
 def construire_contexte(settings: Settings) -> Contexte:
@@ -114,6 +120,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                            allow_headers=["Content-Type"], max_age=600)
     if settings.whatsapp_simulator and settings.app_env in ("dev", "test"):
         app.include_router(simulateur.router)
+    if settings.app_env == "dev" and SITE.is_dir():
+        app.mount("/", StaticFiles(directory=SITE, html=True), name="site")   # en DERNIER : il prend tout
     return app
 
 

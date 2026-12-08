@@ -52,6 +52,8 @@ services:
       - ./tests:/app/tests
       - ./alembic.ini:/app/alembic.ini:ro
       - ./pyproject.toml:/app/pyproject.toml:ro
+      # Le site vitrine, servi par l'API à sa racine en dev (http://localhost:8010/).
+      - ./site:/app/site:ro
       # Le compte de service Google, s'il existe (Vertex : Gemini et Claude).
       - ./secrets:/app/secrets:ro
 

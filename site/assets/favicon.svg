@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <title>BeRing</title>
+  <!-- Deux anneaux qui se croisent : deux personnes, une rencontre. -->
+  <circle cx="24" cy="32" r="15" stroke="#D44A23" stroke-width="5"/>
+  <circle cx="40" cy="32" r="15" stroke="#E8B27A" stroke-width="5"/>
+  <path d="M32 19.3a15 15 0 0 1 0 25.4" stroke="#D44A23" stroke-width="5"/>
+</svg>

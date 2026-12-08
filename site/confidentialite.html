@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confidentialité — BeRing</title>
+<meta name="description" content="Ce que BeRing garde de vous, pourquoi, qui le voit, et comment tout effacer.">
+<meta name="theme-color" content="#FBF7F3">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<!-- Polices : les mêmes que la page d'accueil (README : à héberger ici). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&amp;family=Inter:wght@400;500;600;700&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&amp;display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<!--
+  Une page, trois langues : chaque <article> est complet dans la sienne, et
+  page.js montre celui de `?lang=` (le français sans script).
+  Ce texte décrit ce que fait le code (bering/services/effacement.py pour ce qui
+  reste après un effacement ; profil.fiche_contact pour ce que l'autre voit
+  après le double oui) : un changement là-bas se reporte ici, dans les trois.
+  Les <mark> sont à compléter avant la mise en ligne.
+-->
+<body class="page-texte">
+
+<header class="top defile">
+  <a class="logo" href="index.html" data-accueil aria-label="BeRing">
+    <img src="assets/logo.svg" alt="" width="30" height="30">
+    <span>BeRing</span>
+  </a>
+  <div class="top-right">
+    <div class="langs" role="group" aria-label="Langue">
+      <button type="button" data-lang="fr" aria-pressed="true">FR</button>
+      <button type="button" data-lang="nl" aria-pressed="false">NL</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+  </div>
+</header>
+
+<main class="legal in">
+
+<!-- ═══════════════════════════════ FRANÇAIS ═══════════════════════════════ -->
+<article lang="fr" data-langue="fr">
+  <p class="kicker">BeRing</p>
+  <h1>Confidentialité</h1>
+  <p class="date">Version de décembre 2026 (accords « 2026-12 »).</p>
+  <p class="chapeau">BeRing vous présente à des dirigeants, des experts et des investisseurs, sur WhatsApp. Pour cela, il doit vous connaître. Voici ce que nous gardons, pourquoi, qui le voit, et comment tout effacer.</p>
+
+  <h2>Qui est responsable</h2>
+  <p>BeRing est édité par <mark>[société, forme juridique, numéro d'entreprise, adresse du siège]</mark>. Pour toute question sur vos données : <a data-contact href="#">[adresse email à compléter]</a>.</p>
+
+  <h2>Ce que nous gardons</h2>
+  <ul>
+    <li><b>Au formulaire :</b> votre prénom, votre nom, votre email, votre numéro, votre langue, et vos quatre accords, avec leur date et la version du texte.</li>
+    <li><b>Sur WhatsApp :</b> vos messages à BeRing, ses réponses, et le nom de votre profil WhatsApp.</li>
+    <li><b>Votre profil :</b> ce que vous nous dites de vous : entreprise, rôle, secteur, région, ce que vous cherchez, ce que vous pouvez apporter.</li>
+    <li><b>Vos demandes,</b> les propositions qu'on vous fait et vos réponses.</li>
+    <li><b>Après une rencontre :</b> votre note et votre commentaire, si vous en laissez.</li>
+    <li><b>Bientôt, les appels avec BeRing :</b> leur enregistrement et leur transcription, si vous en faites un.</li>
+  </ul>
+  <p>Ce site ne dépose aucun cookie et ne mesure pas votre visite.</p>
+
+  <h2>Pourquoi, et sur quelle base</h2>
+  <p>Chaque usage repose sur l'accord que vous donnez au formulaire (article 6.1.a du RGPD) :</p>
+  <ul>
+    <li>être contacté sur WhatsApp à notre initiative ;</li>
+    <li>le traitement de votre profil et de vos appels (enregistrement, transcription), pour vous comprendre et vous proposer les bonnes personnes ;</li>
+    <li>le partage d'un aperçu <b>anonyme</b> de votre profil avec un autre membre, pendant une proposition ;</li>
+    <li>l'usage de vos retours, <b>seulement agrégés</b> (par exemple « 4 rencontres, très bien notées »), jamais cités avec votre nom.</li>
+  </ul>
+  <p>Nous ne revendons rien, et vos données ne servent jamais à de la prospection.</p>
+
+  <h2>Qui voit quoi</h2>
+  <ul>
+    <li><b>Un autre membre,</b> avant le double oui : un aperçu anonyme, sans nom, sans entreprise, sans numéro. Après votre oui et le sien : votre nom, votre rôle, votre entreprise et un lien pour vous écrire sur WhatsApp.</li>
+    <li><b>L'équipe de BeRing :</b> votre profil, vos demandes et vos échanges avec BeRing, pour vérifier les propositions et vous aider.</li>
+    <li><b>Nos prestataires,</b> seulement pour faire tourner le service :
+      <ul>
+        <li><b>Infomaniak</b> (Suisse) héberge le serveur et la base de données. La Commission européenne reconnaît que la Suisse protège les données au niveau de l'Union.</li>
+        <li><b>Google Cloud</b> (Vertex AI, région Union européenne) fait tourner les modèles d'IA qui lisent vos messages et votre profil. Google ne s'en sert pas pour entraîner ses modèles.</li>
+        <li><b>Meta</b> (WhatsApp Business Platform, Meta Platforms Ireland) achemine les messages. WhatsApp reste soumis aux conditions de Meta, qui peut traiter des messages hors de l'Union avec ses propres garanties. <mark>[à vérifier : stockage local dans l'UE de la Cloud API]</mark></li>
+      </ul>
+    </li>
+  </ul>
+
+  <h2>Une IA qui propose, pas qui décide</h2>
+  <p>Une IA choisit qui vous proposer. Elle ne décide rien d'autre : aucune rencontre n'a lieu sans votre oui, et l'équipe peut relire chaque proposition avant qu'elle parte.</p>
+
+  <h2>Combien de temps</h2>
+  <p>Tant que vous êtes membre. Si vous ne répondez jamais à notre premier message : <mark>[durée à fixer]</mark>.</p>
+  <p>Quand vous demandez l'effacement, nous retirons vos messages, votre profil, vos demandes, vos noms, votre email, vos commentaires et les textes des propositions où vous figurez. Nous gardons seulement : votre numéro, marqué « supprimé », pour ne plus jamais vous écrire ; vos accords et leur retrait, comme preuve ; les dates et statuts des propositions, sans texte ; les notes, sans commentaire.</p>
+
+  <h2>Vos droits</h2>
+  <p>À tout moment, vous pouvez consulter vos données, les corriger, les effacer, en recevoir une copie, vous opposer à un usage, ou retirer un accord (ce qui ne remet pas en cause ce qui a été fait avant). Écrivez-nous : <a data-contact href="#">[adresse email à compléter]</a>. Pour une simple pause, demandez-la à BeRing sur WhatsApp.</p>
+  <p>Vous pouvez aussi vous adresser à l'Autorité de protection des données : <a href="https://www.autoriteprotectiondonnees.be" rel="noopener">autoriteprotectiondonnees.be</a>.</p>
+
+  <p class="retour"><a href="index.html" data-accueil>← Retour à BeRing</a></p>
+</article>
+
+<!-- ═══════════════════════════════ NEDERLANDS ═══════════════════════════════ -->
+<article lang="nl" data-langue="nl" hidden>
+  <p class="kicker">BeRing</p>
+  <h1>Privacy</h1>
+  <p class="date">Versie van december 2026 (akkoorden „2026-12”).</p>
+  <p class="chapeau">BeRing stelt u via WhatsApp voor aan ondernemers, experts en investeerders. Daarvoor moet het u kennen. Hier leest u wat we bewaren, waarom, wie het ziet, en hoe u alles laat wissen.</p>
+
+  <h2>Wie is verantwoordelijk</h2>
+  <p>BeRing wordt uitgegeven door <mark>[vennootschap, rechtsvorm, ondernemingsnummer, adres van de zetel]</mark>. Voor elke vraag over uw gegevens: <a data-contact href="#">[e-mailadres in te vullen]</a>.</p>
+
+  <h2>Wat we bewaren</h2>
+  <ul>
+    <li><b>Via het formulier:</b> uw voornaam, naam, e-mail, nummer, taal, en uw vier akkoorden, met hun datum en de versie van de tekst.</li>
+    <li><b>Op WhatsApp:</b> uw berichten aan BeRing, zijn antwoorden, en de naam van uw WhatsApp-profiel.</li>
+    <li><b>Uw profiel:</b> wat u ons over uzelf vertelt: bedrijf, functie, sector, regio, wat u zoekt, wat u kunt bieden.</li>
+    <li><b>Uw vragen,</b> de voorstellen die we u doen en uw antwoorden.</li>
+    <li><b>Na een ontmoeting:</b> uw score en uw opmerking, als u die geeft.</li>
+    <li><b>Binnenkort, de gesprekken met BeRing:</b> hun opname en transcriptie, als u er een voert.</li>
+  </ul>
+  <p>Deze site plaatst geen cookies en meet uw bezoek niet.</p>
+
+  <h2>Waarom, en op welke grond</h2>
+  <p>Elk gebruik steunt op het akkoord dat u in het formulier geeft (artikel 6.1.a AVG):</p>
+  <ul>
+    <li>door ons via WhatsApp gecontacteerd worden, op ons initiatief;</li>
+    <li>de verwerking van uw profiel en uw gesprekken (opname, transcriptie), om u te begrijpen en u de juiste mensen voor te stellen;</li>
+    <li>het delen van een <b>anoniem</b> overzicht van uw profiel met een ander lid, tijdens een voorstel;</li>
+    <li>het gebruik van uw feedback, <b>alleen samengevoegd</b> (bijvoorbeeld „4 ontmoetingen, zeer goed beoordeeld”), nooit met uw naam geciteerd.</li>
+  </ul>
+  <p>We verkopen niets door, en uw gegevens dienen nooit voor prospectie.</p>
+
+  <h2>Wie ziet wat</h2>
+  <ul>
+    <li><b>Een ander lid,</b> vóór het dubbele ja: een anoniem overzicht, zonder naam, zonder bedrijf, zonder nummer. Na uw ja en dat van de ander: uw naam, uw functie, uw bedrijf en een link om u op WhatsApp te schrijven.</li>
+    <li><b>Het team van BeRing:</b> uw profiel, uw vragen en uw gesprekken met BeRing, om de voorstellen na te kijken en u te helpen.</li>
+    <li><b>Onze dienstverleners,</b> alleen om de dienst te laten draaien:
+      <ul>
+        <li><b>Infomaniak</b> (Zwitserland) host de server en de database. De Europese Commissie erkent dat Zwitserland gegevens beschermt op het niveau van de Unie.</li>
+        <li><b>Google Cloud</b> (Vertex AI, regio Europese Unie) draait de AI-modellen die uw berichten en uw profiel lezen. Google gebruikt ze niet om zijn modellen te trainen.</li>
+        <li><b>Meta</b> (WhatsApp Business Platform, Meta Platforms Ireland) bezorgt de berichten. WhatsApp blijft onderworpen aan de voorwaarden van Meta, dat berichten buiten de Unie kan verwerken met eigen waarborgen. <mark>[na te gaan: lokale opslag in de EU van de Cloud API]</mark></li>
+      </ul>
+    </li>
+  </ul>
+
+  <h2>Een AI die voorstelt, niet beslist</h2>
+  <p>Een AI kiest wie u voorgesteld wordt. Ze beslist niets anders: geen enkele ontmoeting zonder uw ja, en het team kan elk voorstel nalezen voor het vertrekt.</p>
+
+  <h2>Hoe lang</h2>
+  <p>Zolang u lid bent. Als u nooit op ons eerste bericht antwoordt: <mark>[duur vast te leggen]</mark>.</p>
+  <p>Als u om wissing vraagt, verwijderen we uw berichten, uw profiel, uw vragen, uw namen, uw e-mail, uw opmerkingen en de teksten van de voorstellen waarin u voorkomt. We bewaren alleen: uw nummer, gemarkeerd als „verwijderd”, om u nooit meer te schrijven; uw akkoorden en hun intrekking, als bewijs; de data en statussen van de voorstellen, zonder tekst; de scores, zonder opmerking.</p>
+
+  <h2>Uw rechten</h2>
+  <p>U kunt op elk moment uw gegevens inzien, verbeteren, wissen, er een kopie van krijgen, u verzetten tegen een gebruik, of een akkoord intrekken (wat niets verandert aan wat daarvoor gebeurde). Schrijf ons: <a data-contact href="#">[e-mailadres in te vullen]</a>. Voor een gewone pauze vraagt u die aan BeRing op WhatsApp.</p>
+  <p>U kunt zich ook richten tot de Gegevensbeschermingsautoriteit: <a href="https://www.gegevensbeschermingsautoriteit.be" rel="noopener">gegevensbeschermingsautoriteit.be</a>.</p>
+
+  <p class="retour"><a href="index.html" data-accueil>← Terug naar BeRing</a></p>
+</article>
+
+<!-- ═══════════════════════════════ ENGLISH ═══════════════════════════════ -->
+<article lang="en" data-langue="en" hidden>
+  <p class="kicker">BeRing</p>
+  <h1>Privacy</h1>
+  <p class="date">December 2026 version (consents “2026-12”).</p>
+  <p class="chapeau">BeRing introduces you to business leaders, experts and investors, on WhatsApp. To do that, it has to know you. Here is what we keep, why, who sees it, and how to erase it all.</p>
+
+  <h2>Who is responsible</h2>
+  <p>BeRing is published by <mark>[company, legal form, company number, registered address]</mark>. For any question about your data: <a data-contact href="#">[email address to be added]</a>.</p>
+
+  <h2>What we keep</h2>
+  <ul>
+    <li><b>From the form:</b> your first name, last name, email, number, language, and your four consents, with their date and the version of the text.</li>
+    <li><b>On WhatsApp:</b> your messages to BeRing, its replies, and your WhatsApp profile name.</li>
+    <li><b>Your profile:</b> what you tell us about yourself: company, role, sector, region, what you are looking for, what you can offer.</li>
+    <li><b>Your requests,</b> the introductions we suggest and your answers.</li>
+    <li><b>After a meeting:</b> your rating and your comment, if you leave one.</li>
+    <li><b>Soon, calls with BeRing:</b> their recording and transcript, if you take one.</li>
+  </ul>
+  <p>This site sets no cookies and does not measure your visit.</p>
+
+  <h2>Why, and on what basis</h2>
+  <p>Each use rests on the consent you give in the form (Article 6(1)(a) GDPR):</p>
+  <ul>
+    <li>being contacted on WhatsApp at our initiative;</li>
+    <li>processing your profile and your calls (recording, transcript), to understand you and suggest the right people;</li>
+    <li>sharing an <b>anonymous</b> outline of your profile with another member, during an introduction;</li>
+    <li>using your feedback <b>only in aggregate</b> (for instance “4 meetings, very well rated”), never quoted with your name.</li>
+  </ul>
+  <p>We sell nothing, and your data is never used for prospecting.</p>
+
+  <h2>Who sees what</h2>
+  <ul>
+    <li><b>Another member,</b> before the double yes: an anonymous outline, with no name, no company, no number. After your yes and theirs: your name, your role, your company and a link to message you on WhatsApp.</li>
+    <li><b>The BeRing team:</b> your profile, your requests and your exchanges with BeRing, to check introductions and help you.</li>
+    <li><b>Our providers,</b> only to run the service:
+      <ul>
+        <li><b>Infomaniak</b> (Switzerland) hosts the server and the database. The European Commission recognises that Switzerland protects data to the Union's standard.</li>
+        <li><b>Google Cloud</b> (Vertex AI, European Union region) runs the AI models that read your messages and your profile. Google does not use them to train its models.</li>
+        <li><b>Meta</b> (WhatsApp Business Platform, Meta Platforms Ireland) carries the messages. WhatsApp remains subject to Meta's terms; Meta may process messages outside the Union under its own safeguards. <mark>[to check: Cloud API local storage in the EU]</mark></li>
+      </ul>
+    </li>
+  </ul>
+
+  <h2>An AI that suggests, not decides</h2>
+  <p>An AI chooses whom to suggest to you. It decides nothing else: no meeting happens without your yes, and the team can review each introduction before it goes out.</p>
+
+  <h2>How long</h2>
+  <p>As long as you are a member. If you never answer our first message: <mark>[period to be set]</mark>.</p>
+  <p>When you ask for erasure, we remove your messages, your profile, your requests, your names, your email, your comments and the text of the introductions you appear in. We keep only: your number, marked “deleted”, so we never message you again; your consents and their withdrawal, as proof; the dates and statuses of introductions, without text; ratings, without comments.</p>
+
+  <h2>Your rights</h2>
+  <p>At any time you can see your data, correct it, erase it, receive a copy, object to a use, or withdraw a consent (which does not affect what was done before). Write to us: <a data-contact href="#">[email address to be added]</a>. For a simple pause, ask BeRing on WhatsApp.</p>
+  <p>You can also contact the Belgian Data Protection Authority: <a href="https://www.dataprotectionauthority.be" rel="noopener">dataprotectionauthority.be</a>.</p>
+
+  <p class="retour"><a href="index.html" data-accueil>← Back to BeRing</a></p>
+</article>
+
+</main>
+
+<footer class="pied">
+  <div class="in pied-in">
+    <a class="logo" href="index.html" data-accueil aria-label="BeRing"><img src="assets/logo.svg" alt="" width="26" height="26"><span>BeRing</span></a>
+    <p class="copy">© 2026 BeRing</p>
+  </div>
+</footer>
+
+<script src="config.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

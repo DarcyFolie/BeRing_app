@@ -29,7 +29,7 @@ liste à cocher), ce qui demande une adresse HTTPS publique → le déploiement 
 - **Inscription par le site** (`POST /inscription`) : les quatre accords donnés sur le
   formulaire, l'équipe prévenue, un lien wa.me ; le modèle d'accueil (`WHATSAPP_TEMPLATE_WELCOME`)
   part s'il est approuvé. Le premier message du membre l'active sans redemander l'accord.
-  **Reste côté site** (`../Bloom-website`) : brancher le formulaire sur cette route.
+  Le site vitrine (`site/`, 8 déc. 2026) y est branché : même domaine que l'API en prod.
 
 ## Phase 2 — Première vraie mise en relation ✅ (8 déc. 2026, en local)
 
@@ -74,6 +74,7 @@ Le planificateur est la file existante avec des dates (`file.ajouter(..., delai=
 
 ## Phase 5 — Prêt pour les premiers membres
 
-Appel hebdomadaire (proposé, jamais imposé), site vitrine final et vidéo (dépôt séparé),
-sauvegardes sur minuteur et restauration éprouvée, politique de confidentialité (mentionner
-Meta comme canal).
+Appel hebdomadaire (proposé, jamais imposé), sauvegardes sur minuteur et restauration
+éprouvée. Site vitrine (`site/README.md`, « Avant la mise en ligne ») : email de contact,
+repères de la confidentialité (société, durée, stockage chez Meta) et relecture, polices
+hébergées sur le serveur, vidéo d'ambiance si on en tourne une.

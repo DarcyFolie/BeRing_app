@@ -10,6 +10,9 @@ Internet ──443──> bloom-nginx (Bhoa) ──réseau « passerelle »─�
 ```
 
 - **Un seul Nginx** (celui de Bhoa tient 80 et 443) : BeRing y ajoute deux blocs `server`.
+- **Le site vitrine** (`site/`) est servi par ce même Nginx, sur le même domaine que l'API :
+  le formulaire appelle `/inscription` à la même adresse (pas de CORS), et les données des
+  inscrits ne passent par aucun hébergeur de plus. Le serveur ne fait que lire des fichiers.
 - **Un réseau dédié, `passerelle`**, ne relie que Nginx et l'API de BeRing. Ni la base de BeRing
   ni les conteneurs de Bhoa n'y sont.
 - **Certificats** : le Certbot de Bhoa renouvelle aussi celui de BeRing.
@@ -20,7 +23,8 @@ Internet ──443──> bloom-nginx (Bhoa) ──réseau « passerelle »─�
 
 ## 0. Prérequis
 
-- Le **domaine** de BeRing (ex. `api.<domaine>`) avec un enregistrement A vers l'IP du VPS.
+- Le **domaine** de BeRing (ex. `<domaine>`, qui porte le site ET le webhook) avec un
+  enregistrement A vers l'IP du VPS.
 - Le **projet Google Cloud** de BeRing, Vertex AI activé, un compte de service (rôle
   « Vertex AI User ») et sa clé JSON.
 - L'accès SSH au serveur (`serveur-pilote`).
@@ -80,15 +84,21 @@ docker compose -f docker-compose.prod.yml run --rm --entrypoint certbot certbot 
 
 ## 4. Nginx en HTTPS
 
-Ajouter le second montage, puis recréer Nginx :
+Ajouter le second montage et celui du site, puis recréer Nginx :
 
 ```yaml
       - /root/BeRing_app/deploy/nginx/bering-https.conf.template:/etc/nginx/templates/bering-https.conf.template:ro
+      - /root/BeRing_app/site:/srv/bering-site:ro
 ```
+
+Avant la mise en ligne du site : `contact` dans `site/config.js` (la même adresse que
+`CONTACT_EMAIL`), et les repères surlignés de `site/confidentialite.html` (société, durée,
+stockage de Meta). Voir `site/README.md`.
 
 ```bash
 docker compose -f docker-compose.prod.yml up -d nginx && docker exec bloom-nginx nginx -t
 curl -s https://bhoa.app/api/health        # Bhoa toujours là
+curl -sI https://<domaine-bering>/ | head -1   # 200 : le site
 ```
 
 ## 5. BeRing
@@ -119,7 +129,9 @@ docker compose -f deploy/docker-compose.prod.yml --env-file .env.prod build back
 docker compose -f deploy/docker-compose.prod.yml --env-file .env.prod up -d backend
 ```
 
-Les migrations s'appliquent au démarrage du conteneur (`deploy/entrypoint.sh`). Une
+Le site se met à jour avec le `git pull` seul : Nginx lit les fichiers du dépôt (pas de
+construction, pas de redémarrage). Les migrations s'appliquent au démarrage du conteneur
+(`deploy/entrypoint.sh`). Une
 construction à la fois : sans swap, un `build` saturait les 4 Go (leçon de Bhoa, 28 oct. 2026).
 
 ## Sauvegardes
@@ -143,4 +155,4 @@ git checkout <commit-précédent> && docker compose -f deploy/docker-compose.pro
 ```
 
 Une migration descendue se fait à la main (`alembic downgrade -1` dans le conteneur), après
-sauvegarde. Retirer BeRing de Nginx = retirer ses deux montages et recréer `bloom-nginx`.
+sauvegarde. Retirer BeRing de Nginx = retirer ses trois montages et recréer `bloom-nginx`.

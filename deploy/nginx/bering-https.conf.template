@@ -2,9 +2,14 @@
 # certificat obtenu (docs/DEPLOIEMENT.md, étape 4) :
 #   /etc/nginx/templates/bering-https.conf.template
 #
-# BeRing n'a pas de site : son API n'a que deux portes publiques, le webhook
-# de Meta et la santé. Tout le reste répond 404 — aucune route de dev,
-# aucun schéma d'API, rien à explorer.
+# Le site vitrine (`site/` du dépôt, monté en lecture seule sur
+# /srv/bering-site) est servi tel quel. L'API n'ouvre que quatre portes : le
+# webhook de Meta, le formulaire du site, la page de retour et la santé. Aucune
+# route de dev, aucun schéma d'API : le reste est un fichier du site, ou 404.
+#
+# X-Forwarded-For = $remote_addr, et non $proxy_add_x_forwarded_for : Uvicorn
+# (--forwarded-allow-ips="*") retient la PREMIÈRE adresse de l'en-tête, que le
+# visiteur peut écrire lui-même ; il échapperait au plafond du formulaire.
 
 server {
     listen 443 ssl;
@@ -31,7 +36,7 @@ server {
     location = /whatsapp/webhook {
         proxy_pass $amont_bering;
         proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Forwarded-Proto $scheme;
         # Le corps arrive tel quel : la signature de Meta est calculée sur les
         # octets bruts.
@@ -39,11 +44,12 @@ server {
         proxy_read_timeout 30s;
     }
 
-    # Le formulaire du site vitrine (§ 7.3) ; le CORS est tenu par le backend.
+    # Le formulaire du site vitrine (§ 7.3), appelé à la même adresse que le
+    # site : pas de CORS. (Un site hébergé ailleurs passe par SITE_ORIGINS.)
     location = /inscription {
         proxy_pass $amont_bering;
         proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Forwarded-Proto $scheme;
         client_max_body_size 16k;
     }
@@ -52,7 +58,7 @@ server {
     location ^~ /retour/ {
         proxy_pass $amont_bering;
         proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Forwarded-Proto $scheme;
         client_max_body_size 16k;
     }
@@ -62,7 +68,19 @@ server {
         proxy_set_header Host $host;
     }
 
+    # Le site vitrine : des fichiers, rien d'autre.
     location / {
-        return 404;
+        root /srv/bering-site;
+        index index.html;
+        try_files $uri $uri/ =404;
+        limit_except GET { deny all; }      # GET permet aussi HEAD
+        # Un add_header ici efface ceux du serveur : on les répète.
+        add_header Strict-Transport-Security "max-age=31536000" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        # Polices de Google tant qu'elles ne sont pas hébergées ici (site/README.md).
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" always;
+        # Les fichiers ne portent pas d'empreinte : le navigateur revérifie (ETag).
+        add_header Cache-Control "no-cache" always;
     }
 }

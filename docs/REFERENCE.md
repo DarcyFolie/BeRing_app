@@ -14,7 +14,7 @@ docker compose down                            # arrêter (le volume bering_pgda
 ### Tests et qualité
 
 ```bash
-docker compose exec backend python -m pytest                    # tout : 191 tests (≈ 25 s)
+docker compose exec backend python -m pytest                    # tout : 199 tests (≈ 25 s)
 docker compose exec backend python -m pytest tests/test_tour.py -x
 docker compose exec backend ruff check bering migrations tests
 ```
@@ -40,6 +40,7 @@ Aucun test n'appelle Meta ni un modèle : le simulateur et un faux fournisseur l
 | `test_memoire.py` | la mémoire résumée : ce qui se plie, ce qui reste tel quel, panne, course entre deux résumés |
 | `test_inscription.py` | `POST /inscription` : validation, accords, pot de miel, plafond par IP, réponse identique (nouveau ou connu), modèle d'accueil, premier message sans seconde demande d'accord |
 | `test_retours.py` | le retour après une rencontre : un lien à chacun, la page, lien inconnu ou expiré, l'agrégat (deux retours au moins) sur la carte et au classement |
+| `test_site.py` | le site vitrine : chaque clé du HTML traduite (et rien d'orphelin), ce que lisent `film.js` et `script.js` dans les trois langues, cases d'accord, langues et champs envoyés = ceux du backend, même plan pour la confidentialité dans ses trois articles |
 | `test_proactif.py` | propositions proactives : qui la ronde revoit, plafond toutes sources confondues, seuil plus haut, même double accord ; plafond des experts sur 30 jours |
 
 Le faux fournisseur (`tests/faux.py`) passe par `LLMService` comme un vrai : chaque test
@@ -166,6 +167,6 @@ Les tâches de la file : `tour_whatsapp`, `boite` (renvoyer une boîte après un
 | Route | Rôle |
 |---|---|
 | `POST /whatsapp/webhook`, `GET /whatsapp/webhook` | notifications de Meta (signées), vérification |
-| `POST /inscription` | le formulaire du site (§ 7.3) : prénom, nom, email, téléphone, langue, les quatre accords ; pot de miel `site_web`, 5 essais par IP et par heure ; rend `{"ok", "whatsapp"}` (un lien wa.me), la même réponse pour un numéro connu. CORS : `SITE_ORIGINS` |
+| `POST /inscription` | le formulaire du site (§ 7.3) : prénom, nom, email, téléphone, langue, les quatre accords ; pot de miel `site_web`, 5 essais par IP et par heure ; rend `{"ok", "whatsapp"}` (un lien wa.me), la même réponse pour un numéro connu. En prod, à la même adresse que le site (Nginx) ; CORS (`SITE_ORIGINS`) seulement pour un site hébergé ailleurs |
 | `GET /retour/{jeton}`, `POST /retour/{jeton}` | la page du retour après une rencontre (fr, nl, en), sans compte ni JavaScript ; 404 si le lien est inconnu ou expiré |
 | `GET /health` | santé (base comprise) |

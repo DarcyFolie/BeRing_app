@@ -156,5 +156,6 @@ mémoire telle quelle et la tâche est rejouée ; deux résumés concurrents ne 
 
 - Le banc LIVE des prompts n'a pas encore tourné sur Vertex : projet Google Cloud à brancher
   (`docs/GOOGLE_CLOUD.md`).
-- Le formulaire du site vitrine branché sur `POST /inscription` (dépôt `../Bloom-website`).
+- Le site vitrine (`site/`) avant sa mise en ligne : email de contact, repères de la
+  confidentialité, polices hébergées sur le serveur (`site/README.md`).
 - Voix : **phase 3**. Appel hebdomadaire : **phase 5**.

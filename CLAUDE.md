@@ -46,12 +46,14 @@ joue les tours depuis la file. Pas de frontend : l'interface des membres et des 
 | `bering/cli.py` | Commandes de l'équipe (`python -m bering.cli …`) |
 | `migrations/` | Alembic (async) |
 | `deploy/` | Dockerfile, compose de prod, blocs Nginx, sauvegarde |
+| `site/` | Le site vitrine : HTML/CSS/JS sans construction (`site/README.md`) |
 
 ## Commandes essentielles
 
 ```bash
 cp .env.example .env && docker compose up -d --build     # tout démarrer (migrations comprises)
 open http://localhost:8010/dev/wa/console                # parler à BeRing comme sur WhatsApp
+open http://localhost:8010/                              # le site vitrine (servi par l'API en dev)
 docker compose exec backend python -m pytest             # tests (base bering_test, aucun appel réel)
 docker compose exec backend python -m pytest tests/bench_prompts.py -v -s   # banc LIVE des prompts
 docker compose exec backend python -m bering.cli demo-membres        # 17 membres fictifs + vecteurs
@@ -107,6 +109,10 @@ docker compose exec backend python -m bering.cli llm-check           # clés et 
 - **Banc LIVE** (`tests/bench_prompts.py`) : pas ramassé par `pytest` seul ; ignoré sans projet
   Google Cloud. Un cas qui rougit se corrige dans son PROMPT, pas en relâchant l'assertion.
 - **Copies iCloud « … 2.py »** : à ignorer (le dépôt vit dans `~/Developer`, hors iCloud).
+- **Site vitrine** (`site/`) : le français est dans le HTML, NL et EN dans `i18n.js` sous la même
+  clé (`tests/test_site.py`). Servi par l'API en dev, par Nginx en prod au même domaine que
+  `/inscription` (pas de CORS). La confidentialité décrit le code : un changement de ce qui est
+  gardé, montré ou effacé se reporte dans ses trois articles.
 
 ## Conventions de code
 

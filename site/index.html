@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-t="meta.titre">BeRing — Le cercle des dirigeants de Belgique</title>
+<meta name="description" content="BeRing est un superconnecteur : une IA à qui l'on parle sur WhatsApp, qui vous présente les dirigeants, experts et investisseurs belges qui peuvent vraiment vous aider. Toujours avec l'accord des deux.">
+<meta name="theme-color" content="#15110E">
+<meta property="og:title" content="BeRing — Le cercle des dirigeants de Belgique">
+<meta property="og:description" content="Vous cherchez quelqu'un. BeRing connaît quelqu'un. Sur WhatsApp, toujours avec l'accord des deux.">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<!-- Polices : Google Fonts pour l'instant ; à héberger ici avant la mise en ligne (README). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&amp;family=Inter:wght@400;500;600;700&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&amp;display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<a class="skip" href="#rejoindre" data-t="nav.passer">Aller au formulaire</a>
+
+<header class="top" id="top">
+  <a class="logo" href="#top" aria-label="BeRing">
+    <img src="assets/logo.svg" alt="" width="30" height="30">
+    <span>BeRing</span>
+  </a>
+  <nav class="nav" aria-label="Sections">
+    <a href="#comment" data-t="nav.comment">Comment ça marche</a>
+    <a href="#regles" data-t="nav.regles">Nos règles</a>
+    <a href="#faq" data-t="nav.faq">Questions</a>
+  </nav>
+  <div class="top-right">
+    <div class="langs" role="group" aria-label="Langue" data-t-aria="nav.langue">
+      <button type="button" data-lang="fr" aria-pressed="true">FR</button>
+      <button type="button" data-lang="nl" aria-pressed="false">NL</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+    <a class="btn btn-ghost btn-sm" href="#rejoindre" data-t="nav.rejoindre">Rejoindre</a>
+  </div>
+</header>
+
+<main>
+
+<!-- ── Le film d'ouverture ─────────────────────────────────────────────── -->
+<section class="hero" aria-labelledby="hero-titre">
+  <video class="hero-video" muted loop playsinline preload="none" aria-hidden="true" data-src=""></video>
+  <canvas class="hero-ciel" aria-hidden="true"></canvas>
+  <div class="hero-voile" aria-hidden="true"></div>
+
+  <div class="hero-in">
+    <div class="hero-texte">
+      <p class="kicker" data-t="hero.kicker">Le cercle des dirigeants de Belgique</p>
+      <h1 id="hero-titre" data-t-html="hero.titre">Vous cherchez quelqu'un.<br>Je connais <span class="script">quelqu'un.</span></h1>
+      <p class="hero-sous" data-t="hero.sous">BeRing est un superconnecteur : une IA à qui l'on parle sur WhatsApp, qui apprend à vous connaître et vous présente les dirigeants, experts et investisseurs qui peuvent vraiment vous aider. Toujours avec l'accord des deux.</p>
+      <div class="hero-cta">
+        <a class="btn btn-coral" href="#rejoindre" data-t="hero.cta">Rejoindre le cercle</a>
+        <a class="btn btn-clair" href="#comment" data-t="hero.voir">Voir comment ça marche</a>
+      </div>
+      <p class="hero-meta" data-t="hero.meta">Gratuit · Sur WhatsApp · Français, Nederlands, English</p>
+    </div>
+
+    <div class="film" aria-hidden="true">
+      <div class="phone phone-a">
+        <div class="ph-head">
+          <img class="ph-avatar" src="assets/logo.svg" alt="">
+          <div class="ph-qui"><b>BeRing</b><small data-t="film.enligne">en ligne</small></div>
+        </div>
+        <div class="ph-corps"><div class="ph-fil"></div></div>
+        <div class="ph-saisie"><span class="ph-champ"><span class="ph-tape"></span><span class="ph-vide" data-t="film.message">Message</span></span><span class="ph-envoi"></span></div>
+      </div>
+      <div class="phone phone-b">
+        <div class="ph-head">
+          <img class="ph-avatar" src="assets/logo.svg" alt="">
+          <div class="ph-qui"><b>BeRing</b><small data-t="film.enligne">en ligne</small></div>
+        </div>
+        <div class="ph-corps"><div class="ph-fil"></div></div>
+        <div class="ph-saisie"><span class="ph-champ"><span class="ph-tape"></span><span class="ph-vide" data-t="film.message">Message</span></span><span class="ph-envoi"></span></div>
+      </div>
+      <svg class="film-anneau" viewBox="0 0 400 120" preserveAspectRatio="none"><path d="M20 100 C 120 -20, 280 -20, 380 100"/></svg>
+      <p class="film-fin"></p>
+      <ol class="film-etapes">
+        <li data-etape="1" data-t="film.etape1">Vous demandez</li>
+        <li data-etape="2" data-t="film.etape2">BeRing cherche</li>
+        <li data-etape="3" data-t="film.etape3">Les deux disent oui</li>
+      </ol>
+    </div>
+    <p class="sr" data-t="film.alt">Démonstration : une dirigeante demande un CFO à temps partiel sur WhatsApp ; BeRing lui propose un profil anonyme ; elle accepte ; la CFO reçoit à son tour un aperçu anonyme et accepte ; BeRing les présente l'une à l'autre.</p>
+  </div>
+  <a class="hero-suite" href="#comment" aria-label="Découvrir la suite" data-t-aria="hero.suite"><span></span></a>
+</section>
+
+<!-- ── Comment ça marche ──────────────────────────────────────────────── -->
+<section class="sec" id="comment" aria-labelledby="comment-titre">
+  <div class="in">
+    <p class="label" data-t="comment.label">Comment ça marche</p>
+    <h2 id="comment-titre" data-t="comment.titre">Une conversation, pas un annuaire.</h2>
+    <ol class="etapes">
+      <li>
+        <span class="num">01</span>
+        <h3 data-t="comment.e1.titre">Vous me parlez</h3>
+        <p data-t="comment.e1.texte">Sur WhatsApp, comme à quelqu'un qui connaît tout le monde : ce que vous faites, ce qui vous bloque, qui vous aiderait.</p>
+      </li>
+      <li>
+        <span class="num">02</span>
+        <h3 data-t="comment.e2.titre">Je cherche dans le cercle</h3>
+        <p data-t="comment.e2.texte">Je regarde qui peut vraiment vous aider, et si l'échange vaut aussi la peine pour l'autre. Personne de pertinent ? Je vous le dis franchement.</p>
+      </li>
+      <li>
+        <span class="num">03</span>
+        <h3 data-t="comment.e3.titre">Les deux disent oui, je vous présente</h3>
+        <p data-t="comment.e3.texte">Chacun voit d'abord l'autre de façon anonyme. Les noms et les numéros ne s'échangent qu'après le oui des deux.</p>
+      </li>
+    </ol>
+    <p class="note" data-t="comment.proactif">Et sans que vous ayez rien demandé : quand je repère quelqu'un d'évident pour vous, je vous le propose.</p>
+  </div>
+</section>
+
+<!-- ── Nos règles ─────────────────────────────────────────────────────── -->
+<section class="sec sec-nuit" id="regles" aria-labelledby="regles-titre">
+  <div class="in">
+    <p class="label" data-t="regles.label">Nos règles</p>
+    <h2 id="regles-titre" data-t="regles.titre">Rare, mais juste.</h2>
+    <div class="regles">
+      <article>
+        <h3 data-t="regles.r1.titre">Une mise en relation tous les trois jours, au plus.</h3>
+        <p data-t="regles.r1.texte">Vous n'êtes pas sollicité sans cesse : chaque proposition compte.</p>
+      </article>
+      <article>
+        <h3 data-t="regles.r2.titre">Personne n'est nommé avant le double oui.</h3>
+        <p data-t="regles.r2.texte">Ni nom, ni entreprise, ni numéro tant que les deux n'ont pas accepté.</p>
+      </article>
+      <article>
+        <h3 data-t="regles.r3.titre">Pas de bon profil, pas de proposition.</h3>
+        <p data-t="regles.r3.texte">Je préfère vous dire que je n'ai personne plutôt que de vous présenter n'importe qui.</p>
+      </article>
+      <article>
+        <h3 data-t="regles.r4.titre">Vos données restent en Europe.</h3>
+        <p data-t="regles.r4.texte">Stockées en Suisse, analysées dans l'Union européenne. Jamais revendues, jamais utilisées pour de la prospection.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ── Pour qui ───────────────────────────────────────────────────────── -->
+<section class="sec" id="qui" aria-labelledby="qui-titre">
+  <div class="in">
+    <p class="label" data-t="qui.label">Pour qui</p>
+    <h2 id="qui-titre" data-t="qui.titre">Pour les dirigeants, et pour ceux qui les aident.</h2>
+    <div class="cartes">
+      <article>
+        <h3 data-t="qui.c1.titre">Fondateurs et dirigeants de PME</h3>
+        <p data-t="qui.c1.texte">Un investisseur, un premier client, un associé, un expert : dites ce qu'il vous faut.</p>
+      </article>
+      <article>
+        <h3 data-t="qui.c2.titre">Investisseurs et dirigeants expérimentés</h3>
+        <p data-t="qui.c2.texte">Vous cherchez autant que vous apportez : des projets, des partenaires, des talents.</p>
+      </article>
+      <article>
+        <h3 data-t="qui.c3.titre">Experts, mentors, conseillers</h3>
+        <p data-t="qui.c3.texte">Vous avez de l'expérience à transmettre. Je ne vous sollicite que pour ce qui compte vraiment.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ── Rejoindre ──────────────────────────────────────────────────────── -->
+<section class="sec sec-creme" id="rejoindre" aria-labelledby="rejoindre-titre">
+  <div class="in in-form">
+    <div class="rej-texte">
+      <p class="label" data-t="rej.label">Rejoindre</p>
+      <h2 id="rejoindre-titre" data-t="rej.titre">Entrez dans le cercle.</h2>
+      <p data-t="rej.texte">Laissez vos coordonnées : on se retrouve sur WhatsApp, dans votre langue. C'est gratuit, et vous pouvez faire une pause quand vous voulez.</p>
+    </div>
+
+    <form class="form" id="formulaire" novalidate>
+      <div class="champs">
+        <label><span data-t="form.prenom">Prénom</span>
+          <input name="prenom" autocomplete="given-name" required maxlength="80"></label>
+        <label><span data-t="form.nom">Nom</span>
+          <input name="nom" autocomplete="family-name" maxlength="80"></label>
+        <label><span data-t="form.email">E-mail</span>
+          <input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+        <label><span data-t="form.tel">Téléphone (WhatsApp)</span>
+          <input name="telephone" type="tel" autocomplete="tel" required maxlength="40" placeholder="+32 470 12 34 56"></label>
+      </div>
+
+      <fieldset class="langue">
+        <legend data-t="form.langue">Votre langue</legend>
+        <label><input type="radio" name="langue" value="fr" checked> Français</label>
+        <label><input type="radio" name="langue" value="nl"> Nederlands</label>
+        <label><input type="radio" name="langue" value="en"> English</label>
+      </fieldset>
+
+      <fieldset class="accords">
+        <legend data-t="form.accords">Vos accords</legend>
+        <label><input type="checkbox" name="accord" value="contact_whatsapp" required>
+          <span data-t="form.a1">J'accepte que BeRing me contacte sur WhatsApp.</span></label>
+        <label><input type="checkbox" name="accord" value="profil_et_appels" required>
+          <span data-t="form.a2">J'accepte que BeRing conserve mon profil et nos échanges, messages et appels compris (enregistrés et transcrits), pour m'accompagner.</span></label>
+        <label><input type="checkbox" name="accord" value="partage_anonymise" required>
+          <span data-t="form.a3">J'accepte que des informations anonymes sur moi soient montrées à d'autres membres quand BeRing cherche une mise en relation. Mon identité n'est révélée qu'après mon accord.</span></label>
+        <label><input type="checkbox" name="accord" value="retours_agreges" required>
+          <span data-t="form.a4">J'accepte que mes retours après une rencontre servent de manière agrégée, sans jamais être cités.</span></label>
+        <p class="petit"><span data-t="form.detail">Le détail est dans notre</span> <a href="confidentialite.html" data-t="form.politique">politique de confidentialité</a>.</p>
+      </fieldset>
+
+      <!-- Le champ piège : invisible pour un humain, rempli par un robot. -->
+      <label class="piege" aria-hidden="true">Site web <input name="site_web" tabindex="-1" autocomplete="off"></label>
+
+      <p class="erreur" role="alert" hidden></p>
+      <button class="btn btn-coral btn-large" type="submit" data-t="form.envoyer">Rejoindre le cercle</button>
+    </form>
+
+    <div class="merci" id="merci" hidden tabindex="-1">
+      <p class="label" data-t="merci.label">C'est noté</p>
+      <h2 class="merci-titre"></h2>
+      <p class="merci-lien" data-t="merci.lien">Pour commencer, envoyez un premier message à BeRing sur WhatsApp.</p>
+      <p class="merci-sans" data-t="merci.sans" hidden>BeRing vous écrit très vite sur WhatsApp.</p>
+      <a class="btn btn-wa btn-large" id="ouvrir-wa" href="#" target="_blank" rel="noopener" hidden data-t="merci.ouvrir">Ouvrir WhatsApp</a>
+    </div>
+  </div>
+</section>
+
+<!-- ── Questions ──────────────────────────────────────────────────────── -->
+<section class="sec" id="faq" aria-labelledby="faq-titre">
+  <div class="in in-etroit">
+    <p class="label" data-t="faq.label">Questions</p>
+    <h2 id="faq-titre" data-t="faq.titre">Ce qu'on nous demande.</h2>
+    <details>
+      <summary data-t="faq.q1">Combien ça coûte ?</summary>
+      <p data-t="faq.r1">Rien : BeRing est gratuit pour ses membres pendant son lancement.</p>
+    </details>
+    <details>
+      <summary data-t="faq.q2">Pourquoi WhatsApp ?</summary>
+      <p data-t="faq.r2">Parce que vous y êtes déjà. Pas d'application à installer, pas de compte à créer, pas de mot de passe.</p>
+    </details>
+    <details>
+      <summary data-t="faq.q3">Qui voit mes informations ?</summary>
+      <p data-t="faq.r3">Avant une mise en relation, l'autre personne ne voit qu'un aperçu anonyme. Votre nom et votre numéro ne lui sont transmis qu'après votre oui et le sien. L'équipe de BeRing peut lire votre profil, pour vérifier les propositions.</p>
+    </details>
+    <details>
+      <summary data-t="faq.q4">Combien de mises en relation vais-je recevoir ?</summary>
+      <p data-t="faq.r4">Au plus une tous les trois jours, et souvent moins : je ne propose que ce qui vaut vraiment la peine, pour vous comme pour l'autre.</p>
+    </details>
+    <details>
+      <summary data-t="faq.q5">En quelles langues ?</summary>
+      <p data-t="faq.r5">Français, néerlandais et anglais. Je vous réponds dans la vôtre.</p>
+    </details>
+    <details>
+      <summary data-t="faq.q6">Comment faire une pause, ou partir ?</summary>
+      <p data-t="faq.r6">Écrivez « pause » à BeRing : vous ne recevez plus de propositions. Pour effacer vos données, dites-le-lui : l'équipe s'en charge.</p>
+    </details>
+  </div>
+</section>
+
+</main>
+
+<footer class="pied">
+  <div class="in pied-in">
+    <a class="logo" href="#top" aria-label="BeRing"><img src="assets/logo.svg" alt="" width="26" height="26"><span>BeRing</span></a>
+    <p data-t="pied.belgique">Fait en Belgique.</p>
+    <nav aria-label="Liens">
+      <a href="confidentialite.html" data-t="pied.confidentialite">Confidentialité</a>
+      <a href="#rejoindre" data-t="nav.rejoindre">Rejoindre</a>
+    </nav>
+    <p class="copy">© 2026 BeRing</p>
+  </div>
+</footer>
+
+<script src="config.js"></script>
+<script src="i18n.js"></script>
+<script src="film.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
