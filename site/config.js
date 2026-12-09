@@ -19,7 +19,7 @@
  */
 window.BERING_CONFIG = {
   api: "",
-  versionAccords: "2026-12",
+  versionAccords: "2026-12b",
   video: "",
   affiche: "",
   contact: ""

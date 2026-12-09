@@ -96,16 +96,17 @@ p{margin:0}
 .poste{margin:0;display:flex;flex-direction:column;align-items:center;width:calc(290px * var(--s));transition:transform .7s cubic-bezier(.2,.7,.2,1),opacity .7s}
 .poste-a{grid-area:a}
 .poste-b{grid-area:b}
-.qui{margin-top:18px;font:500 .8rem/1.3 var(--sans);color:var(--encre2);display:flex;align-items:center;gap:8px;white-space:nowrap}
-.qui::before{content:"";width:8px;height:8px;border-radius:50%;flex:none}
-.qui-a::before{background:var(--a)}
-.qui-b::before{background:var(--b)}
 
 .hero-centre{grid-area:centre;text-align:center;min-width:0}
 .pastille{display:inline-flex;align-items:center;gap:9px;padding:7px 14px 7px 12px;border:1px solid var(--trait);border-radius:999px;background:#fff;
   font:500 .78rem/1 var(--sans);color:var(--encre2)}
-/* La pastille du haut : notre soutien, Start it @KBC (logo d'une seule encre). */
-.pastille-soutien img{height:24px;width:auto;display:block;margin:-4px 0}
+/* La pastille du haut : notre soutien, Start it @KBC (logo d'une seule encre).
+   Dans l'image, le texte du logo occupe le bas (47 % de la hauteur, posé sur le
+   bord inférieur) : on aligne sa ligne de base sur celle du libellé, et sa
+   hauteur de capitale sur la sienne. La marge négative garde la pastille à
+   sa hauteur. */
+.pastille-soutien{align-items:baseline;font-size:.84rem;gap:8px}
+.pastille-soutien img{height:20px;width:auto;align-self:baseline;margin:-6px 0 -1px}
 .pouls{position:relative;width:8px;height:8px;border-radius:50%;background:var(--lien)}
 .pouls::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1.5px solid var(--a);opacity:0;animation:ping 2.4s ease-out infinite}
 @keyframes ping{0%{transform:scale(.5);opacity:.8}100%{transform:scale(1.8);opacity:0}}
@@ -115,7 +116,6 @@ p{margin:0}
   -webkit-box-decoration-break:clone;box-decoration-break:clone}
 .hero-sous{max-width:33rem;margin:22px auto 0;color:var(--encre2);font-size:1.02rem}
 .hero-cta{margin-top:30px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-.hero-meta{margin-top:8px;font-size:.78rem;color:var(--encre3)}
 
 /* Le fil : de l'un à l'autre, en passant par BeRing. Il touche les deux téléphones. */
 .fil{--pa:calc(var(--rallonge) + (100% - 2 * var(--rallonge)) / 6);--pb:calc(100% - var(--pa));
@@ -315,6 +315,10 @@ p{margin:0}
 /* ---- Rejoindre ---- */
 .in-form{display:grid;grid-template-columns:.85fr 1.15fr;gap:64px;align-items:start}
 .rej-texte p:not(.label){margin-top:18px;color:var(--encre2);max-width:30rem}
+/* « Gratuit », dit une fois, là où l'on s'inscrit. */
+.rej-texte p.gratuit{display:inline-flex;align-items:center;gap:9px;margin-top:22px;padding:8px 16px 8px 13px;
+  border-radius:999px;background:#fff;border:1px solid var(--trait);font:600 .86rem/1 var(--sans);color:var(--encre)}
+.gratuit-pt{width:8px;height:8px;border-radius:50%;background:linear-gradient(90deg,var(--a),var(--b))}
 .form,.merci{background:#fff;border:1px solid var(--trait);border-radius:24px;padding:clamp(22px,3vw,38px);box-shadow:0 30px 60px -40px rgba(12,13,16,.25)}
 .champs{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .form label{display:block;font:500 .86rem/1.3 var(--sans);color:var(--encre)}
@@ -329,6 +333,9 @@ legend{font:600 .86rem/1.3 var(--sans);margin-bottom:10px;padding:0}
 .langue label{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border:1px solid var(--trait-fort);border-radius:999px;cursor:pointer;font-weight:500}
 .langue label:has(input:checked){border-color:var(--a);background:rgba(91,92,246,.06)}
 .accords label{display:flex;gap:11px;align-items:flex-start;margin-top:12px;font:400 .88rem/1.45 var(--sans);color:var(--encre);cursor:pointer}
+.accords .tout{margin-top:14px;padding:12px 14px;border-radius:12px;background:#fff;border:1px solid var(--trait);font-weight:600}
+.accords-liste{padding:0 2px 0 14px;border-left:2px solid var(--trait);margin-top:4px}
+.accords .facultatif em{font-style:normal;font-size:.76rem;font-weight:600;color:var(--encre3);margin-left:4px;white-space:nowrap}
 .accords input,.langue input{accent-color:var(--a);width:17px;height:17px;flex:none;margin:2px 0 0}
 .langue input{margin:0}
 .petit{margin-top:14px;font-size:.82rem;color:var(--encre2)}
@@ -413,12 +420,10 @@ details p{padding:0 0 24px;color:var(--encre2);max-width:44rem}
   .fil{grid-row:6;margin-top:28px}
   .film-etapes{grid-row:7}
   .film-fin{grid-row:8}
-  .hero-meta{grid-row:9}
   .poste-a{z-index:2;transform:translateX(-12%)}
   .poste-b{z-index:1;transform:translateX(16%) scale(.9);opacity:.5}
   .scene.voir-b .poste-a{z-index:1;transform:translateX(-16%) scale(.9);opacity:.5}
   .scene.voir-b .poste-b{z-index:2;transform:translateX(12%);opacity:1}
-  .scene:not(.voir-b) .qui-b,.scene.voir-b .qui-a{visibility:hidden}
   .champs{grid-template-columns:1fr}
   .top .btn{display:none}
   .film-etapes{font-size:.68rem}

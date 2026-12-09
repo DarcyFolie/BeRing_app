@@ -27,7 +27,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from bering.contexte import Contexte
 from bering.core.temps import maintenant
-from bering.db.models import Feedback, Match, MatchStatus, Member, MemberStatus
+from bering.db.models import (
+    Consent,
+    ConsentKind,
+    Feedback,
+    Match,
+    MatchStatus,
+    Member,
+    MemberStatus,
+)
 from bering.jobs import file
 from bering.services import envoi, membres
 from bering.textes import t
@@ -111,6 +119,20 @@ def enregistrer(retour: Feedback, *, eu_lieu: bool, note: int | None,
     retour.answered_at = maintenant()
 
 
+def _accepte_l_agregat():
+    """
+    L'auteur du retour n'a pas REFUSÉ que ses retours servent, agrégés (accord
+    facultatif du site) : sa dernière décision n'est pas un « non ». Sans
+    décision rangée, le retour compte (l'accord WhatsApp les donne tous).
+    """
+    derniere = (select(Consent.granted)
+                .where(Consent.member_id == Feedback.member_id,
+                       Consent.kind == ConsentKind.AGGREGATED_FEEDBACK)
+                .order_by(Consent.recorded_at.desc()).limit(1)
+                .correlate(Feedback).scalar_subquery())
+    return func.coalesce(derniere, True).is_(True)
+
+
 async def agregats(session: AsyncSession, ids: list[uuid.UUID]) -> dict[uuid.UUID, Agregat]:
     """
     Pour chaque membre : les rencontres notées PAR L'AUTRE (qui ont eu lieu),
@@ -124,6 +146,7 @@ async def agregats(session: AsyncSession, ids: list[uuid.UUID]) -> dict[uuid.UUI
         select(sujet.label("sujet"), func.count(), func.avg(Feedback.rating))
         .join(Match, Match.id == Feedback.match_id)
         .where(Feedback.happened.is_(True), Feedback.rating.is_not(None),
+               _accepte_l_agregat(),
                or_(and_(Match.member_a_id.in_(ids), Feedback.member_id == Match.member_b_id),
                    and_(Match.member_b_id.in_(ids), Feedback.member_id == Match.member_a_id)))
         .group_by(sujet))).all()

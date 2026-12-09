@@ -5,7 +5,7 @@ import httpx
 import pytest
 from sqlalchemy import func, select
 
-from bering.db.models import Consent, Member, MemberStatus, MemberType
+from bering.db.models import Consent, ConsentKind, Member, MemberStatus, MemberType
 from bering.main import create_app
 from bering.routers import inscription as page
 from bering.services import inscription
@@ -15,7 +15,7 @@ from tests.faux import brancher
 
 FORMULAIRE = {"prenom": "Camille", "nom": "Durand", "email": "Camille@Verdure.be",
               "telephone": "+32 470 12 34 56", "langue": "fr",
-              "accords": {g.value: True for g in inscription.ACCORDS},
+              "accords": {g.value: True for g in inscription.ACCORDS + inscription.FACULTATIFS},
               "version_accords": "2026-12"}
 
 
@@ -45,7 +45,7 @@ async def test_un_prospect_ses_accords_et_l_equipe_prevenue(ctx, client, monkeyp
         accords = (await session.execute(select(Consent).where(Consent.member_id == m.id))
                    ).scalars().all()
     assert {(a.kind, a.granted, a.source, a.text_version) for a in accords} == {
-        (g, True, "site", "site-2026-12") for g in inscription.ACCORDS}
+        (g, True, "site", "site-2026-12") for g in inscription.ACCORDS + inscription.FACULTATIFS}
     [alerte] = await sortants(client, ADMIN)
     assert alerte["body"] == ("Nouvelle inscription par le site : Camille Durand "
                               "(+32470123456), FR.")
@@ -92,6 +92,18 @@ async def test_deja_membre_rien_ne_change(ctx, client):
                                          .where(Consent.source == "site"))).scalar_one()
     assert sources == 0
     assert await sortants(client, ADMIN) == []
+
+
+async def test_l_accord_facultatif_peut_etre_refuse_et_le_refus_est_range(ctx, client):
+    sans = {g.value: True for g in inscription.ACCORDS}            # retours_agreges absent
+    r = await client.post("/inscription", json=FORMULAIRE | {"accords": sans})
+    assert r.status_code == 200
+    [m] = await _membres(ctx)
+    async with ctx.sessions() as session:
+        accords = (await session.execute(select(Consent).where(Consent.member_id == m.id))
+                   ).scalars().all()
+    assert {(a.kind, a.granted) for a in accords} == (
+        {(g, True) for g in inscription.ACCORDS} | {(ConsentKind.AGGREGATED_FEEDBACK, False)})
 
 
 @pytest.mark.parametrize("change", [

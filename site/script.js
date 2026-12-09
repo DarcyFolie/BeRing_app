@@ -193,6 +193,20 @@
     var bouton = form.querySelector('button[type="submit"]');
     var merci = document.getElementById("merci");
 
+    // « Tout accepter » coche (ou décoche) tous les accords ; il suit leur état.
+    var tout = document.getElementById("tout-accepter");
+    var cases = form.querySelectorAll('input[name="accord"]');
+    function suivre() {
+      var n = Array.prototype.filter.call(cases, function (c) { return c.checked; }).length;
+      tout.checked = n === cases.length;
+      tout.indeterminate = n > 0 && n < cases.length;
+    }
+    tout.addEventListener("change", function () {
+      cases.forEach(function (c) { c.checked = tout.checked; c.removeAttribute("aria-invalid"); });
+      suivre();
+    });
+    cases.forEach(function (c) { c.addEventListener("change", suivre); });
+
     form.querySelectorAll('input[name="langue"]').forEach(function (r) {
       r.addEventListener("change", function () { form.dataset.langueChoisie = "1"; });
     });
@@ -215,9 +229,8 @@
       if (!prenom) return signaler("prenom", f.prenom);
       if (!EMAIL.test(email)) return signaler("email", f.email);
       if (tel.replace(/\D/g, "").length < 9) return signaler("tel", f.telephone);
-      if (Object.keys(accords).some(function (k) { return !accords[k]; })) {
-        return signaler("accords", form.querySelector('input[name="accord"]:not(:checked)'));
-      }
+      var manque = form.querySelector('input[name="accord"][required]:not(:checked)');
+      if (manque) return signaler("accords", manque);
 
       bouton.disabled = true;
       var texteBouton = bouton.textContent;

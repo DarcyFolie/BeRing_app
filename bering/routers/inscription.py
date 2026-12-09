@@ -42,7 +42,7 @@ class Formulaire(BaseModel):
     email: str = Field(max_length=254)
     telephone: str = Field(max_length=40)
     langue: Literal["fr", "nl", "en"] = "fr"
-    # Les quatre accords, par leur nom (`ConsentKind`) : tous requis.
+    # Les accords, par leur nom (`ConsentKind`) : trois requis, un facultatif.
     accords: dict[str, bool]
     version_accords: str = Field(default="v1", max_length=32, pattern=r"^[\w.-]+$")
     # Le champ piège : caché par le site, vide pour un humain.
@@ -98,5 +98,7 @@ async def inscrire(formulaire: Formulaire, request: Request) -> dict:
     await inscription.inscrire(ctx, inscription.Inscrit(
         prenom=formulaire.prenom, nom=formulaire.nom, email=formulaire.email,
         numero=formulaire.telephone, langue=formulaire.langue,
-        version=formulaire.version_accords))
+        version=formulaire.version_accords,
+        facultatifs=frozenset(g for g in inscription.FACULTATIFS
+                              if formulaire.accords.get(g.value) is True)))
     return reponse

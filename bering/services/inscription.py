@@ -1,6 +1,6 @@
 """
 L'inscription par le site vitrine (spécification § 4.1 A, § 7.3) : nom, e-mail,
-téléphone, langue et les quatre accords. Le visiteur devient un membre
+téléphone, langue, trois accords requis et un facultatif. Le visiteur devient un membre
 `prospect`, ses accords sont rangés (source « site »), l'équipe est prévenue,
 et le premier message WhatsApp part :
 - par le modèle Meta d'accueil (`WHATSAPP_TEMPLATE_WELCOME`), s'il est approuvé ;
@@ -36,8 +36,12 @@ from bering.whatsapp.client import ErreurWhatsApp
 logger = logging.getLogger(__name__)
 
 TACHE = "bienvenue_site"
+# Sans ces trois-là, BeRing ne peut pas servir : le formulaire les exige.
 ACCORDS = (ConsentKind.PROFILE_AND_CALLS, ConsentKind.ANONYMIZED_SHARING,
-           ConsentKind.AGGREGATED_FEEDBACK, ConsentKind.WHATSAPP_CONTACT)
+           ConsentKind.WHATSAPP_CONTACT)
+# Facultatif : un refus est rangé aussi, et ses notes ne comptent pas dans les
+# moyennes (`retours.agregats`).
+FACULTATIFS = (ConsentKind.AGGREGATED_FEEDBACK,)
 
 
 @dataclass(frozen=True)
@@ -48,6 +52,8 @@ class Inscrit:
     numero: str          # déjà normalisé (E.164 sans « + »)
     langue: str
     version: str         # la version des textes d'accord affichés par le site
+    # Les accords facultatifs acceptés (les obligatoires le sont toujours).
+    facultatifs: frozenset[ConsentKind] = frozenset(FACULTATIFS)
 
 
 def lien_whatsapp(ctx: Contexte, langue: str) -> str | None:
@@ -82,8 +88,9 @@ async def inscrire(ctx: Contexte, inscrit: Inscrit) -> None:
         m.email = m.email or inscrit.email
         m.preferred_language = m.preferred_language or inscrit.langue
         m.languages = sorted(set(m.languages or []) | {inscrit.langue})
-        for genre in ACCORDS:
-            await membres.consentir(session, m.id, genre, accorde=True,
+        for genre in ACCORDS + FACULTATIFS:
+            await membres.consentir(session, m.id, genre,
+                                    accorde=genre in ACCORDS or genre in inscrit.facultatifs,
                                     version=f"site-{inscrit.version}", source="site")
         await admin.alerter(ctx, session, f"Nouvelle inscription par le site : "
                                           f"{membres.nom_complet(m)} (+{m.phone}), "

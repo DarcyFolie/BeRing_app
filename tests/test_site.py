@@ -15,7 +15,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 from bering.routers.inscription import Formulaire
-from bering.services.inscription import ACCORDS
+from bering.services.inscription import ACCORDS, FACULTATIFS
 
 SITE = Path(__file__).resolve().parents[1] / "site"
 LANGUES = ("fr", "nl", "en")
@@ -108,9 +108,12 @@ def test_ce_que_lisent_film_js_et_script_js_existe():
 # ── Le formulaire face au backend ───────────────────────────────────────────
 
 def test_les_cases_d_accord_sont_les_accords_exiges_par_le_backend():
-    cases = {a.get("value") for t, a, _ in _balises("index.html")
-             if t == "input" and a.get("name") == "accord"}
-    assert cases == {g.value for g in ACCORDS}
+    cases = [a for t, a, _ in _balises("index.html")
+             if t == "input" and a.get("name") == "accord"]
+    # Les cases exigées sont celles qu'exige le backend ; les autres, ses facultatifs.
+    assert {a.get("value") for a in cases if "required" in a} == {g.value for g in ACCORDS}
+    assert {a.get("value") for a in cases if "required" not in a} == {
+        g.value for g in FACULTATIFS}
 
 
 def test_les_langues_du_formulaire_sont_celles_du_backend():

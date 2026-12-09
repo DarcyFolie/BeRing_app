@@ -61,7 +61,6 @@
         <div class="ph-corps"><div class="ph-fil"></div></div>
         <div class="ph-saisie"><span class="ph-plus"></span><span class="ph-champ"><span class="ph-tape"></span><span class="ph-vide" data-t="film.message">Message</span></span><span class="ph-envoi"></span></div>
       </div>
-      <figcaption class="qui qui-a" data-t="film.qui_a">Camille, fondatrice · cherche un CFO</figcaption>
     </figure>
 
     <div class="hero-centre">
@@ -86,7 +85,6 @@
         <li data-etape="3" data-t="film.etape3">Les deux disent oui</li>
       </ol>
       <p class="film-fin" aria-hidden="true"></p>
-      <p class="hero-meta" data-t="hero.meta">Gratuit · Sur WhatsApp · Français, Nederlands, English</p>
     </div>
 
     <figure class="poste poste-b" aria-hidden="true">
@@ -101,7 +99,6 @@
         <div class="ph-corps"><div class="ph-fil"></div></div>
         <div class="ph-saisie"><span class="ph-plus"></span><span class="ph-champ"><span class="ph-tape"></span><span class="ph-vide" data-t="film.message">Message</span></span><span class="ph-envoi"></span></div>
       </div>
-      <figcaption class="qui qui-b" data-t="film.qui_b">Sophie, CFO à temps partiel · peut aider</figcaption>
     </figure>
 
     <p class="sr" data-t="film.alt">Démonstration : une dirigeante demande un CFO à temps partiel sur WhatsApp ; BeRing lui propose un profil anonyme ; elle accepte ; la CFO reçoit à son tour un aperçu anonyme et accepte ; BeRing les présente l'une à l'autre.</p>
@@ -211,7 +208,8 @@
     <div class="rej-texte">
       <p class="label" data-t="rej.label">Rejoindre</p>
       <h2 id="rejoindre-titre" data-t="rej.titre">Entrez dans le cercle.</h2>
-      <p data-t="rej.texte">Laissez vos coordonnées : on se retrouve sur WhatsApp, dans votre langue. C'est gratuit, et vous pouvez faire une pause quand vous voulez.</p>
+      <p data-t="rej.texte">Laissez vos coordonnées : on se retrouve sur WhatsApp, dans votre langue. Vous pouvez faire une pause quand vous voulez.</p>
+      <p class="gratuit"><span class="gratuit-pt" aria-hidden="true"></span><span data-t="rej.gratuit">Gratuit pendant le lancement</span></p>
     </div>
 
     <form class="form" id="formulaire" novalidate>
@@ -235,14 +233,18 @@
 
       <fieldset class="accords">
         <legend data-t="form.accords">Vos accords</legend>
-        <label><input type="checkbox" name="accord" value="contact_whatsapp" required>
-          <span data-t="form.a1">J'accepte que BeRing me contacte sur WhatsApp.</span></label>
-        <label><input type="checkbox" name="accord" value="profil_et_appels" required>
-          <span data-t="form.a2">J'accepte que BeRing conserve mon profil et nos échanges, messages et appels compris (enregistrés et transcrits), pour m'accompagner.</span></label>
-        <label><input type="checkbox" name="accord" value="partage_anonymise" required>
-          <span data-t="form.a3">J'accepte que des informations anonymes sur moi soient montrées à d'autres membres quand BeRing cherche une mise en relation. Mon identité n'est révélée qu'après mon accord.</span></label>
-        <label><input type="checkbox" name="accord" value="retours_agreges" required>
-          <span data-t="form.a4">J'accepte que mes retours après une rencontre servent de manière agrégée, sans jamais être cités.</span></label>
+        <label class="tout"><input type="checkbox" id="tout-accepter">
+          <span data-t="form.tout">Tout accepter</span></label>
+        <div class="accords-liste">
+          <label><input type="checkbox" name="accord" value="contact_whatsapp" required>
+            <span data-t="form.a1">BeRing peut me contacter sur WhatsApp.</span></label>
+          <label><input type="checkbox" name="accord" value="profil_et_appels" required>
+            <span data-t="form.a2">BeRing garde mon profil et nos échanges (messages, transcription des appels ; jamais le son) pour m'accompagner.</span></label>
+          <label><input type="checkbox" name="accord" value="partage_anonymise" required>
+            <span data-t="form.a3">BeRing peut montrer un aperçu anonyme de mon profil aux membres qu'il me propose. Mon nom n'est donné qu'après nos deux oui.</span></label>
+          <label class="facultatif"><input type="checkbox" name="accord" value="retours_agreges">
+            <span><span data-t="form.a4">Mes notes après une rencontre comptent dans les moyennes, sans jamais être citées.</span> <em data-t="form.facultatif">Facultatif</em></span></label>
+        </div>
         <p class="petit"><span data-t="form.detail">Le détail est dans notre</span> <a href="confidentialite.html" data-t="form.politique">politique de confidentialité</a>.</p>
       </fieldset>
 

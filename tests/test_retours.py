@@ -9,8 +9,8 @@ from sqlalchemy import select, update
 
 from bering import demo
 from bering.core.temps import maintenant
-from bering.db.models import Feedback, Match, MatchStatus, Member
-from bering.services import retours
+from bering.db.models import ConsentKind, Feedback, Match, MatchStatus, Member
+from bering.services import membres, retours
 from tests.conftest import adherent, demande_ouverte, echu, sortants, taches_en_attente
 from tests.faux import brancher
 from tests.test_matching import CFO, SOPHIE, _chercher, classer
@@ -137,6 +137,23 @@ async def test_l_agregat_a_partir_de_deux_retours(ctx):
     assert agregat == retours.Agregat(2, 4.5)
     assert retours.ligne(agregat, "fr") == "2 rencontres via BeRing, jugées utiles (4,5/5)"
     assert retours.ligne(agregat, "en") == "2 meetings through BeRing, rated useful (4.5/5)"
+
+
+async def test_qui_refuse_l_agregat_ne_compte_dans_aucune_moyenne(ctx):
+    brancher(ctx)
+    c = await _cercle(ctx)
+    sophie, refuse = c[SOPHIE].id, c["32499000103"].id
+    await _rencontre_notee(ctx, c["32499000102"].id, sophie, note_par_a=4)
+    await _rencontre_notee(ctx, refuse, sophie, note_par_a=1)
+    await _rencontre_notee(ctx, c["32499000104"].id, sophie, note_par_a=5)
+    async with ctx.sessions() as session:
+        # Un accord, puis un retrait : la DERNIÈRE décision compte.
+        await membres.consentir(session, refuse, ConsentKind.AGGREGATED_FEEDBACK, accorde=True,
+                                version="v", source="whatsapp")
+        await membres.consentir(session, refuse, ConsentKind.AGGREGATED_FEEDBACK, accorde=False,
+                                version="v", source="site")
+        await session.commit()
+        assert await retours.agregat(session, sophie) == retours.Agregat(2, 4.5)
 
 
 async def test_l_agregat_sur_la_carte_et_au_classement(ctx, client):
