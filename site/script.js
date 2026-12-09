@@ -193,16 +193,16 @@
     var bouton = form.querySelector('button[type="submit"]');
     var merci = document.getElementById("merci");
 
-    // « Tout accepter » coche (ou décoche) tous les accords ; il suit leur état.
+    // « Tout accepter » coche tous les accords ; tout coché, il les décoche.
     var tout = document.getElementById("tout-accepter");
     var cases = form.querySelectorAll('input[name="accord"]');
-    function suivre() {
-      var n = Array.prototype.filter.call(cases, function (c) { return c.checked; }).length;
-      tout.checked = n === cases.length;
-      tout.indeterminate = n > 0 && n < cases.length;
+    function toutCoche() {
+      return Array.prototype.every.call(cases, function (c) { return c.checked; });
     }
-    tout.addEventListener("change", function () {
-      cases.forEach(function (c) { c.checked = tout.checked; c.removeAttribute("aria-invalid"); });
+    function suivre() { tout.setAttribute("aria-pressed", String(toutCoche())); }
+    tout.addEventListener("click", function () {
+      var cocher = !toutCoche();
+      cases.forEach(function (c) { c.checked = cocher; c.removeAttribute("aria-invalid"); });
       suivre();
     });
     cases.forEach(function (c) { c.addEventListener("change", suivre); });

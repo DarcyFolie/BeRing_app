@@ -82,6 +82,15 @@ def construire_contexte(settings: Settings) -> Contexte:
     return ctx
 
 
+class _SiteSansCache(StaticFiles):
+    """Comme le Nginx de prod : le navigateur revérifie chaque fichier (ETag), jamais périmé."""
+
+    def file_response(self, *args, **kwargs):
+        reponse = super().file_response(*args, **kwargs)
+        reponse.headers["Cache-Control"] = "no-cache"
+        return reponse
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
 
@@ -125,7 +134,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     if settings.whatsapp_simulator and settings.app_env in ("dev", "test"):
         app.include_router(simulateur.router)
     if settings.app_env == "dev" and SITE.is_dir():
-        app.mount("/", StaticFiles(directory=SITE, html=True), name="site")   # en DERNIER : il prend tout
+        app.mount("/", _SiteSansCache(directory=SITE, html=True), name="site")  # en DERNIER : il prend tout
     return app
 
 

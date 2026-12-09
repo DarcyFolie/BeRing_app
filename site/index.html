@@ -64,7 +64,7 @@
     </figure>
 
     <div class="hero-centre">
-      <p class="pastille pastille-soutien"><span data-t="hero.soutien">Accompagnés par</span><img src="assets/logo-start-it-kbc.png" alt="Start it @KBC" width="776" height="158" decoding="async"></p>
+      <p class="pastille pastille-vide" aria-hidden="true"><span>&nbsp;</span></p>
       <h1 id="hero-titre" data-t-html="hero.titre">Vous cherchez quelqu'un.<br><span class="degrade">Je connais quelqu'un.</span></h1>
       <p class="hero-sous" data-t="hero.sous">BeRing est un superconnecteur : une IA à qui l'on parle sur WhatsApp, qui apprend à vous connaître et vous présente les dirigeants, experts et investisseurs qui peuvent vraiment vous aider. Toujours avec l'accord des deux.</p>
       <div class="hero-cta">
@@ -103,6 +103,7 @@
 
     <p class="sr" data-t="film.alt">Démonstration : une dirigeante demande un CFO à temps partiel sur WhatsApp ; BeRing lui propose un profil anonyme ; elle accepte ; la CFO reçoit à son tour un aperçu anonyme et accepte ; BeRing les présente l'une à l'autre.</p>
   </div>
+  <p class="soutien"><span data-t="hero.soutien">Accompagnés par</span><img src="assets/logo-start-it-kbc.png" alt="Start it @KBC" width="776" height="158" loading="lazy" decoding="async"></p>
 </section>
 
 <!-- ── Le film : l'emplacement de la vidéo (config.js → video) ────────────── -->
@@ -233,8 +234,7 @@
 
       <fieldset class="accords">
         <legend data-t="form.accords">Vos accords</legend>
-        <label class="tout"><input type="checkbox" id="tout-accepter">
-          <span data-t="form.tout">Tout accepter</span></label>
+        <button type="button" class="tout" id="tout-accepter" aria-pressed="false"><span class="tout-coche" aria-hidden="true"></span><span data-t="form.tout">Tout accepter</span></button>
         <div class="accords-liste">
           <label><input type="checkbox" name="accord" value="contact_whatsapp" required>
             <span data-t="form.a1">BeRing peut me contacter sur WhatsApp.</span></label>
