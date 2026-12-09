@@ -106,7 +106,8 @@ docker compose exec backend python -m bering.cli llm-check           # clés et 
 - **Profil** : `profil.appliquer` et ses sources (`ia` < `membre` < `admin`) ; jamais un champ
   écrit en direct. Une correction du membre remplace, une déduction de l'IA s'ajoute.
 - **Contenu de tiers dans un prompt** (profil d'un autre membre, page web) : borné par `citer`.
-- **Simulateur** (`/dev/wa`) : monté seulement en dev/test ; il rend ce que NOUS croyons que Meta
+- **Simulateur** (`/dev/wa`) : monté en dev/test, et en staging (serveur d'essai `bering.bhoa.app`,
+  console sur `wa.bering.bhoa.app` derrière mot de passe, `deploy/portail/`) ; jamais en prod. Il rend ce que NOUS croyons que Meta
   rend — un premier essai avec un vrai numéro reste la preuve (`docs/WHATSAPP.md`).
 - **Banc LIVE** (`tests/bench_prompts.py`) : pas ramassé par `pytest` seul ; ignoré sans projet
   Google Cloud. Un cas qui rougit se corrige dans son PROMPT, pas en relâchant l'assertion.

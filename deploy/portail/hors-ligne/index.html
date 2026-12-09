@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bhoa</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/hors-ligne/logo.png">
+<style>
+  :root { --fond: #FBF7F3; --encre: #232019; --encre2: #5D564D; }
+  @media (prefers-color-scheme: dark) { :root { --fond: #1A1916; --encre: #F0ECE6; --encre2: #ACA8A3; } }
+  html, body { margin: 0; height: 100%; }
+  body { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1.5rem;
+         box-sizing: border-box; background: var(--fond); color: var(--encre); text-align: center;
+         font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  main { max-width: 28rem; }
+  img { width: 4rem; height: auto; margin-bottom: 1.5rem; }
+  h1 { font-family: Newsreader, Georgia, "Times New Roman", serif; font-size: 1.75rem; font-weight: 500; margin: 0 0 .75rem; }
+  p { font-size: 1rem; line-height: 1.5; color: var(--encre2); margin: 0; }
+</style>
+</head>
+<body>
+<main>
+  <img src="/hors-ligne/logo.png" alt="Bhoa">
+  <h1 id="titre">Temporairement hors ligne</h1>
+  <p id="corps">Le site est temporairement hors ligne. Merci de revenir un peu plus tard.</p>
+</main>
+<script>
+  // Les mêmes textes que l'écran hors ligne de Bhoa (webui/src/pages/HorsLigne).
+  var T = {
+    en: ["Temporarily offline", "The site is temporarily offline. Please come back a little later."],
+    nl: ["Tijdelijk offline", "De site is tijdelijk offline. Kom later nog eens terug."],
+    es: ["Temporalmente fuera de línea", "El sitio está temporalmente fuera de línea. Vuelva un poco más tarde."]
+  };
+  var l = (navigator.language || "fr").slice(0, 2).toLowerCase();
+  if (T[l]) {
+    document.documentElement.lang = l;
+    document.getElementById("titre").textContent = T[l][0];
+    document.getElementById("corps").textContent = T[l][1];
+  }
+</script>
+</body>
+</html>

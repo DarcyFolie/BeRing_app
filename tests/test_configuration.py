@@ -65,6 +65,26 @@ def test_production_refusee(surcharge, fragment):
         environnement.verifier_au_demarrage(reglages(**(PROD_SAINE | surcharge)))
 
 
+ESSAI = PROD_SAINE | {"app_env": "staging", "whatsapp_simulator": True,
+                      "whatsapp_graph_url": environnement.GRAPH_LOCAL}
+
+
+def test_serveur_d_essai_sur_le_simulateur_accepte():
+    environnement.verifier_au_demarrage(reglages(**ESSAI))
+
+
+@pytest.mark.parametrize("surcharge, fragment", [
+    ({"whatsapp_graph_url": "https://graph.facebook.com"}, "WHATSAPP_GRAPH_URL"),
+    ({"whatsapp_graph_url": "http://ailleurs.example/dev/wa/graph"}, "WHATSAPP_GRAPH_URL"),
+    ({"public_url": "http://bering.example"}, "HTTPS"),
+    ({"encryption_key": None}, "ENCRYPTION_KEY"),
+    ({"app_env": "prod"}, "WHATSAPP_SIMULATOR"),
+])
+def test_serveur_d_essai_refuse(surcharge, fragment):
+    with pytest.raises(RuntimeError, match=fragment):
+        environnement.verifier_au_demarrage(reglages(**(ESSAI | surcharge)))
+
+
 def test_whatsapp_a_moitie_configure_refuse_meme_en_dev():
     with pytest.raises(RuntimeError, match="à moitié"):
         environnement.verifier_au_demarrage(reglages(whatsapp_app_secret=None))
@@ -77,12 +97,15 @@ async def _statut(settings, chemin: str) -> int:
         return (await client.get(chemin)).status_code
 
 
-async def test_simulateur_monte_en_test_seulement():
+async def test_simulateur_monte_en_dev_test_et_essai_seulement():
     assert await _statut(reglages(), "/dev/wa/console") == 200
     assert await _statut(reglages(**PROD_SAINE), "/dev/wa/console") == 404
     # Même avec le drapeau, jamais hors du dev et du test (le démarrage le refuse aussi).
     avec_drapeau = reglages(**(PROD_SAINE | {"whatsapp_simulator": True}))
     assert await _statut(avec_drapeau, "/dev/wa/console") == 404
+    # Le serveur d'essai : seulement avec le drapeau.
+    assert await _statut(reglages(**ESSAI), "/dev/wa/console") == 200
+    assert await _statut(reglages(**(ESSAI | {"whatsapp_simulator": False})), "/dev/wa/console") == 404
 
 
 async def test_pas_de_schema_d_api_public_hors_du_dev():

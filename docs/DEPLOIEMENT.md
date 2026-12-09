@@ -119,6 +119,88 @@ région de modèle hors UE, WhatsApp à moitié configuré.
 
 Puis déclarer le webhook chez Meta (`docs/WHATSAPP.md`, étape 2).
 
+## Serveur d'essai (bering.bhoa.app) — Bhoa hors ligne
+
+Pour éprouver BeRing avant d'avoir un domaine et un numéro Meta, le VPS sert :
+
+| Adresse | Ce qu'on y trouve |
+|---|---|
+| `https://bhoa.app` | la page « Temporairement hors ligne » de Bhoa (503) |
+| `https://bering.bhoa.app` | le site de BeRing, l'inscription, les appels (`/appel/<code>`) |
+| `https://wa.bering.bhoa.app` | le simulateur WhatsApp, derrière un mot de passe |
+
+Bhoa est **arrêté, pas effacé** : `docker compose down` sans `-v` garde sa base, ses
+fichiers et ses certificats (volumes `bloom_*`), son code reste dans `/root/Bhoa-app`, sur
+GitHub et sur le Mac. Un petit Nginx, `portail-nginx` (`deploy/portail/`), prend 80 et 443 à
+sa place et reprend ses volumes de certificats.
+
+BeRing y tourne en `APP_ENV=staging` (`deploy/env.essai.example`) : HTTPS et clé de
+chiffrement exigés comme en production, mais WhatsApp passe par le simulateur du processus.
+Les liens d'appel et de retour partent vers `https://bering.bhoa.app`, et s'ouvrent depuis
+la discussion du simulateur.
+
+### Mise en place (dans l'ordre)
+
+0. **DNS** (chez le registraire de bhoa.app) : deux enregistrements A vers l'IP du VPS,
+   `bering.bhoa.app` et `wa.bering.bhoa.app`. Attendre qu'ils résolvent (`dig +short`).
+1. **Le code et la configuration** :
+   ```bash
+   cd /root && git clone git@github.com:DarcyFolie/BeRing_app.git && cd BeRing_app
+   cp deploy/env.essai.example .env.prod && chmod 600 .env.prod && mkdir -p secrets && chmod 700 secrets
+   # Secrets générés sur place, jamais affichés :
+   sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(openssl rand -hex 24)|" .env.prod
+   sed -i "s|^ENCRYPTION_KEY=.*|ENCRYPTION_KEY=$(python3 -c 'import base64,os;print(base64.urlsafe_b64encode(os.urandom(32)).decode())')|" .env.prod
+   for v in WHATSAPP_ACCESS_TOKEN WHATSAPP_APP_SECRET WHATSAPP_VERIFY_TOKEN; do
+     sed -i "s|^$v=.*|$v=$(openssl rand -hex 24)|" .env.prod; done
+   ```
+   Les clés des modèles (projet Google, ou clé d'Anthropic) s'ajoutent ensuite dans
+   `.env.prod` ; un `up -d backend` les prend.
+2. **Le mot de passe du simulateur** (un par personne) :
+   ```bash
+   docker run --rm -it httpd:2.4-alpine htpasswd -nB alex >> /root/BeRing_app/secrets/essai.htpasswd
+   docker run --rm -it httpd:2.4-alpine htpasswd -nB leo  >> /root/BeRing_app/secrets/essai.htpasswd
+   ```
+3. **Le certificat des sous-domaines**, pendant que `bloom-nginx` tient encore le port 80
+   (son bloc 80 répond au défi pour tout nom) :
+   ```bash
+   cd /root/Bhoa-app && docker compose -f docker-compose.prod.yml run --rm --entrypoint certbot certbot \
+     certonly --webroot -w /var/www/certbot -d bering.bhoa.app -d wa.bering.bhoa.app \
+     --email <email> --agree-tos --no-eff-email
+   ```
+4. **La bascule** (quelques secondes sans site sur bhoa.app) :
+   ```bash
+   docker network create passerelle 2>/dev/null || true
+   cd /root/Bhoa-app && docker compose -f docker-compose.prod.yml down          # SANS -v
+   cd /root/BeRing_app && docker compose -f deploy/portail/docker-compose.yml up -d
+   docker exec portail-nginx nginx -t
+   docker compose -f deploy/docker-compose.prod.yml --env-file .env.prod up -d --build
+   curl -sI https://bhoa.app | head -1                 # 503 : hors ligne
+   curl -s https://bering.bhoa.app/health              # {"status":"ok","base":true}
+   curl -sI https://wa.bering.bhoa.app/dev/wa/console | head -1   # 401 sans mot de passe
+   ```
+   La sauvegarde de Bhoa (`bhoa-sauvegarde.timer`) échouera tant que sa base est arrêtée :
+   `systemctl stop bhoa-sauvegarde.timer` pendant l'essai.
+
+### Rallumer Bhoa
+
+```bash
+cd /root/BeRing_app && docker compose -f deploy/portail/docker-compose.yml down
+cd /root/Bhoa-app && docker compose -f docker-compose.prod.yml up -d
+systemctl start bhoa-sauvegarde.timer
+```
+
+BeRing reste alors joignable seulement si `bloom-nginx` porte ses blocs (étapes 2 à 4
+ci-dessus).
+
+### Mettre à jour l'essai
+
+```bash
+cd /root/BeRing_app && git pull --ff-only
+docker compose -f deploy/docker-compose.prod.yml --env-file .env.prod up -d --build backend
+```
+
+Le site se met à jour avec le `git pull` seul.
+
 ## Mettre à jour
 
 ```bash

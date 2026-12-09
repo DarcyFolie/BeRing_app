@@ -87,6 +87,10 @@ server {
         proxy_buffering off;
     }
 
+    # Des ajouts propres à un déploiement (le serveur d'essai y met son
+    # robots.txt : deploy/portail/). Un dossier vide ne change rien.
+    include /etc/nginx/bering.d/*.conf;
+
     location = /health {
         proxy_pass $amont_bering;
         proxy_set_header Host $host;

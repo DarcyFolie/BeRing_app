@@ -1,0 +1,45 @@
+# Le simulateur WhatsApp du serveur d'essai, sur son propre sous-domaine,
+# derrière un mot de passe (secrets/essai.htpasswd, jamais dans git) : il
+# laisse écrire à BeRing au nom de n'importe quel numéro, et chaque message
+# dépense des appels au modèle.
+#
+# Il n'ouvre que les quatre portes de la console ; la fausse Graph API
+# (/dev/wa/graph) ne sert qu'à BeRing, de l'intérieur du conteneur.
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${WA_DOMAIN};
+
+    # Le même certificat que le site (il porte les deux noms).
+    ssl_certificate     /etc/letsencrypt/live/${BERING_DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${BERING_DOMAIN}/privkey.pem;
+
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Robots-Tag "noindex, nofollow" always;
+
+    auth_basic "BeRing - essai";
+    auth_basic_user_file /etc/nginx/essai.htpasswd;
+
+    client_max_body_size 16k;
+    resolver 127.0.0.11 valid=10s ipv6=off;
+    set $amont_bering http://bering-backend:8000;
+
+    location = / {
+        return 302 /dev/wa/console;
+    }
+
+    location ~ ^/dev/wa/(console|thread|members|inbound)$ {
+        proxy_pass $amont_bering;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        # Un message part au webhook, puis la file joue le tour : rien de long ici.
+        proxy_read_timeout 30s;
+    }
+
+    location / {
+        return 404;
+    }
+}

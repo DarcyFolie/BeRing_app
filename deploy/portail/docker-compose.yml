@@ -1,0 +1,73 @@
+# Le portail du serveur d'essai : il tient 80 et 443 À LA PLACE de `bloom-nginx`
+# pendant que Bhoa est arrêté (docs/DEPLOIEMENT.md, « Serveur d'essai »).
+#
+#   bhoa.app             → la page « Temporairement hors ligne » de Bhoa
+#   bering.bhoa.app      → le site de BeRing et son API (inscription, appels…)
+#   wa.bering.bhoa.app   → le simulateur WhatsApp, derrière un mot de passe
+#
+# Il reprend les volumes de certificats de Bhoa (rien n'est copié, rien n'est
+# perdu) : le certificat de bhoa.app continue de se renouveler, et celui des
+# sous-domaines y est rangé à côté.
+#
+#   cd /root/BeRing_app
+#   docker compose -f deploy/portail/docker-compose.yml up -d
+name: portail
+
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: portail-nginx
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      BHOA_DOMAIN: ${BHOA_DOMAIN:-bhoa.app}
+      BERING_DOMAIN: ${BERING_DOMAIN:-bering.bhoa.app}
+      WA_DOMAIN: ${WA_DOMAIN:-wa.bering.bhoa.app}
+    volumes:
+      - ./nginx/00-http.conf.template:/etc/nginx/templates/00-http.conf.template:ro
+      - ./nginx/10-bhoa-hors-ligne.conf.template:/etc/nginx/templates/10-bhoa-hors-ligne.conf.template:ro
+      - ./hors-ligne:/srv/hors-ligne:ro
+      - certbot_conf:/etc/letsencrypt:ro
+      - certbot_www:/var/www/certbot:ro
+      # BeRing. Le certificat de bering.bhoa.app (qui porte aussi wa.bering.bhoa.app)
+      # doit exister AVANT : un certificat absent empêche Nginx de démarrer.
+      - ../nginx/bering-https.conf.template:/etc/nginx/templates/20-bering.conf.template:ro
+      - ./nginx/30-simulateur.conf.template:/etc/nginx/templates/30-simulateur.conf.template:ro
+      - ./nginx/essai-robots.conf:/etc/nginx/bering.d/essai-robots.conf:ro
+      - ../../site:/srv/bering-site:ro
+      - ../../secrets/essai.htpasswd:/etc/nginx/essai.htpasswd:ro
+      - ./nginx/entrypoint.d/40-recharger-certificats.sh:/docker-entrypoint.d/40-recharger-certificats.sh:ro
+    networks:
+      - default
+      - passerelle
+    mem_limit: 64m
+    logging:
+      driver: "json-file"
+      options: { max-size: "20m", max-file: "5" }
+
+  # Le renouvellement des certificats (le même que celui de Bhoa, sur les mêmes volumes).
+  certbot:
+    image: certbot/certbot:v2.11.0
+    container_name: portail-certbot
+    restart: always
+    volumes:
+      - certbot_conf:/etc/letsencrypt
+      - certbot_www:/var/www/certbot
+    entrypoint: "/bin/sh -c 'trap exit TERM; while :; do certbot renew --quiet; sleep 12h; done'"
+    logging:
+      driver: "json-file"
+      options: { max-size: "20m", max-file: "5" }
+
+volumes:
+  certbot_conf:
+    name: bloom_certbot_conf
+    external: true
+  certbot_www:
+    name: bloom_certbot_www
+    external: true
+
+networks:
+  passerelle:
+    external: true

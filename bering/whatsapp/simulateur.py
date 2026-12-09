@@ -204,116 +204,275 @@ async def liste_membres(request: Request) -> list[dict[str, Any]]:
 
 
 @router.get("/console", response_class=HTMLResponse)
-async def console() -> str:
-    return CONSOLE
+async def console(request: Request) -> HTMLResponse:
+    # L'image du robot vient du site (le sous-domaine du simulateur ne sert que lui).
+    ctx = getattr(request.app.state, "ctx", None)
+    site = ctx.settings.public_url.rstrip("/") if ctx else ""
+    return HTMLResponse(CONSOLE.replace("__SITE__", site), headers={
+        "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow",
+        "Referrer-Policy": "no-referrer"})
 
 
-CONSOLE = """<!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><title>BeRing — simulateur WhatsApp</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+# La page de discussion : un téléphone WhatsApp, pour l'équipe. Chacun donne une
+# fois son prénom et son numéro (gardés dans CE navigateur), puis écrit à
+# BeRing. Les liens (appel, retour) s'ouvrent ; les boutons se cliquent.
+CONSOLE = r"""<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>BeRing</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#008069">
 <style>
-  body { font-family: system-ui, sans-serif; margin: 0; background: #efeae2; color: #111; }
-  header { background: #075e54; color: #fff; padding: .8rem 1rem; display: flex; gap: .6rem;
-           align-items: center; flex-wrap: wrap; }
-  header strong { margin-right: auto; font-size: 1rem; }
-  header input { padding: .35rem .5rem; border-radius: .4rem; border: 0; font-size: .9rem; }
-  main { max-width: 46rem; margin: 0 auto; padding: 1rem 1rem 6rem; }
-  .bulle { max-width: 75%; padding: .5rem .7rem; border-radius: .6rem; margin: .35rem 0;
-           white-space: pre-wrap; box-shadow: 0 1px 1px rgba(0,0,0,.1); font-size: .95rem; }
-  .in { background: #dcf8c6; margin-left: auto; }
-  .out { background: #fff; }
-  .meta { display: block; font-size: .7rem; color: #667; text-align: right; margin-top: .2rem; }
-  .lu { color: #34b7f1; }
-  form { position: fixed; bottom: 0; left: 0; right: 0; display: flex; gap: .5rem;
-         padding: .7rem; background: #f0f0f0; }
-  form input { flex: 1; padding: .6rem .8rem; border-radius: 1.2rem; border: 1px solid #ccc;
-               font-size: 1rem; }
-  form button { border: 0; border-radius: 1.2rem; padding: 0 1.1rem; background: #075e54;
-                color: #fff; font-size: 1rem; }
-  .vide { color: #667; text-align: center; margin-top: 3rem; font-size: .9rem; }
-  .boutons { display: flex; gap: .3rem; flex-wrap: wrap; margin-top: .4rem; }
-  .boutons button { border: 1px solid #075e54; background: #fff; color: #075e54;
-                    border-radius: 1rem; padding: .25rem .7rem; font-size: .85rem; cursor: pointer; }
-  header select { padding: .3rem; border-radius: .4rem; border: 0; font-size: .85rem; max-width: 14rem; }
+  :root { --vert:#008069; --bulle-moi:#d9fdd3; --fond:#efeae2; --encre:#111b21; --gris:#667781;
+          --lien:#027eb5; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+         color: var(--encre); background: #d1d7db; }
+  .tel { height: 100dvh; max-width: 720px; margin: 0 auto; display: flex; flex-direction: column;
+         background: var(--fond); box-shadow: 0 0 24px rgba(0,0,0,.12); }
+  header { background: var(--vert); color: #fff; display: flex; align-items: center; gap: 10px;
+           padding: calc(8px + env(safe-area-inset-top)) 10px 8px 14px; }
+  header img { width: 40px; height: 40px; border-radius: 50%; background: #fff; object-fit: cover; }
+  header .qui { flex: 1; min-width: 0; }
+  header .nom { font-weight: 600; font-size: 16px; }
+  header .etat { font-size: 12.5px; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header button { background: none; border: 0; color: #fff; font-size: 22px; padding: 6px 8px; cursor: pointer; }
+  #fil { flex: 1; overflow-y: auto; padding: 10px 4% 8px; -webkit-overflow-scrolling: touch;
+         background-image: radial-gradient(rgba(0,0,0,.035) 1px, transparent 1px); background-size: 18px 18px; }
+  .jour { text-align: center; margin: 10px 0; }
+  .jour span { background: #fff; color: var(--gris); font-size: 12px; padding: 4px 10px; border-radius: 8px;
+               box-shadow: 0 1px .5px rgba(0,0,0,.13); }
+  .ligne { display: flex; margin: 2px 0; }
+  .ligne.in { justify-content: flex-end; }
+  .bulle { max-width: min(82%, 520px); padding: 6px 8px 4px 9px; border-radius: 8px; background: #fff;
+           box-shadow: 0 1px .5px rgba(0,0,0,.13); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .in .bulle { background: var(--bulle-moi); }
+  .meta { float: right; font-size: 11px; color: var(--gris); margin: 6px 0 -2px 10px; }
+  .meta .lu { color: #53bdeb; }
+  .bulle a { color: var(--lien); }
+  .modele { font-size: 11px; color: var(--gris); display: block; margin-bottom: 2px; }
+  .boutons { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; max-width: min(82%, 520px); }
+  .boutons button { background: #fff; border: 0; border-radius: 8px; padding: 9px; color: var(--lien);
+                    font: inherit; font-weight: 500; cursor: pointer; box-shadow: 0 1px .5px rgba(0,0,0,.13); }
+  .boutons button:disabled { color: var(--gris); cursor: default; }
+  .ecrit .bulle { color: var(--gris); font-style: italic; }
+  footer { display: flex; gap: 6px; align-items: flex-end; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); }
+  footer textarea { flex: 1; resize: none; border: 0; border-radius: 22px; padding: 10px 16px; font: inherit;
+                    font-size: 16px; max-height: 140px; outline: none; background: #fff; }
+  footer button { width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--vert); color: #fff;
+                  font-size: 20px; cursor: pointer; flex: none; }
+  footer button:disabled { opacity: .5; }
+  .vide { text-align: center; color: var(--gris); font-size: 13px; margin: 24px 16px; }
+  .vide span { background: #fdf4c5; padding: 6px 10px; border-radius: 8px; display: inline-block; }
+  dialog { border: 0; border-radius: 14px; padding: 22px; width: min(92vw, 380px); }
+  dialog::backdrop { background: rgba(0,0,0,.45); }
+  dialog h2 { margin: 0 0 6px; font-size: 19px; }
+  dialog p { margin: 0 0 14px; color: var(--gris); font-size: 14px; }
+  dialog label { display: block; font-size: 13px; color: var(--gris); margin: 10px 0 4px; }
+  dialog input, dialog select { width: 100%; padding: 10px 12px; border: 1px solid #d1d7db; border-radius: 8px;
+                                font: inherit; font-size: 16px; }
+  dialog .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
+  dialog .actions button { border: 0; border-radius: 20px; padding: 10px 18px; font: inherit; font-weight: 600;
+                           cursor: pointer; background: var(--vert); color: #fff; }
+  dialog .actions .second { background: #e9edef; color: var(--encre); }
+  .erreur { color: #c0392b; font-size: 13px; min-height: 1em; margin-top: 8px; }
 </style></head>
 <body>
-<header><strong>BeRing · simulateur</strong>
-  <label>Numéro <input id="tel" value="+32 470 12 34 56" size="16"></label>
-  <label>Nom <input id="nom" value="Camille" size="10"></label>
-  <select id="membres" title="Changer de membre"><option value="">membres…</option></select>
-</header>
-<main id="fil"><p class="vide">Écrivez comme si vous étiez un membre sur WhatsApp.</p></main>
-<form id="f"><input id="txt" placeholder="Message" autocomplete="off" autofocus>
-  <button>Envoyer</button></form>
+<div class="tel">
+  <header>
+    <img src="__SITE__/assets/bering-robot.jpg" alt="">
+    <div class="qui"><div class="nom">BeRing</div><div class="etat" id="etat">en ligne</div></div>
+    <button id="menu" title="Qui suis-je ?" aria-label="Changer d'identité">&#8942;</button>
+  </header>
+  <main id="fil" aria-live="polite"></main>
+  <footer>
+    <textarea id="txt" rows="1" placeholder="Message" autocomplete="off"></textarea>
+    <button id="envoyer" aria-label="Envoyer">&#10148;</button>
+  </footer>
+</div>
+
+<dialog id="moi">
+  <form method="dialog" id="form-moi">
+    <h2>Qui écrit ?</h2>
+    <p>Comme sur WhatsApp : BeRing vous reconnaît à votre numéro. Gardé dans ce navigateur seulement.</p>
+    <label for="prenom">Prénom</label><input id="prenom" autocomplete="given-name" required>
+    <label for="numero">Numéro</label><input id="numero" type="tel" autocomplete="tel" placeholder="+32 470 12 34 56" required>
+    <label for="membres">Ou reprendre un membre connu</label>
+    <select id="membres"><option value="">—</option></select>
+    <div class="erreur" id="erreur"></div>
+    <div class="actions"><button type="button" class="second" id="annuler">Annuler</button><button>Continuer</button></div>
+  </form>
+</dialog>
+
 <script>
-const fil = document.getElementById('fil');
-const coches = {a_envoyer: '…', envoye: '✓', delivre: '✓✓', lu: '✓✓', non_delivre: '✗ non délivré'};
-async function rafraichir() {
-  const tel = document.getElementById('tel').value;
-  const r = await fetch('/dev/wa/thread?phone=' + encodeURIComponent(tel));
-  if (!r.ok) return;
-  const messages = await r.json();
-  if (!messages.length) return;
-  fil.replaceChildren(...messages.map(m => {
-    const d = document.createElement('div');
-    d.className = 'bulle ' + m.direction;
-    d.textContent = m.body || ('[' + m.kind + ']');
-    const meta = document.createElement('span');
-    meta.className = 'meta' + (m.status === 'lu' ? ' lu' : '');
-    meta.textContent = new Date(m.at).toLocaleTimeString() +
-      (m.direction === 'out' ? ' ' + (coches[m.status] || m.status) : '');
-    if (m.buttons && m.buttons.length) {
-      const zone = document.createElement('div');
-      zone.className = 'boutons';
-      for (const b of m.buttons) {
-        const bt = document.createElement('button');
-        bt.textContent = b.titre;
-        bt.onclick = () => envoyer(b.titre, b.id);
-        zone.appendChild(bt);
-      }
-      d.appendChild(zone);
+const $ = id => document.getElementById(id);
+const fil = $('fil'), champ = $('txt');
+let moi = JSON.parse(localStorage.getItem('bering-sim') || 'null');
+let signature = '', envoiEnCours = false;
+const coches = {envoye: '✓', delivre: '✓✓', lu: '✓✓', a_envoyer: '⏱', non_delivre: '!'};
+
+// Le texte, comme WhatsApp l'affiche : liens cliquables, *gras*, _italique_.
+function riche(texte, parent) {
+  const motif = /(https?:\/\/[^\s<>"']+)|\*([^*\n]+)\*|_([^_\n]+)_/g;
+  let i = 0, m;
+  while ((m = motif.exec(texte))) {
+    parent.append(texte.slice(i, m.index));
+    if (m[1]) {
+      let url = m[1], reste = '';
+      while (/[.,;:!?)]$/.test(url)) { reste = url.slice(-1) + reste; url = url.slice(0, -1); }
+      const a = document.createElement('a');
+      a.href = url; a.textContent = url; a.target = '_blank'; a.rel = 'noopener';
+      parent.append(a, reste);
+    } else {
+      const e = document.createElement(m[2] ? 'strong' : 'em');
+      e.textContent = m[2] || m[3];
+      parent.append(e);
     }
-    d.appendChild(meta);
-    return d;
-  }));
-  window.scrollTo(0, document.body.scrollHeight);
+    i = m.index + m[0].length;
+  }
+  parent.append(texte.slice(i));
 }
+
+function heure(d) { return d.toLocaleTimeString('fr-BE', {hour: '2-digit', minute: '2-digit'}); }
+function jour(d) {
+  const auj = new Date(), hier = new Date(Date.now() - 864e5);
+  if (d.toDateString() === auj.toDateString()) return "Aujourd'hui";
+  if (d.toDateString() === hier.toDateString()) return 'Hier';
+  return d.toLocaleDateString('fr-BE', {weekday: 'long', day: 'numeric', month: 'long'});
+}
+
+function dessiner(messages) {
+  const enBas = fil.scrollHeight - fil.scrollTop - fil.clientHeight < 120;
+  const noeuds = [];
+  let dernierJour = '';
+  if (!messages.length) {
+    const p = document.createElement('p'); p.className = 'vide';
+    const s = document.createElement('span');
+    s.textContent = 'Écrivez à BeRing comme sur WhatsApp. Un simple « Bonjour » suffit pour commencer.';
+    p.append(s); noeuds.push(p);
+  }
+  messages.forEach((m, n) => {
+    const d = new Date(m.at), j = jour(d);
+    if (j !== dernierJour) {
+      dernierJour = j;
+      const sep = document.createElement('div'); sep.className = 'jour';
+      const s = document.createElement('span'); s.textContent = j; sep.append(s); noeuds.push(sep);
+    }
+    const ligne = document.createElement('div'); ligne.className = 'ligne ' + m.direction;
+    const b = document.createElement('div'); b.className = 'bulle';
+    if (m.kind === 'template') {
+      const t = document.createElement('span'); t.className = 'modele'; t.textContent = 'Message modèle';
+      b.append(t);
+    }
+    riche(m.body || '[' + m.kind + ']', b);
+    const meta = document.createElement('span'); meta.className = 'meta';
+    meta.append(heure(d));
+    if (m.direction === 'in') {
+      const c = document.createElement('span'); c.className = 'lu'; c.textContent = ' ✓✓'; meta.append(c);
+    }
+    b.append(meta); ligne.append(b);
+    if (m.buttons && m.buttons.length) {
+      const col = document.createElement('div'); col.style.display = 'flex'; col.style.flexDirection = 'column';
+      col.style.maxWidth = '100%'; col.append(b);
+      const zone = document.createElement('div'); zone.className = 'boutons';
+      // Un bouton ne sert qu'une fois : après une réponse, il se grise.
+      const repondu = messages.slice(n + 1).some(x => x.direction === 'in');
+      for (const bt of m.buttons) {
+        const e = document.createElement('button'); e.textContent = bt.titre; e.disabled = repondu;
+        e.onclick = () => envoyer(bt.titre, bt.id);
+        zone.append(e);
+      }
+      col.append(zone); ligne.replaceChildren(col);
+    }
+    noeuds.push(ligne);
+  });
+  // BeRing « écrit » : le dernier message est le vôtre, et il est récent.
+  const dernier = messages[messages.length - 1];
+  const ecrit = dernier && dernier.direction === 'in' && Date.now() - new Date(dernier.at) < 120e3;
+  $('etat').textContent = ecrit ? 'écrit…' : 'en ligne';
+  if (ecrit) {
+    const l = document.createElement('div'); l.className = 'ligne out ecrit';
+    const b = document.createElement('div'); b.className = 'bulle'; b.textContent = '• • •';
+    l.append(b); noeuds.push(l);
+  }
+  fil.replaceChildren(...noeuds);
+  if (enBas) fil.scrollTop = fil.scrollHeight;
+}
+
+async function rafraichir(forcer) {
+  if (!moi) return;
+  try {
+    const r = await fetch('/dev/wa/thread?phone=' + encodeURIComponent(moi.numero), {cache: 'no-store'});
+    if (!r.ok) return;
+    const messages = await r.json();
+    const sig = JSON.stringify(messages) + (messages.length ? Math.floor((Date.now() - new Date(messages[messages.length - 1].at)) / 120e3) : '');
+    if (sig === signature && !forcer) return;
+    signature = sig;
+    dessiner(messages);
+  } catch (e) { /* réseau : on réessaie au prochain tour */ }
+}
+
 async function envoyer(texte, bouton) {
-  await fetch('/dev/wa/inbound', {method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({phone: document.getElementById('tel').value,
-                          name: document.getElementById('nom').value, text: texte,
-                          button_id: bouton || null})});
-  rafraichir();
+  if (!moi || envoiEnCours) return;
+  envoiEnCours = true; $('envoyer').disabled = true;
+  try {
+    const r = await fetch('/dev/wa/inbound', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({phone: moi.numero, name: moi.prenom, text: texte, button_id: bouton || null})});
+    if (!r.ok) alert("Le message n'est pas parti (" + r.status + ').');
+  } finally {
+    envoiEnCours = false; $('envoyer').disabled = false;
+    fil.scrollTop = fil.scrollHeight;
+    rafraichir(true);
+  }
 }
-document.getElementById('f').addEventListener('submit', async e => {
-  e.preventDefault();
-  const champ = document.getElementById('txt');
+
+function partir() {
   const texte = champ.value.trim();
   if (!texte) return;
-  champ.value = '';
+  champ.value = ''; ajuster();
   envoyer(texte);
-});
-async function membres() {
-  const r = await fetch('/dev/wa/members');
-  if (!r.ok) return;
-  const choix = document.getElementById('membres');
-  const actuel = choix.value;
-  choix.replaceChildren(new Option('membres…', ''), ...(await r.json()).map(m =>
-    new Option((m.admin ? '★ ' : '') + (m.name || '?') + ' · +' + m.phone + ' · ' + m.status,
-               JSON.stringify(m))));
-  choix.value = actuel;
 }
-document.getElementById('membres').addEventListener('change', e => {
+function ajuster() { champ.style.height = 'auto'; champ.style.height = Math.min(champ.scrollHeight, 140) + 'px'; }
+champ.addEventListener('input', ajuster);
+champ.addEventListener('keydown', e => {
+  // Entrée envoie sur ordinateur ; sur téléphone, le bouton.
+  if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer: coarse)').matches) { e.preventDefault(); partir(); }
+});
+$('envoyer').onclick = partir;
+
+async function ouvrirMoi() {
+  $('prenom').value = moi ? moi.prenom : '';
+  $('numero').value = moi ? moi.numero : '';
+  $('erreur').textContent = '';
+  $('annuler').hidden = !moi;
+  try {
+    const r = await fetch('/dev/wa/members', {cache: 'no-store'});
+    if (r.ok) $('membres').replaceChildren(new Option('—', ''), ...(await r.json()).map(m =>
+      new Option((m.name || '?') + ' · +' + m.phone + (m.admin ? ' · admin' : ''), JSON.stringify(m))));
+  } catch (e) {}
+  $('moi').showModal();
+}
+$('membres').onchange = e => {
   if (!e.target.value) return;
   const m = JSON.parse(e.target.value);
-  document.getElementById('tel').value = '+' + m.phone;
-  document.getElementById('nom').value = m.name;
-  fil.replaceChildren();
-  rafraichir();
+  $('numero').value = '+' + m.phone;
+  $('prenom').value = (m.name || '').split(' ')[0];
+};
+$('annuler').onclick = () => $('moi').close();
+$('form-moi').addEventListener('submit', e => {
+  const prenom = $('prenom').value.trim(), numero = $('numero').value.trim();
+  if (!prenom || (numero.match(/\d/g) || []).length < 8) {
+    e.preventDefault(); $('erreur').textContent = 'Un prénom et un numéro complet, avec l’indicatif.'; return;
+  }
+  moi = {prenom, numero};
+  localStorage.setItem('bering-sim', JSON.stringify(moi));
+  signature = ''; fil.replaceChildren();
+  rafraichir(true);
 });
-setInterval(rafraichir, 1000);
-setInterval(membres, 5000);
-rafraichir();
-membres();
+$('menu').onclick = ouvrirMoi;
+
+setInterval(rafraichir, 1500);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) rafraichir(true); });
+if (moi) rafraichir(true); else ouvrirMoi();
 </script></body></html>
 """

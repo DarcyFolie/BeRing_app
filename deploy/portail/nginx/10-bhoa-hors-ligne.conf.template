@@ -1,0 +1,39 @@
+# bhoa.app pendant que Bhoa est arrêté : la page « Temporairement hors ligne »,
+# en 503 (une absence passagère, que les moteurs de recherche comprennent).
+# Bhoa lui-même (code, base, fichiers) reste intact dans /root/Bhoa-app :
+# docs/DEPLOIEMENT.md, « Serveur d'essai », dit comment le rallumer.
+
+server {
+    listen 443 ssl default_server;
+    http2 on;
+    server_name ${BHOA_DOMAIN} www.${BHOA_DOMAIN};
+
+    ssl_certificate     /etc/letsencrypt/live/${BHOA_DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${BHOA_DOMAIN}/privkey.pem;
+
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Content-Type-Options "nosniff" always;
+
+    root /srv/hors-ligne;
+    error_page 503 /index.html;
+
+    location = /index.html {
+        internal;
+        add_header Retry-After "3600" always;
+        add_header Cache-Control "no-store" always;
+        add_header Strict-Transport-Security "max-age=31536000" always;
+    }
+
+    location = /hors-ligne/logo.png {
+        alias /srv/hors-ligne/logo.png;
+    }
+
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+        default_type "text/plain";
+    }
+
+    location / {
+        return 503;
+    }
+}

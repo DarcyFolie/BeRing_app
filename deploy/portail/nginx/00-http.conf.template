@@ -1,0 +1,17 @@
+# Port 80, pour TOUS les noms : la validation des certificats, puis HTTPS.
+# (Le bloc 80 de BeRing, deploy/nginx/bering-http.conf.template, n'est pas
+# monté ici : celui-ci le remplace, sous-domaine du simulateur compris.)
+server {
+    listen 80 default_server;
+    server_name _;
+
+    # `^~` : ce préfixe gagne sur toute location régulière (leçon de Bhoa).
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+        default_type "text/plain";
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}

@@ -131,7 +131,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # Le formulaire du site appelle /inscription depuis le navigateur du visiteur.
         app.add_middleware(CORSMiddleware, allow_origins=origines, allow_methods=["POST"],
                            allow_headers=["Content-Type"], max_age=600)
-    if settings.whatsapp_simulator and settings.app_env in ("dev", "test"):
+    if settings.whatsapp_simulator and settings.app_env in ("dev", "test", "staging"):
+        # En staging (serveur d'essai), Nginx ne l'ouvre que sur un sous-domaine
+        # protégé par mot de passe (deploy/portail/).
         app.include_router(simulateur.router)
     if settings.app_env == "dev" and SITE.is_dir():
         app.mount("/", _SiteSansCache(directory=SITE, html=True), name="site")  # en DERNIER : il prend tout

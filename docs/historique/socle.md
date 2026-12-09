@@ -51,3 +51,17 @@ puis en néerlandais recevait encore une réponse en français : la langue devin
 message, rangée dans `preferred_language`, l'emportait sur celle du message.
 **Décision** : la langue du message l'emporte ; la langue rangée ne sert que si le message ne
 la dit pas (« ok », « 👍 »). Test : `test_on_repond_dans_la_langue_du_message`.
+
+## 2026-12-10 — Un serveur d'essai sans numéro Meta : bering.bhoa.app
+
+**Constat** : pas encore de domaine ni de numéro Meta, mais les fondateurs veulent voir le
+site sur leurs téléphones et parler à BeRing (réponses, liens d'appel, appels).
+**Décision** : `APP_ENV=staging` peut tourner sur le simulateur, à une condition vérifiée au
+démarrage : la Graph API est celle de CE processus (`environnement.GRAPH_LOCAL`) ; en prod le
+simulateur reste refusé. Nginx n'ouvre la console que sur `wa.bering.bhoa.app`, derrière un
+mot de passe, et seulement ses quatre routes (pas la fausse Graph API). Bhoa est arrêté (pas
+effacé) et `bhoa.app` montre sa page « Temporairement hors ligne », servie par un petit Nginx
+(`deploy/portail/`) qui reprend ses volumes de certificats. La console devient un téléphone
+WhatsApp : identité gardée dans le navigateur, liens cliquables, *gras*, boutons à usage unique.
+**Test** : `tests/test_configuration.py` (essai accepté ; refusé hors Graph locale, en HTTP,
+sans clé, ou en prod) ; la configuration Nginx essayée en local (`nginx -t`, codes par nom).

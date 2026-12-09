@@ -5,6 +5,9 @@
 *.pem
 *credentials*.json
 service-account*.json
+# Les clés et mots de passe du serveur (compte de service, accès au simulateur d'essai).
+secrets/
+*.htpasswd
 
 # Python
 __pycache__/
