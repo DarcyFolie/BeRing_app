@@ -63,6 +63,16 @@
     $("initiales").hidden = camera;
   }
 
+  // Un mot bref là où l'on regarde : la salle d'attente, ou l'écran d'appel.
+  let avisMinuteur = null;
+  function avis(texte) {
+    if (salle.dataset.etat === "attente") { $("etat").textContent = texte; return; }
+    $("avis").textContent = texte;
+    $("avis").hidden = false;
+    clearTimeout(avisMinuteur);
+    avisMinuteur = setTimeout(function () { $("avis").hidden = true; }, 4000);
+  }
+
   async function basculerCamera() {
     if (camera) {
       if (fluxCamera) fluxCamera.getTracks().forEach(function (p) { p.stop(); });
@@ -78,7 +88,7 @@
         video: { width: { ideal: debout ? 480 : 640 }, height: { ideal: debout ? 640 : 360 } },
       });
     } catch (e) {
-      $("etat").textContent = T.camera_refusee;
+      avis(T.camera_refusee);
       return;
     }
     video.srcObject = fluxCamera;
@@ -300,4 +310,5 @@
 
   poserMicro();
   poserCamera();
+  $("cc").setAttribute("aria-pressed", "true");
 })();

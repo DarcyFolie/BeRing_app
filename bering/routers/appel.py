@@ -211,6 +211,7 @@ def _salle(langue: str, initiales: str, prenom: str) -> str:
         '<div class="soustitres" id="soustitres" hidden></div>'
         '<div class="muet-bandeau" id="muet-bandeau" hidden>'
         f'{ICONES["micro_off"]} {escape(x["muet"])}</div>'
+        '<div class="avis" id="avis" role="status" hidden></div>'
         '</div><div class="place-moi" id="place-moi"></div></div>'
         f'<aside class="panneau" id="panneau" hidden aria-label="{escape(x["messages"])}">'
         f'<div class="panneau-haut"><h2>{escape(x["messages"])}</h2>'

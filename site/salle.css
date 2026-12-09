@@ -124,6 +124,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--a);outline-offs
 .soustitres.membre b{color:#B9BAFF}
 .muet-bandeau{position:absolute;top:16px;left:50%;transform:translateX(-50%);display:flex;
   align-items:center;gap:8px;background:rgba(0,0,0,.6);padding:8px 14px;border-radius:999px;font-size:.88rem}
+.avis{position:absolute;top:64px;left:50%;transform:translateX(-50%);z-index:5;
+  background:rgba(0,0,0,.75);padding:8px 14px;border-radius:999px;font-size:.88rem}
 .muet-bandeau .ico{width:16px;height:16px;color:#FF8A80}
 
 /* Le panneau des messages et de la transcription. */
