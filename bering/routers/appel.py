@@ -88,14 +88,14 @@ TEXTES = {
            "invalide": "This link is no longer valid. Ask BeRing on WhatsApp for a new one."},
 }
 
-# Le logo du site (deux anneaux : celle qui cherche, celle qui aide), en grand.
-LOGO = """<svg class="anneaux" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-<circle class="halo halo-a" cx="24" cy="32" r="15"/>
-<circle class="halo halo-b" cx="40" cy="32" r="15"/>
-<circle class="anneau anneau-a" cx="24" cy="32" r="15" stroke="#5B5CF6" stroke-width="5"/>
-<circle class="anneau anneau-b" cx="40" cy="32" r="15" stroke="#FF6B3D" stroke-width="5"/>
-<path class="anneau anneau-a" d="M32 19.3a15 15 0 0 1 0 25.4" stroke="#5B5CF6" stroke-width="5"/>
-</svg>"""
+# Celui à qui l'on parle : le robot BeRing, en photo de profil, dans un cercle.
+# Deux anneaux l'entourent et vivent avec les voix (indigo : le membre ;
+# orange : BeRing).
+LOGO = """<div class="avatar">
+<span class="onde onde-a" aria-hidden="true"></span>
+<span class="onde onde-b" aria-hidden="true"></span>
+<div class="visage"><img src="/assets/bering-robot.jpg" alt="BeRing" width="512" height="512"></div>
+</div>"""
 
 
 def _page(langue: str, corps: str, statut: int = 200) -> HTMLResponse:

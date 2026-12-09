@@ -209,6 +209,7 @@ async def test_la_salle_s_ouvre_avec_son_code_et_dans_la_langue_du_membre(ctx, c
     r = await client.get(f"/appel/{code}")
     assert r.status_code == 200
     assert '<html lang="en">' in r.text and "Start the call" in r.text and "Hang up" in r.text
+    assert 'src="/assets/bering-robot.jpg"' in r.text
     assert "script-src 'self'" in r.headers["content-security-policy"]
     assert r.headers["referrer-policy"] == "no-referrer"
     assert "microphone=(self)" in r.headers["permissions-policy"]
