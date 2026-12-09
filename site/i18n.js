@@ -10,7 +10,7 @@
  */
 window.BERING_I18N = {
   nl: {
-    "meta.titre": "BeRing — De kring van ondernemers in België",
+    "meta.titre": "BeRing",
     "nav.passer": "Naar het formulier",
     "nav.film": "De film",
     "nav.comment": "Hoe het werkt",
@@ -110,7 +110,7 @@ window.BERING_I18N = {
   },
 
   en: {
-    "meta.titre": "BeRing — The circle of business leaders in Belgium",
+    "meta.titre": "BeRing",
     "nav.passer": "Skip to the form",
     "nav.film": "The film",
     "nav.comment": "How it works",
