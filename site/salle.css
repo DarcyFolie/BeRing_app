@@ -1,16 +1,22 @@
-/* La salle d'appel (`/appel/<code>`) : le logo en grand, qui vit avec les voix,
-   un bouton pour raccrocher, la transcription si on veut la voir. Rien d'autre.
+/* La salle d'appel (`/appel/<code>`), comme un vrai appel (Meet, Teams) :
+   une salle d'attente, l'écran d'appel (BeRing en grand, votre vignette en bas
+   à droite, les sous-titres, la barre de boutons), un écran de fin.
    Polices du système : la page ne charge rien d'ailleurs (CSP). */
 
 :root{
-  --a:#5B5CF6;
-  --b:#FF6B3D;
+  --a:#5B5CF6;                 /* vous */
+  --b:#FF6B3D;                 /* BeRing */
+  --rouge:#EA4335;
+  --nuit:#16171B;              /* le fond de l'appel */
+  --tuile:#24262C;
+  --bouton:#3A3C43;
+  --texte:#F1F2F4;
+  --texte2:#A9ADB6;
+  --clair:#FFFFFF;
+  --clair2:#F6F6F3;
   --encre:#0C0D10;
   --encre2:#5E6470;
-  --fond:#FFFFFF;
-  --fond2:#F6F6F3;
   --trait:#E8E8E4;
-  --rouge:#E5484D;
   --sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   /* Le niveau des voix, posé par salle.js à chaque image (0 → 1). */
   --voix-a:0;
@@ -19,103 +25,164 @@
 
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
-body{
-  font-family:var(--sans);color:var(--encre);background:var(--fond);
-  -webkit-font-smoothing:antialiased;
-}
+body{font-family:var(--sans);color:var(--encre);background:var(--clair);-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--a);outline-offset:2px}
 
-.salle{
-  min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:1.6rem;padding:2rem 1.25rem 2.5rem;text-align:center;
-}
+.salle{min-height:100%;height:100%}
+.salle[data-etat="appel"],.salle[data-etat="connexion"]{background:var(--nuit);color:var(--texte)}
+
+.ico{width:22px;height:22px;display:block}
 
 /* ── Le robot, en photo de profil ──────────────────────────────────────── */
 
-.logo-vivant{width:min(58vw,300px);aspect-ratio:1;position:relative}
-.avatar{position:relative;width:100%;height:100%}
+.avatar{position:relative;width:var(--taille,220px);aspect-ratio:1;flex:none}
 .visage{
   position:relative;z-index:2;width:100%;height:100%;border-radius:50%;overflow:hidden;
-  background:#fff;border:3px solid var(--fond);
-  box-shadow:0 0 0 1px var(--trait),0 14px 40px rgba(12,13,16,.10);
-  /* Il se penche un peu vers vous quand il parle. */
-  transform:scale(calc(1 + var(--voix-b) * .04));transition:transform .08s linear;
+  background:#fff;transform:scale(calc(1 + var(--voix-b) * .04));transition:transform .08s linear;
 }
-/* L'image a de la marge blanche : on la rapproche pour que le robot remplisse le cercle. */
-.visage img{display:block;width:100%;height:100%;object-fit:cover;transform:scale(1.2) translateY(3%)}
-/* Deux ondes derrière lui : orange quand il parle, indigo quand vous parlez. */
-.onde{
-  position:absolute;inset:0;border-radius:50%;z-index:1;pointer-events:none;
-  transition:transform .08s linear,opacity .08s linear;
-}
-.onde-b{
-  border:6px solid var(--b);background:rgba(255,107,61,.14);opacity:min(1,calc(var(--voix-b) * 1.6));
-  transform:scale(calc(1.03 + var(--voix-b) * .16));
-}
-.onde-a{
-  border:6px solid var(--a);background:rgba(91,92,246,.12);opacity:min(1,calc(var(--voix-a) * 1.6));
-  transform:scale(calc(1.03 + var(--voix-a) * .12));
-}
+/* L'image s'arrête sous le torse : on cadre la tête et les épaules, comme une
+   photo de profil, pour que la coupe ne se voie pas. */
+.visage img{display:block;width:100%;height:100%;object-fit:cover;transform:scale(1.42) translateY(5%)}
+.onde{position:absolute;inset:0;border-radius:50%;z-index:1;pointer-events:none;
+  transition:transform .08s linear,opacity .08s linear}
+.onde-b{border:5px solid var(--b);background:rgba(255,107,61,.16);
+  opacity:min(1,calc(var(--voix-b) * 1.6));transform:scale(calc(1.04 + var(--voix-b) * .2))}
+.onde-a{border:5px solid var(--a);background:rgba(91,92,246,.14);
+  opacity:min(1,calc(var(--voix-a) * 1.6));transform:scale(calc(1.04 + var(--voix-a) * .14))}
 
-/* Avant l'appel : il respire. En connexion : une onde tourne autour de lui. */
-.salle[data-etat="attente"] .visage{animation:respire 4.5s ease-in-out infinite}
-.salle[data-etat="connexion"] .onde-b{
-  opacity:1;background:none;border-color:var(--a) var(--b) transparent transparent;
-  transform:scale(1.06);
-  animation:tourne 1.1s linear infinite;
+/* ── La salle d'attente ────────────────────────────────────────────────── */
+
+.attente{
+  min-height:100%;display:flex;align-items:center;justify-content:center;gap:clamp(24px,6vw,72px);
+  padding:32px 20px;flex-wrap:wrap;
 }
-.salle.fini .visage{filter:grayscale(.7);opacity:.6;transition:filter .6s,opacity .6s}
+.apercu{position:relative;width:min(560px,92vw)}
+.apercu .vignette{width:100%;aspect-ratio:16/9;border-radius:14px}
+.apercu-boutons{position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:center;gap:14px;z-index:3}
+.accueil{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;max-width:340px;--taille:140px}
+.accueil h1,.fin h1{margin:6px 0 0;font-size:1.6rem;font-weight:600;letter-spacing:-.01em}
+.aide{margin:0;color:var(--encre2);line-height:1.5}
+.btn{border:0;border-radius:999px;padding:.9rem 1.8rem;font-size:1rem;font-weight:600}
+.entrer{background:#1A73E8;color:#fff;margin-top:6px}
+.entrer:hover{background:#1765CC}
+.entrer:disabled{opacity:.6;cursor:default}
 
-@keyframes respire{50%{transform:scale(1.025)}}
-@keyframes tourne{to{transform:scale(1.06) rotate(360deg)}}
+/* ── Les vignettes (vous) ──────────────────────────────────────────────── */
 
-/* ── Les mots ───────────────────────────────────────────────────────────── */
-
-.etat{margin:0;max-width:30rem;font-size:1.08rem;line-height:1.5;color:var(--encre2);min-height:3em}
-
-.parties{
-  list-style:none;margin:0;padding:0;display:flex;gap:1.4rem;font-size:.85rem;color:var(--encre2);
+.vignette{position:relative;background:var(--tuile);overflow:hidden;color:var(--texte)}
+.vignette video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}
+.initiales{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:clamp(56px,28%,120px);aspect-ratio:1;border-radius:50%;
+  background:var(--a);color:#fff;display:grid;place-items:center;
+  font-size:clamp(1.2rem,3.4vw,2.6rem);font-weight:600;letter-spacing:.02em;
+  box-shadow:0 0 0 calc(var(--voix-a) * 14px) rgba(91,92,246,.35);transition:box-shadow .08s linear;
 }
-.salle[data-etat="attente"] .parties,.salle.fini .parties{visibility:hidden}
-.parties li{display:flex;align-items:center;gap:.45rem;opacity:.5;transition:opacity .4s}
-.parties li::before{
-  content:"";width:.55rem;height:.55rem;border-radius:50%;background:var(--trait);
-  transition:background .4s;
+.nom-tuile{
+  position:absolute;left:12px;bottom:10px;z-index:3;display:flex;align-items:center;gap:6px;
+  font-size:.86rem;font-weight:500;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);
 }
-.parties li.faite{opacity:.7}
-.parties li.faite::before{background:var(--encre2)}
-.parties li.active{opacity:1;color:var(--encre);font-weight:600}
+.muet-ico{display:inline-flex;background:var(--rouge);border-radius:50%;padding:3px}
+.muet-ico .ico{width:13px;height:13px}
+
+/* ── L'appel ───────────────────────────────────────────────────────────── */
+
+.appel{position:relative;height:100vh;height:100dvh;display:grid;
+  grid-template-columns:1fr auto;grid-template-rows:auto 1fr auto;
+  grid-template-areas:"haut haut" "scene panneau" "barre barre"}
+.haut{grid-area:haut;display:flex;align-items:center;gap:10px;padding:14px 20px;font-size:.95rem}
+.titre-appel{font-weight:600}
+.sep,.minuteur{color:var(--texte2);font-variant-numeric:tabular-nums}
+.parties{list-style:none;margin:0 0 0 auto;padding:0;display:flex;gap:16px;font-size:.8rem;color:var(--texte2)}
+.parties li{display:flex;align-items:center;gap:6px;opacity:.55;transition:opacity .4s}
+.parties li::before{content:"";width:7px;height:7px;border-radius:50%;background:#555963}
+.parties li.faite{opacity:.75}
+.parties li.faite::before{background:var(--texte2)}
+.parties li.active{opacity:1;color:var(--texte)}
 .parties li.active::before{background:linear-gradient(90deg,var(--a),var(--b))}
 
-/* ── Les boutons ────────────────────────────────────────────────────────── */
-
-.actions{display:flex;flex-direction:column;align-items:center;gap:.9rem}
-.btn{
-  font:inherit;font-size:1.05rem;font-weight:600;border:0;border-radius:999px;cursor:pointer;
-  padding:.95rem 2rem;min-width:13rem;
+.scene{grid-area:scene;position:relative;padding:0 16px;min-height:0}
+.principale{
+  position:relative;height:100%;border-radius:16px;background:var(--tuile);
+  display:flex;align-items:center;justify-content:center;--taille:min(36vh,34vw,280px);
 }
-.btn:focus-visible,.lien:focus-visible{outline:3px solid var(--a);outline-offset:3px}
-.entrer{background:var(--encre);color:#fff}
-.entrer:hover{background:#25272d}
-.raccrocher{background:var(--rouge);color:#fff}
-.raccrocher:hover{background:#cf3b40}
-.raccrocher span{display:inline-block;transform:rotate(135deg);margin-right:.3rem}
-.lien{
-  font:inherit;font-size:.92rem;background:none;border:0;color:var(--encre2);cursor:pointer;
-  text-decoration:underline;text-underline-offset:3px;
-}
-[hidden]{display:none!important}
+.activite{font-weight:400;color:#D6D8DD}
+.place-moi{position:absolute;right:32px;bottom:16px;z-index:4}
+.place-moi .vignette{width:clamp(150px,22vw,260px);aspect-ratio:16/9;border-radius:12px;
+  box-shadow:0 8px 24px rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.08)}
+.place-moi .initiales{width:clamp(44px,32%,72px);font-size:clamp(1rem,2vw,1.5rem)}
 
-/* ── La transcription ───────────────────────────────────────────────────── */
-
-.transcription{
-  width:min(100%,36rem);max-height:32vh;overflow-y:auto;text-align:left;
-  background:var(--fond2);border-radius:14px;padding:.9rem 1.1rem;font-size:.95rem;line-height:1.45;
+.soustitres{
+  position:absolute;left:50%;bottom:24px;transform:translateX(-50%);z-index:3;
+  width:min(640px,calc(100% - 2 * (min(22vw,260px) + 56px)));min-width:240px;
+  background:rgba(0,0,0,.72);border-radius:10px;padding:10px 16px;
+  font-size:1.05rem;line-height:1.45;color:#fff;
 }
-.transcription p{margin:.35rem 0}
-.transcription b{font-weight:600}
-.transcription .bering b{color:#C2410C}
-.transcription .membre b{color:#4338CA}
+.soustitres b{display:block;font-size:.8rem;font-weight:600;color:#FFB59C;margin-bottom:2px}
+.soustitres.membre b{color:#B9BAFF}
+.muet-bandeau{position:absolute;top:16px;left:50%;transform:translateX(-50%);display:flex;
+  align-items:center;gap:8px;background:rgba(0,0,0,.6);padding:8px 14px;border-radius:999px;font-size:.88rem}
+.muet-bandeau .ico{width:16px;height:16px;color:#FF8A80}
+
+/* Le panneau des messages et de la transcription. */
+.panneau{grid-area:panneau;width:340px;margin-right:16px;background:var(--clair);color:var(--encre);
+  border-radius:16px;display:flex;flex-direction:column;min-height:0}
+.panneau-haut{display:flex;align-items:center;justify-content:space-between;padding:14px 12px 6px 18px}
+.panneau h2{margin:0;font-size:1rem;font-weight:600}
+.fil{flex:1;overflow-y:auto;padding:6px 18px 12px;font-size:.92rem;line-height:1.45}
+.fil p{margin:.55rem 0}
+.fil b{display:block;font-size:.78rem;font-weight:600}
+.fil .bering b{color:#C2410C}
+.fil .membre b{color:#4338CA}
+.fil .ecrit span{background:var(--clair2);border-radius:10px;padding:6px 10px;display:inline-block}
+.fil .vide{color:var(--encre2)}
+.ecrire{display:flex;gap:8px;padding:12px;border-top:1px solid var(--trait)}
+.ecrire input{flex:1;border:0;background:var(--clair2);border-radius:999px;padding:.7rem 1rem;font:inherit}
+.envoyer{border:0;background:none;color:#1A73E8;padding:0 6px}
+
+/* La barre de boutons. */
+.barre{grid-area:barre;display:flex;justify-content:center;align-items:center;gap:12px;padding:16px}
+.rond{width:48px;height:48px;border-radius:50%;border:0;background:var(--bouton);color:#fff;
+  display:grid;place-items:center;transition:background .15s}
+.rond:hover{background:#4A4D55}
+.rond.eteint{background:var(--rouge)}
+.rond.eteint:hover{background:#D33426}
+.rond.actif{background:#C2E7FF;color:#041E49}
+.rond.petit{width:36px;height:36px;background:none;color:var(--encre2)}
+.attente .rond{background:rgba(60,64,67,.85)}
+.attente .rond.eteint{background:var(--rouge)}
+.raccrocher{width:68px;height:48px;border-radius:999px;border:0;background:var(--rouge);color:#fff;
+  display:grid;place-items:center;margin-left:8px}
+.raccrocher:hover{background:#D33426}
+.raccrocher .ico{width:28px;height:28px}
+
+/* En connexion : une onde tourne autour du robot. */
+.salle[data-etat="connexion"] .principale .onde-b{opacity:1;background:none;
+  border-color:var(--a) var(--b) transparent transparent;transform:scale(1.08);animation:tourne 1.1s linear infinite}
+@keyframes tourne{to{transform:scale(1.08) rotate(360deg)}}
+
+/* ── La fin ────────────────────────────────────────────────────────────── */
+
+.fin{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:12px;text-align:center;padding:32px 20px;--taille:140px}
+.fin .visage{filter:grayscale(.5);opacity:.85}
+.duree{margin:0;color:var(--encre2);font-variant-numeric:tabular-nums}
+
+/* ── Petits écrans ─────────────────────────────────────────────────────── */
+
+@media (max-width:760px){
+  .appel{grid-template-columns:1fr;grid-template-areas:"haut" "scene" "barre"}
+  .parties{display:none}
+  .scene{padding:0 8px}
+  .place-moi{right:18px;bottom:12px}
+  .panneau{position:absolute;inset:0 0 80px 0;width:auto;margin:0;border-radius:0 0 16px 16px;z-index:6}
+  .soustitres{width:calc(100% - 32px);bottom:auto;top:16px}
+  .barre{gap:10px}
+  .rond{width:44px;height:44px}
+}
 
 @media (prefers-reduced-motion:reduce){
-  .visage,.onde{animation:none!important;transition:none!important}
+  .visage,.onde,.initiales{animation:none!important;transition:none!important}
 }

@@ -75,6 +75,7 @@ GRACE = 20            # secondes après la fin prévue : la partie change de for
 # Les trames du navigateur (leçon de Bhoa : une page modifiée peut tout envoyer).
 MAX_TRAME_OCTETS = 128 * 1024
 MAX_TRAMES_PAR_SEC = 40
+MAX_ECRIT = 500       # caractères d'un message écrit pendant l'appel
 # Une rencontre dont on peut demander des nouvelles : ni trop fraîche, ni trop ancienne.
 RENCONTRE_APRES = timedelta(days=3)
 RENCONTRE_AVANT = timedelta(days=90)
@@ -354,6 +355,7 @@ class Seance:
         self._qui: str | None = None
         self._morceaux: list[str] = []
         self._debit = _Debit(MAX_TRAMES_PAR_SEC)
+        self._debit_ecrit = _Debit(1)          # un message écrit par seconde, en moyenne
         self.partie = 1
         self.dossier: Dossier | None = None
         self.secondes_avant = 0
@@ -490,6 +492,9 @@ class Seance:
             if isinstance(recu, dict):
                 if recu.get("t") == "raccrocher":
                     return "raccroche"
+                if recu.get("t") == "ecrit":
+                    if await self._ecrit(ligne, recu.get("texte")) == "coupee":
+                        return "coupee"
                 continue
             if len(recu) > MAX_TRAME_OCTETS or not self._debit.prendre():
                 continue                       # trame refusée, sans couper l'appel
@@ -497,6 +502,26 @@ class Seance:
                 await ligne.audio(recu)
             except Exception:
                 return "coupee"
+
+    async def _ecrit(self, ligne: Ligne, texte: Any) -> str | None:
+        """
+        Un message ÉCRIT pendant l'appel (on ne peut pas parler, ou on préfère) :
+        rangé dans la transcription, renvoyé à la page, et donné à la voix, qui
+        répond à voix haute. Borné en taille et en débit, comme le son.
+        """
+        texte = str(texte or "").strip()[:MAX_ECRIT]
+        if not texte or not self._debit_ecrit.prendre():
+            return None
+        self._vider()
+        self._qui = "membre"
+        self._morceaux = [texte]
+        self._vider()
+        await self.nav.json({"t": "texte", "qui": "membre", "texte": texte, "ecrit": True})
+        try:
+            await ligne.texte(consignes.ECRIT.format(texte=texte))
+        except Exception:
+            return "coupee"
+        return None
 
     async def _de_la_ligne(self, ligne: Ligne, etat: _Partie) -> str:
         try:

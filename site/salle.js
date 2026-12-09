@@ -1,43 +1,88 @@
-/* La salle d'appel : le micro monte (PCM 16 kHz), la voix de BeRing descend
-   (PCM 24 kHz), le logo vit avec les deux voix. Les textes viennent du bloc
-   JSON #textes que le serveur écrit dans la langue du membre. */
+/* La salle d'appel, comme un vrai appel : salle d'attente (aperçu, micro,
+   caméra), puis l'appel (BeRing en grand, votre vignette en bas à droite,
+   sous-titres en direct, messages écrits, raccrocher), puis la fin.
+
+   Le micro monte (PCM 16 kHz) ; la voix de BeRing descend (PCM 24 kHz). La
+   caméra ne sert qu'à votre vignette : rien n'en part. Les textes viennent du
+   bloc JSON #textes, écrit par le serveur dans la langue du membre. */
 (function () {
   "use strict";
 
   const T = JSON.parse(document.getElementById("textes").textContent);
+  const $ = function (id) { return document.getElementById(id); };
   const salle = document.querySelector(".salle");
-  const etat = document.getElementById("etat");
-  const entrer = document.getElementById("entrer");
+  const entrer = $("entrer");
   if (!entrer) return;                     // lien invalide : rien à faire
-  const raccrocher = document.getElementById("raccrocher");
-  const voir = document.getElementById("voir");
-  const texte = document.getElementById("transcription");
+
   const parties = document.querySelectorAll("#parties li");
+  const fil = $("fil");
+  const soustitres = $("soustitres");
+  const video = $("video");
 
   let ws = null;
   let audio = null;                        // un seul contexte audio, au rythme de l'appareil
-  let flux = null;
-  let micro = null;
-  let analyseA = null;                     // le membre
+  let fluxMicro = null;
+  let fluxCamera = null;
+  let analyseA = null;                     // vous
   let analyseB = null;                     // BeRing
   let sortieB = null;
   let prochain = 0;                        // quand jouer le prochain morceau de voix
-  let enCours = [];                        // les morceaux programmés (à couper si on l'interrompt)
+  let enCours = [];                        // les morceaux programmés (coupés si on l'interrompt)
   let fini = false;
+  let muet = false;
+  let camera = false;
+  let cc = true;
+  let debut = 0;
+  let minuteur = null;
   let ligne = null;                        // la ligne de transcription en cours
   let quiLigne = null;
 
-  function dire(message) { etat.textContent = message; }
-
-  function poser(n) {
-    parties.forEach(function (li) {
-      const k = Number(li.dataset.n);
-      li.classList.toggle("active", k === n);
-      li.classList.toggle("faite", k < n);
+  // ── Les boutons à deux états ──────────────────────────────────────────────
+  function poserMicro() {
+    ["a-micro", "micro"].forEach(function (id) {
+      const b = $(id);
+      b.innerHTML = T.icones[muet ? "micro_off" : "micro"];
+      b.classList.toggle("eteint", muet);
+      b.title = b.ariaLabel = muet ? T.micro_on : T.micro_off;
+      b.setAttribute("aria-pressed", String(muet));
     });
+    $("muet-ico").hidden = !muet;
+    $("muet-bandeau").hidden = !muet || salle.dataset.etat !== "appel";
+    if (fluxMicro) fluxMicro.getAudioTracks().forEach(function (p) { p.enabled = !muet; });
   }
 
-  // ── Le logo vivant ────────────────────────────────────────────────────────
+  function poserCamera() {
+    ["a-camera", "camera"].forEach(function (id) {
+      const b = $(id);
+      b.innerHTML = T.icones[camera ? "camera" : "camera_off"];
+      b.classList.toggle("eteint", !camera);
+      b.title = b.ariaLabel = camera ? T.camera_off : T.camera_on;
+      b.setAttribute("aria-pressed", String(camera));
+    });
+    video.hidden = !camera;
+    $("initiales").hidden = camera;
+  }
+
+  async function basculerCamera() {
+    if (camera) {
+      if (fluxCamera) fluxCamera.getTracks().forEach(function (p) { p.stop(); });
+      fluxCamera = null;
+      camera = false;
+      poserCamera();
+      return;
+    }
+    try {
+      fluxCamera = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 360 } });
+    } catch (e) {
+      $("etat").textContent = T.camera_refusee;
+      return;
+    }
+    video.srcObject = fluxCamera;
+    camera = true;
+    poserCamera();
+  }
+
+  // ── Le niveau des voix (les ondes, vos initiales) ─────────────────────────
   const tampon = new Uint8Array(1024);
   let lisseA = 0, lisseB = 0;
   function niveau(analyse) {
@@ -51,15 +96,12 @@
     return Math.min(1, Math.sqrt(somme / tampon.length) * 4);
   }
   function animer() {
-    lisseA = lisseA * 0.7 + niveau(analyseA) * 0.3;
+    lisseA = lisseA * 0.7 + (muet ? 0 : niveau(analyseA)) * 0.3;
     lisseB = lisseB * 0.7 + niveau(analyseB) * 0.3;
     salle.style.setProperty("--voix-a", lisseA.toFixed(3));
     salle.style.setProperty("--voix-b", lisseB.toFixed(3));
-    if (!fini) {
-      if (lisseB > 0.05) dire(T.parle);
-      else if (salle.dataset.etat === "appel") dire(T.ecoute);
-      requestAnimationFrame(animer);
-    }
+    if (salle.dataset.etat === "appel") $("activite").textContent = lisseB > 0.05 ? T.parle : T.ecoute;
+    if (!fini) requestAnimationFrame(animer);
   }
 
   // ── La voix de BeRing ─────────────────────────────────────────────────────
@@ -84,56 +126,86 @@
     prochain = 0;
   }
 
-  // ── La transcription ──────────────────────────────────────────────────────
-  function ecrire(qui, morceau) {
-    if (qui !== quiLigne || !ligne) {
+  // ── La transcription en direct (sous-titres + panneau) ────────────────────
+  function nom(qui) { return qui === "membre" ? T.vous : "BeRing"; }
+
+  function ecrire(qui, morceau, ecrit) {
+    const vide = fil.querySelector(".vide");
+    if (vide) vide.remove();
+    if (ecrit || qui !== quiLigne || !ligne) {
       ligne = document.createElement("p");
-      ligne.className = qui;
-      const nom = document.createElement("b");
-      nom.textContent = (qui === "membre" ? T.vous : "BeRing") + " : ";
-      ligne.appendChild(nom);
-      ligne.appendChild(document.createTextNode(""));
-      texte.appendChild(ligne);
-      quiLigne = qui;
+      ligne.className = qui + (ecrit ? " ecrit" : "");
+      const b = document.createElement("b");
+      b.textContent = nom(qui);
+      ligne.appendChild(b);
+      ligne.appendChild(document.createElement("span"));
+      fil.appendChild(ligne);
+      quiLigne = ecrit ? null : qui;
     }
-    ligne.lastChild.textContent += morceau;
-    texte.scrollTop = texte.scrollHeight;
+    const corps = ligne.lastChild;
+    corps.textContent += morceau;
+    fil.scrollTop = fil.scrollHeight;
+    // Les sous-titres : la phrase en cours, ses derniers mots.
+    const texte = corps.textContent.trim();
+    soustitres.className = "soustitres " + qui;
+    soustitres.innerHTML = "";
+    const b = document.createElement("b");
+    b.textContent = nom(qui);
+    soustitres.appendChild(b);
+    soustitres.appendChild(document.createTextNode(texte.length > 180 ? "…" + texte.slice(-180) : texte));
+    soustitres.hidden = !cc;
+  }
+
+  function poserParties(n) {
+    parties.forEach(function (li) {
+      const k = Number(li.dataset.n);
+      li.classList.toggle("active", k === n);
+      li.classList.toggle("faite", k < n);
+    });
+  }
+
+  function duree() {
+    const s = Math.floor((Date.now() - debut) / 1000);
+    return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
   }
 
   // ── L'appel ───────────────────────────────────────────────────────────────
   async function commencer() {
     entrer.disabled = true;
     try {
-      flux = await navigator.mediaDevices.getUserMedia({
+      fluxMicro = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
     } catch (e) {
       entrer.disabled = false;
-      dire(T.micro);
+      $("etat").textContent = T.micro;
       return;
     }
     audio = new (window.AudioContext || window.webkitAudioContext)();
     await audio.audioWorklet.addModule("/salle-micro.js");
-    const source = audio.createMediaStreamSource(flux);
+    const source = audio.createMediaStreamSource(fluxMicro);
     analyseA = audio.createAnalyser();
     analyseA.fftSize = 1024;
-    micro = new AudioWorkletNode(audio, "micro-bering");
+    const micro = new AudioWorkletNode(audio, "micro-bering");
     source.connect(analyseA);
     source.connect(micro);
     // Un nœud qui n'aboutit nulle part peut être endormi : on le relie, à volume nul.
-    const muet = audio.createGain();
-    muet.gain.value = 0;
-    micro.connect(muet);
-    muet.connect(audio.destination);
+    const nul = audio.createGain();
+    nul.gain.value = 0;
+    micro.connect(nul);
+    nul.connect(audio.destination);
     sortieB = audio.createGain();
     analyseB = audio.createAnalyser();
     analyseB.fftSize = 1024;
     sortieB.connect(analyseB);
     analyseB.connect(audio.destination);
 
+    // La salle d'attente devient l'appel : votre vignette part en bas à droite.
+    $("place-moi").appendChild($("moi"));
+    $("attente").hidden = true;
+    $("appel").hidden = false;
     salle.dataset.etat = "connexion";
-    entrer.hidden = true;
-    dire(T.connexion);
+    poserMicro();
     requestAnimationFrame(animer);
 
     const adresse = (location.protocol === "https:" ? "wss://" : "ws://") + location.host
@@ -141,19 +213,22 @@
     ws = new WebSocket(adresse);
     ws.binaryType = "arraybuffer";
     micro.port.onmessage = function (ev) {
-      if (ws && ws.readyState === WebSocket.OPEN && salle.dataset.etat === "appel") ws.send(ev.data);
+      if (!muet && ws && ws.readyState === WebSocket.OPEN && salle.dataset.etat === "appel") ws.send(ev.data);
     };
     ws.onmessage = function (ev) {
       if (typeof ev.data !== "string") { jouer(ev.data); return; }
       const m = JSON.parse(ev.data);
-      if (m.t === "pret" || m.t === "partie") {
+      if (m.t === "pret") {
         salle.dataset.etat = "appel";
-        raccrocher.hidden = false;
-        voir.hidden = false;
-        poser(m.n || m.partie || 1);
+        debut = Date.now();
+        minuteur = setInterval(function () { $("minuteur").textContent = duree(); }, 1000);
+        poserMicro();
+        poserParties(m.partie || 1);
+      } else if (m.t === "partie") {
+        poserParties(m.n);
         quiLigne = null;
       } else if (m.t === "texte") {
-        ecrire(m.qui, m.texte);
+        ecrire(m.qui, m.texte, m.ecrit);
       } else if (m.t === "interrompu") {
         couper();
         quiLigne = null;
@@ -161,41 +236,64 @@
         terminer(T["fin_" + m.raison] || T.fin_termine);
       }
     };
-    ws.onclose = function () {
-      if (!fini) terminer(T.coupe, true);
-    };
+    ws.onclose = function () { if (!fini) terminer(T.coupe, true); };
   }
 
   function terminer(message, reprendre) {
     fini = true;
-    salle.classList.add("fini");
-    salle.dataset.etat = "fin";
-    raccrocher.hidden = true;
-    dire(message);
-    if (flux) flux.getTracks().forEach(function (p) { p.stop(); });
+    clearInterval(minuteur);
+    [fluxMicro, fluxCamera].forEach(function (f) {
+      if (f) f.getTracks().forEach(function (p) { p.stop(); });
+    });
     // On laisse finir la dernière phrase de BeRing avant de fermer le son.
     const reste = audio ? Math.max(0, prochain - audio.currentTime) : 0;
     setTimeout(function () { if (audio) audio.close(); }, reste * 1000 + 300);
     if (ws && ws.readyState === WebSocket.OPEN) ws.close();
     salle.style.setProperty("--voix-a", "0");
     salle.style.setProperty("--voix-b", "0");
-    if (reprendre) {
-      entrer.textContent = T.reprendre;
-      entrer.hidden = false;
-      entrer.disabled = false;
-      entrer.onclick = function () { location.reload(); };
-    }
+    salle.dataset.etat = "fin";
+    $("attente").hidden = true;
+    $("appel").hidden = true;
+    $("fin").hidden = false;
+    $("fin-texte").textContent = message;
+    $("fin-duree").textContent = debut ? T.duree + " : " + duree() : "";
+    $("reprendre").hidden = !reprendre;
   }
 
+  // ── Les boutons ───────────────────────────────────────────────────────────
   entrer.addEventListener("click", function () { if (!fini) commencer(); });
-  raccrocher.addEventListener("click", function () {
-    raccrocher.disabled = true;
+  ["a-micro", "micro"].forEach(function (id) {
+    $(id).addEventListener("click", function () { muet = !muet; poserMicro(); });
+  });
+  ["a-camera", "camera"].forEach(function (id) { $(id).addEventListener("click", basculerCamera); });
+  $("cc").addEventListener("click", function () {
+    cc = !cc;
+    $("cc").classList.toggle("actif", cc);
+    $("cc").setAttribute("aria-pressed", String(cc));
+    soustitres.hidden = !cc || !soustitres.textContent;
+  });
+  function panneau(ouvert) {
+    $("panneau").hidden = !ouvert;
+    $("bulle").classList.toggle("actif", ouvert);
+    $("bulle").setAttribute("aria-pressed", String(ouvert));
+    if (ouvert) { fil.scrollTop = fil.scrollHeight; $("message").focus(); }
+  }
+  $("bulle").addEventListener("click", function () { panneau($("panneau").hidden); });
+  $("fermer").addEventListener("click", function () { panneau(false); });
+  $("ecrire").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    const texte = $("message").value.trim();
+    if (!texte || !ws || ws.readyState !== WebSocket.OPEN) return;
+    ws.send(JSON.stringify({ t: "ecrit", texte: texte.slice(0, 500) }));
+    $("message").value = "";
+  });
+  $("raccrocher").addEventListener("click", function () {
+    $("raccrocher").disabled = true;
     if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: "raccrocher" }));
     else terminer(T.fin_raccroche);
   });
-  voir.addEventListener("click", function () {
-    texte.hidden = !texte.hidden;
-    voir.textContent = texte.hidden ? T.voir : T.cacher;
-    if (!texte.hidden) texte.scrollTop = texte.scrollHeight;
-  });
+  $("reprendre").addEventListener("click", function () { location.reload(); });
+
+  poserMicro();
+  poserCamera();
 })();

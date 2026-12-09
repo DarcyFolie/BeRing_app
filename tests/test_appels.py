@@ -204,7 +204,7 @@ async def test_l_invitation_part_sur_whatsapp_dans_sa_langue(ctx, client):
 # ── La salle ──────────────────────────────────────────────────────────────────
 
 async def test_la_salle_s_ouvre_avec_son_code_et_dans_la_langue_du_membre(ctx, client):
-    m = await adherent(ctx, langue="en")
+    m = await adherent(ctx, langue="en", first_name="Camille", last_name="Lambert")
     _, code = await _appel(ctx, m.id)
     r = await client.get(f"/appel/{code}")
     assert r.status_code == 200
@@ -213,6 +213,10 @@ async def test_la_salle_s_ouvre_avec_son_code_et_dans_la_langue_du_membre(ctx, c
     assert "script-src 'self'" in r.headers["content-security-policy"]
     assert r.headers["referrer-policy"] == "no-referrer"
     assert "microphone=(self)" in r.headers["permissions-policy"]
+    # Comme un vrai appel : vos initiales quand la caméra est coupée, les boutons d'un appel.
+    assert 'id="initiales">CL<' in r.text
+    for bouton in ('id="micro"', 'id="camera"', 'id="cc"', 'id="bulle"', 'id="raccrocher"'):
+        assert bouton in r.text
     # Aucun script en ligne : seulement le bloc de textes (JSON, jamais exécuté).
     assert r.text.count("<script") == 2 and 'type="application/json"' in r.text
 
@@ -265,6 +269,31 @@ async def test_raccrocher_termine_tout_de_suite(ctx):
     assert await _jouer(ctx, appel_id, nav, Lignes()) == "raccroche"
     assert nav.parties() == [1, 2]
     assert (await _charger(ctx, appel_id)).status == CallStatus.DONE
+
+
+class NavigateurQuiEcrit(FauxNavigateur):
+    """La page : à la partie 1, la personne ÉCRIT (trop longuement, puis trop vite)."""
+
+    async def json(self, donnees: dict[str, Any]) -> None:
+        if donnees.get("t") == "partie" and donnees["n"] == 1:
+            self.entrant.put_nowait({"t": "ecrit", "texte": "  Je suis dans le train. " + "x" * 900})
+            self.entrant.put_nowait({"t": "ecrit", "texte": "encore"})      # trop vite : ignoré
+        await super().json(donnees)
+
+
+async def test_un_message_ecrit_pendant_l_appel_arrive_a_la_voix_et_a_la_transcription(ctx):
+    m = await adherent(ctx)
+    appel_id, _ = await _appel(ctx, m.id)
+    nav, lignes = NavigateurQuiEcrit(), Lignes()
+    assert await _jouer(ctx, appel_id, nav, lignes) == "termine"
+
+    ecrits = [x for x in nav.json_recus if x.get("ecrit")]
+    assert len(ecrits) == 1 and ecrits[0]["qui"] == "membre"
+    texte = ecrits[0]["texte"]
+    assert texte.startswith("Je suis dans le train.") and len(texte) == appels.MAX_ECRIT
+    assert consignes.ECRIT.format(texte=texte) in lignes.ouvertes[0].textes
+    appel = await _charger(ctx, appel_id)
+    assert {"partie": 1, "qui": "membre", "texte": texte} in appel.transcript
 
 
 async def test_une_page_partie_peut_revenir_ou_l_appel_en_etait(ctx):

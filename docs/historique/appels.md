@@ -38,3 +38,14 @@ envoyé à qui a déjà répondu de vive voix.
 seul indice (« on ») était anglais, et BeRing répondait en anglais.
 **Décision** : des mots de la tournure orale française ajoutés au vocabulaire.
 **Test** : `tests/test_socle.py::test_langue_devinee`.
+
+## 2026-12-09 — La salle ressemble à un vrai appel
+
+- Salle d'attente (aperçu, micro, caméra) → écran d'appel façon Meet : BeRing en grand, votre
+  vignette en bas à droite (caméra, sinon vos initiales sur fond sombre), minuteur, les trois
+  parties en haut, sous-titres en direct, barre micro / caméra / sous-titres / messages /
+  raccrocher → écran de fin avec la durée.
+- **Messages écrits** pendant l'appel (`{"t":"ecrit"}`) : 500 caractères au plus, un par seconde ;
+  rangés dans la transcription et donnés à la voix, qui répond à voix haute (`consignes.ECRIT`).
+- La caméra ne sert que l'aperçu : rien n'en part (`Permissions-Policy: camera=(self)`).
+- Le robot est cadré tête et épaules (l'image s'arrête sous le torse) en attendant une image en pied.
