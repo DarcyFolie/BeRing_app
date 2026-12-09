@@ -11,6 +11,7 @@
 window.BERING_I18N = {
   nl: {
     "meta.titre": "BeRing",
+    "hero.soutien": "Begeleid door",
     "nav.passer": "Naar het formulier",
     "nav.film": "De film",
     "nav.comment": "Hoe het werkt",
@@ -111,6 +112,7 @@ window.BERING_I18N = {
 
   en: {
     "meta.titre": "BeRing",
+    "hero.soutien": "Supported by",
     "nav.passer": "Skip to the form",
     "nav.film": "The film",
     "nav.comment": "How it works",
