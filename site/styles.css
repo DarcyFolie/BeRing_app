@@ -104,6 +104,8 @@ p{margin:0}
 .hero-centre{grid-area:centre;text-align:center;min-width:0}
 .pastille{display:inline-flex;align-items:center;gap:9px;padding:7px 14px 7px 12px;border:1px solid var(--trait);border-radius:999px;background:#fff;
   font:500 .78rem/1 var(--sans);color:var(--encre2)}
+/* La pastille du haut, vidée : elle garde sa place pour que le titre ne bouge pas. */
+.pastille-vide{visibility:hidden}
 .pouls{position:relative;width:8px;height:8px;border-radius:50%;background:var(--lien)}
 .pouls::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1.5px solid var(--a);opacity:0;animation:ping 2.4s ease-out infinite}
 @keyframes ping{0%{transform:scale(.5);opacity:.8}100%{transform:scale(1.8);opacity:0}}

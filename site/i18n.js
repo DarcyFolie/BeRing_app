@@ -18,8 +18,6 @@ window.BERING_I18N = {
     "nav.faq": "Vragen",
     "nav.langue": "Taal",
     "nav.rejoindre": "Aansluiten",
-
-    "hero.kicker": "De kring van ondernemers in België",
     "hero.titre": "U zoekt iemand.<br><span class=\"degrade\">Ik ken iemand.</span>",
     "hero.sous": "BeRing is een superconnector: een AI waarmee u praat via WhatsApp, die u leert kennen en u voorstelt aan de ondernemers, experts en investeerders die u echt kunnen helpen. Altijd met het akkoord van beiden.",
     "hero.cta": "Sluit u aan bij de kring",
@@ -120,8 +118,6 @@ window.BERING_I18N = {
     "nav.faq": "Questions",
     "nav.langue": "Language",
     "nav.rejoindre": "Join",
-
-    "hero.kicker": "The circle of business leaders in Belgium",
     "hero.titre": "You're looking for someone.<br><span class=\"degrade\">I know someone.</span>",
     "hero.sous": "BeRing is a superconnector: an AI you talk to on WhatsApp, which gets to know you and introduces you to the founders, experts and investors who can really help. Always with both sides' consent.",
     "hero.cta": "Join the circle",
