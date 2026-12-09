@@ -56,6 +56,7 @@ from bering.llm.types import LLMMessage, LLMRequest, Role
 from bering.prompts import NOM_LANGUE, analyse, reponse
 from bering.services import (
     admin,
+    appels,
     envoi,
     membres,
     memoire,
@@ -337,6 +338,10 @@ async def _situation(session: AsyncSession, membre_id: uuid.UUID, langue: str,
     if p.memory:
         lignes.append("Ce qu'il a raconté dans vos échanges plus anciens (mémoire résumée par "
                       "BeRing) :\n" + citer(p.memory, "mémoire résumée des échanges", 4000))
+    dernier_appel = await appels.dernier_resume(session, membre_id)
+    if dernier_appel:
+        lignes.append(f"Compte rendu de votre dernier appel vocal ({dernier_appel[0]}) :\n"
+                      + citer(dernier_appel[1], "compte rendu d'un appel", 3000))
     if p.confirmed_at:
         lignes.append("Il a confirmé ce résumé.")
     elif p.summary_sent_at:
@@ -548,6 +553,17 @@ async def _agir(ctx: Contexte, session: AsyncSession, m: Member, p: MemberProfil
             ctx, session, f"Expert probable : {membres.nom_complet(m)} (+{m.phone})"
                           f"{' — ' + p.role if p.role else ''}. « type +{m.phone} expert » "
                           "pour confirmer.")
+
+    if "appel" in intentions and m.status == MemberStatus.ACTIVE:
+        # Le lien part en texte fixe, après la réponse ; la voix fera le reste.
+        code = await appels.creer(ctx, session, m.id)
+        prenom = m.first_name or m.wa_profile_name
+        plan.apres.append((t("appel_invitation", langue, nom=f" {prenom}" if prenom else "",
+                             lien=appels.lien(ctx, code),
+                             jours=str(ctx.settings.call_link_days)), None))
+        plan.notes.append("Il veut un appel : le lien de la salle d'appel part juste après ton "
+                          "message. Dis-lui seulement, en une phrase, que tu lui envoies le lien.")
+        plan.fixe = True
 
     if "question_proposition" in intentions:
         plan.notes.append("Il pose une question sur une proposition : réponds UNIQUEMENT avec ce "

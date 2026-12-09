@@ -125,6 +125,21 @@ class Settings(BaseSettings):
     contact_email: str = ""
     privacy_url: str = ""
 
+    # ── Phase 3 : les appels vocaux (salle du site, `/appel/<code>`) ──────
+    # La voix passe par Gemini Live sur Vertex, dans une région PRÉCISE de
+    # l'UE : la voix n'est pas servie par le point « eu ». Relevé de Bhoa
+    # (17 oct. 2026) : seul ce modèle était servi en Europe, à Saint-Ghislain.
+    live_location: str = "europe-west1"
+    live_model: str = "gemini-live-2.5-flash-native-audio"
+    live_voice: str = "Kore"
+    # Le lien d'appel vit ce temps-là.
+    call_link_days: int = 7
+    # La durée de chaque partie, en secondes (accueil, nouvelles, questions) :
+    # un appel COURT. Valeurs de départ, à régler après les premiers appels.
+    call_parts_seconds: str = "120,300,180"
+    # Au-delà, l'appel se termine quoi qu'il arrive (toutes connexions comprises).
+    call_max_seconds: int = 900
+
     # ── WhatsApp (Cloud API de Meta) ──────────────────────────────────────
     # Les quatre premiers vont ensemble : un webhook sans secret ne peut pas
     # vérifier ce qu'il reçoit.
@@ -146,6 +161,11 @@ class Settings(BaseSettings):
     whatsapp_template_news: str = ""
 
     # ── Propriétés dérivées ───────────────────────────────────────────────
+
+    @property
+    def call_parts(self) -> list[int]:
+        """Les durées des parties, en secondes (au moins 30 chacune)."""
+        return [max(int(x), 30) for x in self.call_parts_seconds.split(",") if x.strip()]
 
     @property
     def is_production_like(self) -> bool:

@@ -21,10 +21,11 @@ from bering.contexte import Contexte
 from bering.core import chiffrement, environnement, journal
 from bering.db import session as db
 from bering.jobs.file import Travailleur
-from bering.llm.service import LLMService, construire_fournisseurs
+from bering.llm.service import LLMService, construire_fournisseurs, construire_voix
+from bering.routers import appel, retour, sante, whatsapp
 from bering.routers import inscription as page_inscription
-from bering.routers import retour, sante, whatsapp
 from bering.services import (
+    appels,
     envoi,
     inscription,
     matching,
@@ -53,7 +54,8 @@ def construire_contexte(settings: Settings) -> Contexte:
     ctx = Contexte(
         settings=settings,
         sessions=sessions,
-        llm=LLMService(settings, sessions, construire_fournisseurs(settings)),
+        llm=LLMService(settings, sessions, construire_fournisseurs(settings),
+                       construire_voix(settings)),
         whatsapp=ClientWhatsApp(config_wa) if config_wa else None,
         admins=frozenset(membres.numeros_admins(settings.admin_phones)),
     )
@@ -72,6 +74,7 @@ def construire_contexte(settings: Settings) -> Contexte:
         retours.TACHE: retours.demander,
         proactif.RONDE: proactif.ronde,
         proactif.TACHE: proactif.chercher,
+        appels.TACHE_CLORE: appels.clore,
     }
     ctx.travailleur = Travailleur(sessions, {
         genre: (lambda g: lambda payload: g(ctx, payload))(gestionnaire)
@@ -113,6 +116,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(whatsapp.router)
     app.include_router(page_inscription.router)
     app.include_router(retour.router)
+    app.include_router(appel.router)
     origines = [o.strip() for o in settings.site_origins.split(",") if o.strip()]
     if origines:
         # Le formulaire du site appelle /inscription depuis le navigateur du visiteur.

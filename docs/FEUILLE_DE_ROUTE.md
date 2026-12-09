@@ -46,12 +46,34 @@ liste à cocher), ce qui demande une adresse HTTPS publique → le déploiement 
 - **Reste** : faire tourner le banc LIVE (`tests/bench_prompts.py`) sur Vertex, et la preuve
   avec un vrai numéro Meta (phase 0).
 
-## Phase 3 — Onboarding vocal
+## Phase 3 — Appels vocaux ✅ côté code (9 déc. 2026, en local ; voix réelle à éprouver)
 
-- WhatsApp Calling API (appel lancé par le membre) → pont WebRTC → modèle vocal temps réel
-  en UE (Gemini Live sur Vertex ; reprendre `residence.ligne_live` et `coulisses` de Bhoa).
-- Transcription → extraction structurée → profil ; première recherche en direct.
-- FR, NL, EN. À trancher : durée (§ 12.1), conservation des enregistrements.
+La moins chère des voies : une **salle d'appel sur le site** (`/appel/<code>`, un lien unique
+envoyé sur WhatsApp, valable 7 jours), la voix par **Gemini Live sur Vertex à Saint-Ghislain**
+(`europe-west1`). Ni Google Meet (une IA ne peut pas y parler), ni appel WhatsApp sortant
+(facturé à la minute).
+
+- **La page** : le logo en grand, qui vit avec les deux voix (indigo : le membre ; orange :
+  BeRing), un bouton pour raccrocher, la transcription à la demande, les trois parties en repère.
+- **Trois parties courtes**, une session Live chacune (une session longue refacture tout son
+  contexte à chaque tour) : accueil informel (2 min), nouvelles récentes (5 min), ses questions
+  et recommandations (3 min) ; 15 min au plus. Une consigne glisse 25 s avant la fin d'une
+  partie ; elle change au tour suivant, de force 20 s plus tard. Une page rechargée reprend à
+  la partie atteinte ; une ligne coupée par Google se rouvre une fois.
+- **La mémoire de toute la plateforme** : la voix lit le profil, la mémoire résumée de WhatsApp,
+  les comptes rendus des deux derniers appels, les derniers messages, les demandes en cours et
+  les personnes déjà présentées. Elle PEUT demander des nouvelles d'une rencontre (la plus
+  récente, de 3 à 90 jours, sans retour, dont aucun appel n'a encore pu parler), si cela vient
+  naturellement : une fois, jamais en boucle.
+- **Le compte rendu** (tâche `clore_appel`, rôle `fast`) : un résumé, que les tours WhatsApp et
+  l'appel suivant relisent ; les faits du profil ; les retours sur les rencontres évoquées,
+  rangés comme ceux du lien (`feedbacks.source = appel`) — la réponse du lien prime toujours.
+- **Le membre le demande** sur WhatsApp (intention `appel`) ou l'équipe l'invite
+  (`cli appel --tel …`). Le son n'est jamais enregistré : seulement la transcription.
+- **Reste** : un premier appel réel sur Vertex (projet Google Cloud) ; relever le tarif de la
+  voix (`llm/tarifs.py`, coût inconnu d'ici là) ; régler les durées après les premiers appels.
+- **Plus tard** : le bouton « appeler » de WhatsApp (appel lancé par le membre, gratuit côté
+  Meta), branché sur le même moteur — il faut un pont WebRTC, et un numéro de production.
 
 ## Phase 4 — Le système tourne seul ✅ (8 déc. 2026, en local)
 
@@ -74,7 +96,7 @@ Le planificateur est la file existante avec des dates (`file.ajouter(..., delai=
 
 ## Phase 5 — Prêt pour les premiers membres
 
-Appel hebdomadaire (proposé, jamais imposé), sauvegardes sur minuteur et restauration
+Appel régulier (proposé, jamais imposé : une invitation planifiée), sauvegardes sur minuteur et restauration
 éprouvée. Site vitrine (`site/README.md`, « Avant la mise en ligne ») : email de contact,
 repères de la confidentialité (société, durée, stockage chez Meta) et relecture, polices
 hébergées sur le serveur, vidéo d'ambiance si on en tourne une.

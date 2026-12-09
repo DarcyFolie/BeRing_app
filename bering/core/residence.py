@@ -73,6 +73,11 @@ def ecarts(settings: Settings) -> list[str]:
             problemes.append(
                 f"CLAUDE_VERTEX_REGION={settings.claude_vertex_region} n'est pas une région de l'UE.")
 
+    # La voix des appels : Gemini Live, dès qu'un projet Google est configuré.
+    if settings.google_cloud_project and settings.live_location not in REGIONS_UE - {"eu"}:
+        problemes.append(f"LIVE_LOCATION={settings.live_location} n'est pas une région de "
+                         "l'UE qui sert la voix (une région précise : « eu » ne la sert pas).")
+
     if "mistral" in utilises and not settings.mistral_api_url.startswith(MISTRAL_UE):
         problemes.append(f"MISTRAL_API_URL={settings.mistral_api_url} n'est pas l'API européenne de Mistral.")
 

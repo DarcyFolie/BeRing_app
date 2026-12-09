@@ -38,11 +38,11 @@ joue les tours depuis la file. Pas de frontend : l'interface des membres et des 
 | `bering/jobs/file.py` | File de tâches en base + travailleur |
 | `bering/llm/` | `service.py` = la seule porte ; `fournisseurs/` privés ; quarantaine, JSON, tarifs |
 | `bering/whatsapp/` | Client Graph, lecture des notifications, simulateur |
-| `bering/services/` | Logique : réception, envoi (boîte), tour, orchestrateur, profil, mémoire, matching, mises en relation, retours, proactif, inscription, effacement, admin, tâches |
-| `bering/prompts/` | Les prompts : analyse d'un tour, réponse, classement, relais d'un refus, mémoire |
+| `bering/services/` | Logique : réception, envoi (boîte), tour, orchestrateur, profil, mémoire, matching, mises en relation, retours, proactif, inscription, effacement, admin, tâches, appels (voix) |
+| `bering/prompts/` | Les prompts : analyse d'un tour, réponse, classement, relais d'un refus, mémoire, appel |
 | `bering/textes.py` | Tous les textes FIXES (fr, nl, en) et les vocabulaires fermés du profil |
 | `bering/demo.py` | Le cercle FICTIF de 17 membres (dev et tests, jamais en prod) |
-| `bering/routers/` | Endpoints fins (webhook, santé, inscription du site, page du retour) |
+| `bering/routers/` | Endpoints fins (webhook, santé, inscription du site, page du retour, salle d'appel) |
 | `bering/cli.py` | Commandes de l'équipe (`python -m bering.cli …`) |
 | `migrations/` | Alembic (async) |
 | `deploy/` | Dockerfile, compose de prod, blocs Nginx, sauvegarde |
@@ -99,6 +99,8 @@ docker compose exec backend python -m bering.cli llm-check           # clés et 
 - **Plafonds** (`matching.sollicites`) : une sollicitation tous les `cap_days` jours, TOUTES
   sources confondues (proposé en B, ou en A sans demande : proactif). Tout nouveau chemin qui
   propose quelqu'un passe par `matching.candidats` / `proactif.eligibles`, jamais à côté.
+- **Appels** (`/appel/<code>`) : la voix passe par `LLMService.voix` (compté, rôle `voix`) ;
+  une session Live par partie. Le son n'est jamais gardé : la transcription seulement.
 - **Retours** : aux membres, seulement l'AGRÉGAT (deux rencontres notées au moins), jamais un
   commentaire ; le jeton n'est gardé qu'en empreinte (`feedbacks.token_hash`).
 - **Profil** : `profil.appliquer` et ses sources (`ia` < `membre` < `admin`) ; jamais un champ
@@ -127,6 +129,6 @@ docker compose exec backend python -m bering.cli llm-check           # clés et 
 - `docs/ARCHITECTURE.md` — ce qui vient de Bhoa, ce qui change, et pourquoi.
 - `docs/WHATSAPP.md` — compte Meta, numéro de test, webhook, modèles, appels.
 - `docs/DEPLOIEMENT.md` — VPS Infomaniak partagé avec Bhoa, Nginx, certificats, sauvegardes.
-- `docs/FEUILLE_DE_ROUTE.md` — phases 1 à 5 (1, 2 et 4 faites en local).
+- `docs/FEUILLE_DE_ROUTE.md` — phases 1 à 5 (1 à 4 faites en local ; la voix réelle reste à éprouver).
 - `docs/GOOGLE_CLOUD.md` — brancher Vertex (crédit, projet, Claude, compte de service), puis le banc.
 - `docs/historique/` — journal daté des décisions et des défauts.

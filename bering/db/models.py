@@ -7,8 +7,8 @@ Le modèle de données.
 - Phases 1 et 2 : le profil, les demandes, les mises en relation, les
   décisions de l'équipe et ses réglages.
 
-Les tables des phases suivantes (retours après rencontre, appels) arrivent avec
-leur phase, par révision Alembic : une table sans code qui l'écrit ni test qui
+Les tables des phases suivantes arrivent avec leur phase (retours après
+rencontre en phase 4, appels en phase 3), par révision Alembic : une table sans code qui l'écrit ni test qui
 la lit est un schéma deviné.
 
 Conventions, différentes de Bhoa à dessein :
@@ -531,4 +531,50 @@ class Feedback(Base):
     rating: Mapped[int | None] = mapped_column(SmallInteger)
     # Pour l'équipe seulement : jamais cité à un autre membre (§ 8).
     comment: Mapped[str | None] = mapped_column(EncryptedString)
+    # D'où vient la réponse : la page du lien (`lien`), ou un appel (`appel`), où
+    # BeRing a demandé naturellement si la rencontre avait eu lieu.
+    source: Mapped[str] = mapped_column(String(8), default="lien", server_default="lien")
     created_at: Mapped[datetime] = _horodatage(server_default=func.now())
+
+
+# ── Phase 3 : les appels ──────────────────────────────────────────────────────
+
+class CallStatus(enum.StrEnum):
+    PLANNED = "prevu"      # le lien est parti ; personne n'est encore entré
+    LIVE = "en_cours"      # quelqu'un est dans la salle (ou en est sorti sans raccrocher)
+    DONE = "termine"       # raccroché, ou temps écoulé : le compte rendu peut s'écrire
+    EXPIRED = "expire"     # le lien a vieilli sans servir
+
+
+class Call(Base):
+    """
+    Un appel vocal avec BeRing, dans la salle du site (`/appel/<code>`). Le code
+    du lien EST l'autorisation : seule son empreinte est gardée, comme pour les
+    retours. Le lien sert une fois (un appel), et peut être rouvert tant que
+    l'appel n'est pas terminé (réseau coupé, page rechargée).
+
+    La transcription et le compte rendu sont chiffrés : ce sont les paroles du
+    membre. Le compte rendu nourrit la mémoire de toute la plateforme (les tours
+    WhatsApp et l'appel suivant le lisent).
+    """
+    __tablename__ = "calls"
+    __table_args__ = (Index("ix_calls_member_created", "member_id", "created_at"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    member_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("members.id", ondelete="CASCADE"))
+    code_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    status: Mapped[CallStatus] = mapped_column(_statut(CallStatus, "call_status"),
+                                               default=CallStatus.PLANNED)
+    expires_at: Mapped[datetime] = _horodatage()
+    started_at: Mapped[datetime | None] = _horodatage()
+    ended_at: Mapped[datetime | None] = _horodatage()
+    # Le temps passé en ligne, mesuré par le serveur (toutes connexions comprises).
+    seconds: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    # La dernière partie atteinte (1, 2, 3) : une page rechargée reprend là.
+    part: Mapped[int] = mapped_column(SmallInteger, default=0, server_default=text("0"))
+    # [{"partie": 2, "qui": "membre" | "bering", "texte": "…"}], dans l'ordre.
+    transcript: Mapped[list[dict[str, Any]] | None] = mapped_column(EncryptedJSON)
+    summary: Mapped[str | None] = mapped_column(EncryptedString)
+    summarized_at: Mapped[datetime | None] = _horodatage()
+    created_at: Mapped[datetime] = _horodatage(server_default=func.now())
+    updated_at: Mapped[datetime] = _horodatage(server_default=func.now(), onupdate=func.now())

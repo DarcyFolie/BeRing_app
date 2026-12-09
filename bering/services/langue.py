@@ -20,7 +20,10 @@ _MOTS = {
            "fait", "veux", "bien", "mais", "aussi", "très", "du", "au", "aux", "ce", "il",
            "elle", "ne", "plus", "peux", "besoin", "quelqu'un", "entreprise", "société", "moi",
            "mettez", "pouvez", "voudrais", "aimerais", "notre", "nos", "chez", "sans", "tout",
-           "rien"},
+           "rien",
+           # « on » est aussi anglais : la tournure orale française doit l'emporter
+           "on", "peut", "cette", "ces", "semaine", "ça", "quand", "comment", "demain",
+           "parler", "appeler", "faire"},
     "nl": {"ik", "je", "jij", "u", "wij", "we", "de", "het", "een", "is", "en", "voor",
            "met", "hallo", "dag", "bedankt", "dank", "zoek", "ben", "niet", "dat", "die",
            "mijn", "in", "op", "ja", "nee", "uw", "goedemorgen", "graag", "heb"},

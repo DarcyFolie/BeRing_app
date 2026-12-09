@@ -75,11 +75,13 @@ docker compose exec backend alembic check     # doit dire « No new upgrade oper
 ### CLI de l'équipe
 
 ```bash
-docker compose exec backend python -m bering.cli llm-check       # writer, fast ET vecteurs
+docker compose exec backend python -m bering.cli llm-check       # writer, fast, vecteurs ET voix
 docker compose exec backend python -m bering.cli demo-membres    # dev : 17 membres fictifs (+32 499 00 01 01 à 17)
 docker compose exec backend python -m bering.cli membre-ajouter --tel "+32 470 12 34 56" --prenom Camille --langue fr --accord
 docker compose exec backend python -m bering.cli modele --tel "+32 470 12 34 56"            # hello_world
 docker compose exec backend python -m bering.cli envoyer --tel "+32 470 12 34 56" --texte "…"  # fenêtre de 24 h
+docker compose exec backend python -m bering.cli appel --tel "+32 470 12 34 56"             # invitation à un appel vocal
+docker compose exec backend python -m bering.cli appel --tel "+32 470 12 34 56" --lien-seul # le lien, sans l'envoyer
 docker compose exec backend python -m bering.cli usage --jours 7
 docker compose exec backend python -m bering.cli file
 ```
@@ -153,6 +155,7 @@ la demande de A repart en recherche. Un membre de l'équipe ne s'efface pas ains
 | `requests` | les demandes : brouillon, ouverte, en proposition, satisfaite, annulée, expirée ; vecteur de la demande |
 | `matches` | les propositions : code à 4 caractères, statut du double accord, score, raisons et aperçus pour chaque côté, raison d'un refus |
 | `feedbacks` | un retour par rencontre et par membre : empreinte du jeton, échéance, eu lieu ou non, note 1-5, commentaire CHIFFRÉ |
+| `calls` | les appels vocaux : empreinte du code du lien, statut (prévu, en cours, terminé, expiré), partie atteinte, secondes, transcription et compte rendu CHIFFRÉS |
 | `admin_actions` | ce que l'équipe a fait, par qui |
 | `app_settings` | les réglages changés à chaud (`validation`) |
 
@@ -160,7 +163,9 @@ Les tâches de la file : `tour_whatsapp`, `boite` (renvoyer une boîte après un
 `chercher`, `plonger` (vecteurs d'un profil), `relayer_refus`, `expirer_a`, `relancer_b`,
 `expirer_b`, `expirer_demande`, `resumer` (mémoire, 10 min après un tour), `bienvenue_site`
 (modèle d'accueil après le formulaire), `demander_retour` (7 jours après une présentation),
-`ronde_proactive` (une fois par jour, semée au démarrage) et `proactif` (un membre revu).
+`ronde_proactive` (une fois par jour, semée au démarrage), `proactif` (un membre revu) et
+`clore_appel` (compte rendu d'un appel : tout de suite s'il a raccroché, 20 min après une page
+quittée).
 
 ## Les routes publiques
 
@@ -169,4 +174,5 @@ Les tâches de la file : `tour_whatsapp`, `boite` (renvoyer une boîte après un
 | `POST /whatsapp/webhook`, `GET /whatsapp/webhook` | notifications de Meta (signées), vérification |
 | `POST /inscription` | le formulaire du site (§ 7.3) : prénom, nom, email, téléphone, langue, les quatre accords ; pot de miel `site_web`, 5 essais par IP et par heure ; rend `{"ok", "whatsapp"}` (un lien wa.me), la même réponse pour un numéro connu. En prod, à la même adresse que le site (Nginx) ; CORS (`SITE_ORIGINS`) seulement pour un site hébergé ailleurs |
 | `GET /retour/{jeton}`, `POST /retour/{jeton}` | la page du retour après une rencontre (fr, nl, en), sans compte ni JavaScript ; 404 si le lien est inconnu ou expiré |
+| `GET /appel/{code}`, `WS /appel/{code}/ws` | la salle d'appel (fr, nl, en) et sa ligne : PCM 16 kHz monte, PCM 24 kHz descend, JSON `pret`, `partie`, `texte`, `interrompu`, `fin` ; `{"t": "raccrocher"}` remonte. Origin vérifiée, une page à la fois, 128 Kio et 40 trames/s au plus ; 404 (page) ou 4404 (ligne) si le lien est inconnu, expiré ou terminé |
 | `GET /health` | santé (base comprise) |

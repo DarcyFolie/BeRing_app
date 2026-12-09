@@ -17,6 +17,9 @@ from __future__ import annotations
 
 import logging
 import time
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -26,10 +29,20 @@ from bering.llm import tarifs
 from bering.llm.fournisseurs import Fournisseur
 from bering.llm.fournisseurs.claude import Claude
 from bering.llm.fournisseurs.gemini import Gemini
+from bering.llm.fournisseurs.gemini_live import GeminiLive
 from bering.llm.fournisseurs.mistral import Mistral
 from bering.llm.quarantaine import nettoyer_sortie, nettoyer_structure
 from bering.llm.sortie_json import premier_objet
-from bering.llm.types import EmbedRequest, EmbedResult, LLMRequest, LLMResult, Role
+from bering.llm.types import (
+    EmbedRequest,
+    EmbedResult,
+    LLMRequest,
+    LLMResult,
+    Role,
+    Usage,
+    VoixDemande,
+    VoixIndisponible,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -46,6 +59,14 @@ def construire_fournisseurs(settings: Settings) -> dict[str, Fournisseur]:
     return fournisseurs
 
 
+def construire_voix(settings: Settings) -> GeminiLive | None:
+    """La voix des appels (Gemini Live, région de l'UE), si Vertex est configuré."""
+    return GeminiLive.depuis(settings)
+
+
+ROLE_VOIX = "voix"
+
+
 def _route(valeur: str) -> tuple[str, str | None]:
     """« claude » → (claude, None) ; « gemini:gemini-3.5-flash » → (gemini, …)."""
     fournisseur, _, modele = valeur.partition(":")
@@ -54,9 +75,11 @@ def _route(valeur: str) -> tuple[str, str | None]:
 
 class LLMService:
     def __init__(self, settings: Settings, sessions: async_sessionmaker[AsyncSession] | None,
-                 fournisseurs: dict[str, Fournisseur]):
+                 fournisseurs: dict[str, Fournisseur], voix: Any | None = None):
         self._sessions = sessions
         self._fournisseurs = fournisseurs
+        # La voix a son propre fournisseur : une autre région, un autre protocole.
+        self._voix = voix
         self._routes = {
             Role.WRITER: _route(settings.llm_role_writer),
             Role.FAST: _route(settings.llm_role_fast),
@@ -111,6 +134,55 @@ class LLMService:
         await self._compter(role, demande, resultat)
         return resultat
 
+    @property
+    def voix_disponible(self) -> bool:
+        return self._voix is not None
+
+    @asynccontextmanager
+    async def voix(self, demande: VoixDemande) -> AsyncIterator[Any]:
+        """
+        Une ligne vocale (une partie d'appel), comptée à sa fermeture dans
+        `llm_calls` (rôle `voix`, durée en latence). Lève `VoixIndisponible`
+        si elle ne s'ouvre pas — l'appelant le dit au membre.
+        """
+        fournisseur = self._voix
+        modele = getattr(fournisseur, "modele", "?")
+        debut = time.monotonic()
+        if fournisseur is None:
+            await self._compter_voix(demande, modele, Usage(), "non_configure", 0)
+            raise VoixIndisponible("non_configure")
+        try:
+            async with fournisseur.ouvrir(demande) as ligne:
+                try:
+                    yield ligne
+                finally:
+                    duree = int((time.monotonic() - debut) * 1000)
+                    await self._compter_voix(demande, modele, ligne.usage,
+                                             "coupee" if ligne.coupee else None, duree)
+        except VoixIndisponible as exc:
+            await self._compter_voix(demande, modele, Usage(), exc.genre,
+                                     int((time.monotonic() - debut) * 1000))
+            raise
+
+    async def _compter_voix(self, demande: VoixDemande, modele: str, u: Usage,
+                            erreur: str | None, duree_ms: int) -> None:
+        if self._sessions is None:
+            return
+        ligne = LlmCall(
+            provider="gemini", model=modele[:64], role=ROLE_VOIX, purpose=demande.purpose,
+            member_id=demande.member_id, ok=erreur is None, error_kind=erreur,
+            input_tokens=u.input_tokens, output_tokens=u.output_tokens,
+            cached_input_tokens=0, cache_write_tokens=0, latency_ms=duree_ms,
+            # Le tarif de la voix n'est pas relevé ici : inconnu plutôt que deviné.
+            cost_usd_micro=tarifs.cout_usd_micro(modele, u.input_tokens, u.output_tokens, 0),
+        )
+        try:
+            async with self._sessions() as session:
+                session.add(ligne)
+                await session.commit()
+        except Exception:
+            logger.exception("[LLM] Ligne vocale NON comptée (%s).", demande.purpose)
+
     async def embed(self, demande: EmbedRequest) -> EmbedResult:
         """Des vecteurs, par le rôle `embed`. Compté comme tout appel."""
         nom, modele = self.route(Role.EMBED)
@@ -163,7 +235,7 @@ class LLMService:
                              demande.purpose)
 
     async def fermer(self) -> None:
-        for fournisseur in self._fournisseurs.values():
+        for fournisseur in [*self._fournisseurs.values(), *([self._voix] if self._voix else [])]:
             try:
                 await fournisseur.fermer()
             except Exception:  # noqa: S110 — fermeture au mieux, à l'arrêt

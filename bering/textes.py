@@ -287,6 +287,17 @@ TEXTES: dict[str, dict[str, str]] = {
         "en": "Hello{nom}! A few days ago I introduced you to {autre}. Did the meeting take "
               "place? Tell me in thirty seconds: {lien}",
     },
+    "appel_invitation": {
+        "fr": "Bonjour{nom} ! Un petit appel avec moi, quand cela vous arrange ? Une dizaine de "
+              "minutes pour prendre de vos nouvelles et voir qui pourrait vous aider. Cliquez "
+              "quand vous êtes prêt(e) (le lien est valable {jours} jours) : {lien}",
+        "nl": "Hallo{nom}! Een kort gesprek met mij, wanneer het u uitkomt? Een tiental minuten "
+              "om bij te praten en te zien wie u verder kan helpen. Klik wanneer u klaar bent "
+              "(de link is {jours} dagen geldig): {lien}",
+        "en": "Hello{nom}! A short call with me, whenever suits you? About ten minutes to catch "
+              "up and see who could help you. Click when you're ready (the link is valid for "
+              "{jours} days): {lien}",
+    },
     "retours_agreges": {
         "fr": "{n} rencontres via BeRing, jugées utiles ({moyenne}/5)",
         "nl": "{n} ontmoetingen via BeRing, nuttig bevonden ({moyenne}/5)",

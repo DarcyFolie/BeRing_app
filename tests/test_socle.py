@@ -36,6 +36,8 @@ def test_numero_masque_dans_les_journaux():
     ("Bonjour, je cherche un CFO pour ma startup", "fr"),
     ("Hallo, ik zoek een boekhouder voor mijn bedrijf", "nl"),
     ("Hi, I'm looking for a lawyer for my company", "en"),
+    ("On peut s'appeler cette semaine ?", "fr"),      # « on » est aussi anglais
+    ("Can we talk on Monday?", "en"),
     ("👍", None),
     ("", None),
 ])

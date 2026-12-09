@@ -26,6 +26,7 @@ INTENTIONS = [
     "reprise",               # veut en recevoir de nouveau
     "suppression",           # veut que ses données soient effacées
     "question_service",      # comment ça marche, qui es-tu, combien ça coûte
+    "appel",                 # veut parler de vive voix avec BeRing (un appel)
     "autre",
 ]
 
@@ -88,6 +89,8 @@ potentiel, un investisseur…). Pas une demande d'information sur le service.
 - correction_profil : il corrige ce que BeRing a retenu (« non, je suis à Gand », « je ne \
 cherche plus de CFO »).
 - confirmation_profil : il dit que le résumé de son profil est juste.
+- appel : il veut PARLER avec BeRing de vive voix (« on peut s'appeler ? », « appelle-moi »). \
+Pas un appel avec un autre membre.
 
 faits : ce que le membre dit de LUI-MÊME dans son dernier tour (pas ce qu'il cherche chez \
 les autres). « » ou [] pour tout ce qu'il ne dit pas. Ne recopie pas le profil existant ; \

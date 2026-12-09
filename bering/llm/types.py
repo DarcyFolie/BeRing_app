@@ -103,3 +103,41 @@ class EmbedResult:
     @classmethod
     def echec(cls, provider: str, model: str, kind: str) -> EmbedResult:
         return cls(ok=False, provider=provider, model=model, error_kind=kind)
+
+
+# ── La voix (phase 3) ─────────────────────────────────────────────────────────
+
+@dataclass(frozen=True)
+class VoixDemande:
+    """Une ligne vocale : une consigne, une voix, et ce qu'elle sert (compteur)."""
+    system: str
+    purpose: str
+    member_id: uuid.UUID | None = None
+    voice: str | None = None
+
+
+@dataclass(frozen=True)
+class VoixEvenement:
+    """
+    Ce que dit la ligne, dans NOS mots (aucun type du SDK ne sort d'ici) :
+
+    - `audio` : du PCM 16 bits mono à 24 kHz, à jouer tel quel ;
+    - `membre` / `bering` : un morceau de transcription (à concaténer) ;
+    - `fin_tour` : BeRing a fini de parler ;
+    - `interrompu` : le membre lui a coupé la parole (vider ce qui reste à jouer).
+    """
+    genre: Literal["audio", "membre", "bering", "fin_tour", "interrompu"]
+    audio: bytes = b""
+    texte: str = ""
+
+
+class VoixIndisponible(Exception):
+    """
+    La ligne vocale n'a pas pu s'ouvrir. Une exception, et non un résultat en
+    échec comme `complete` : une ligne est un contexte (`async with`), pas une
+    réponse. `genre` : une catégorie stable, jamais un contenu.
+    """
+
+    def __init__(self, genre: str):
+        super().__init__(genre)
+        self.genre = genre

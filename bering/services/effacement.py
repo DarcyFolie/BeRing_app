@@ -3,7 +3,7 @@ L'effacement des données d'un membre (spécification § 8, § 4.9) : il le dema
 par email, l'équipe l'exécute sur WhatsApp (« effacer +32… confirmer »).
 
 Ce qui disparaît : ses messages (et ce qui attendait dans sa boîte), son profil
-(mémoire et vecteurs compris), ses demandes, ses noms et son email, les
+(mémoire et vecteurs compris), ses appels (transcriptions et comptes rendus), ses demandes, ses noms et son email, les
 commentaires de retours sur ses rencontres, les textes des propositions où il
 figure (raisons, aperçus, raison d'un refus, commentaire de l'équipe), et les
 messages de l'équipe qui le nommaient (validations, alertes).
@@ -28,6 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from bering.db.models import (
     MATCH_ACTIFS,
+    Call,
     ConsentKind,
     Feedback,
     Match,
@@ -98,6 +99,7 @@ async def effacer(session: AsyncSession, m: Member) -> Bilan:
     demandes = (await session.execute(
         delete(MatchRequest).where(MatchRequest.member_id == m.id))).rowcount
     await session.execute(delete(MemberProfile).where(MemberProfile.member_id == m.id))
+    await session.execute(delete(Call).where(Call.member_id == m.id))
     for genre in ConsentKind:
         await membres.consentir(session, m.id, genre, accorde=False, version=VERSION,
                                 source="admin")

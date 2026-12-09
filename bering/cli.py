@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import sys
+import time
 from datetime import timedelta
 
 from sqlalchemy import func, select
@@ -23,9 +24,16 @@ from bering.config import get_settings
 from bering.core import journal, telephone
 from bering.core.temps import maintenant
 from bering.db.models import DIMENSIONS, ConsentKind, Job, JobStatus, LlmCall, Member
-from bering.llm.types import EmbedRequest, LLMMessage, LLMRequest, Role
+from bering.llm.types import (
+    EmbedRequest,
+    LLMMessage,
+    LLMRequest,
+    Role,
+    VoixDemande,
+    VoixIndisponible,
+)
 from bering.main import construire_contexte
-from bering.services import envoi, membres
+from bering.services import appels, envoi, membres
 from bering.whatsapp.client import ErreurWhatsApp
 
 VERSION_CONSENTEMENT_ADMIN = "admin-oral-2026-12"
@@ -49,7 +57,36 @@ async def llm_check(ctx, _args) -> int:
     detail = f"{len(v.vectors[0])} dimensions" if v.ok else v.error_kind
     print(f"{'OK ' if v.ok else 'ÉCHEC'} {'embed':<7} {v.provider}:{v.model:<22} "
           f"{v.latency_ms:>6} ms  entrée {v.usage.input_tokens}  {detail}")
-    return code | (0 if v.ok else 1)
+    return code | (0 if v.ok else 1) | await _voix_check(ctx)
+
+
+async def _voix_check(ctx) -> int:
+    """La voix des appels : ouvrir une ligne, faire dire un mot, la fermer (quelques centimes au plus)."""
+    if not ctx.llm.voix_disponible:
+        print("—    voix    non configurée (projet Google Cloud et Vertex requis)")
+        return 0
+    debut = time.monotonic()
+    octets = 0
+    try:
+        async with ctx.llm.voix(VoixDemande(system="Tu réponds par un seul mot.",
+                                            purpose="verification")) as ligne:
+            await ligne.texte("Dis : OK")
+
+            async def ecouter() -> None:
+                nonlocal octets
+                async for ev in ligne.evenements():
+                    octets += len(ev.audio)
+                    if ev.genre == "fin_tour":
+                        return
+            await asyncio.wait_for(ecouter(), timeout=30)
+    except (VoixIndisponible, TimeoutError) as exc:
+        print(f"ÉCHEC voix    {ctx.settings.live_model} ({ctx.settings.live_location}) : "
+              f"{getattr(exc, 'genre', 'délai')}")
+        return 1
+    ms = int((time.monotonic() - debut) * 1000)
+    print(f"{'OK ' if octets else 'ÉCHEC'} voix    {ctx.settings.live_model} "
+          f"({ctx.settings.live_location}) {ms:>6} ms  {octets} octets de son")
+    return 0 if octets else 1
 
 
 async def demo_membres(ctx, _args) -> int:
@@ -100,6 +137,20 @@ async def envoyer(ctx, args) -> int:
 async def modele(ctx, args) -> int:
     rendu = await envoi.envoyer_modele(ctx, await _membre_id(ctx, args.tel), args.nom, args.langue)
     print("Modèle envoyé :", ", ".join(rendu.wamids))
+    return 0
+
+
+async def appel(ctx, args) -> int:
+    """Un lien d'appel pour ce membre : envoyé sur WhatsApp, ou seulement affiché."""
+    membre_id = await _membre_id(ctx, args.tel)
+    if args.lien_seul:
+        async with ctx.sessions() as session:
+            code = await appels.creer(ctx, session, membre_id)
+            await session.commit()
+        print("Lien d'appel (non envoyé) :", appels.lien(ctx, code))
+        return 0
+    print("Invitation déposée (elle part si la fenêtre de 24 h est ouverte) :",
+          await appels.inviter(ctx, membre_id))
     return 0
 
 
@@ -158,6 +209,10 @@ def analyser(argv: list[str]) -> argparse.Namespace:
     t.add_argument("--tel", required=True)
     t.add_argument("--nom", default="hello_world")
     t.add_argument("--langue", default="en_US")
+    a = sous.add_parser("appel", help="inviter un membre à un appel vocal")
+    a.add_argument("--tel", required=True)
+    a.add_argument("--lien-seul", action="store_true",
+                   help="créer le lien sans l'envoyer (l'afficher seulement)")
     u = sous.add_parser("usage")
     u.add_argument("--jours", type=int, default=30)
     sous.add_parser("file")
@@ -165,7 +220,7 @@ def analyser(argv: list[str]) -> argparse.Namespace:
 
 
 COMMANDES = {"llm-check": llm_check, "demo-membres": demo_membres, "membre-ajouter": membre_ajouter, "envoyer": envoyer,
-             "modele": modele, "usage": usage, "file": etat_file}
+             "modele": modele, "appel": appel, "usage": usage, "file": etat_file}
 
 
 async def principal(argv: list[str]) -> int:

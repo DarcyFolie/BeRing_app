@@ -1,0 +1,105 @@
+/* La salle d'appel (`/appel/<code>`) : le logo en grand, qui vit avec les voix,
+   un bouton pour raccrocher, la transcription si on veut la voir. Rien d'autre.
+   Polices du système : la page ne charge rien d'ailleurs (CSP). */
+
+:root{
+  --a:#5B5CF6;
+  --b:#FF6B3D;
+  --encre:#0C0D10;
+  --encre2:#5E6470;
+  --fond:#FFFFFF;
+  --fond2:#F6F6F3;
+  --trait:#E8E8E4;
+  --rouge:#E5484D;
+  --sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  /* Le niveau des voix, posé par salle.js à chaque image (0 → 1). */
+  --voix-a:0;
+  --voix-b:0;
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  font-family:var(--sans);color:var(--encre);background:var(--fond);
+  -webkit-font-smoothing:antialiased;
+}
+
+.salle{
+  min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:1.6rem;padding:2rem 1.25rem 2.5rem;text-align:center;
+}
+
+/* ── Le logo vivant ─────────────────────────────────────────────────────── */
+
+.logo-vivant{width:min(62vw,340px);aspect-ratio:1;position:relative}
+.anneaux{width:100%;height:100%;overflow:visible}
+.anneau,.halo{transform-box:fill-box;transform-origin:center}
+.anneau{transition:transform .08s linear}
+.anneau-a{transform:scale(calc(1 + var(--voix-a) * .12))}
+.anneau-b{transform:scale(calc(1 + var(--voix-b) * .12))}
+.halo{stroke-width:9;opacity:0}
+.halo-a{stroke:var(--a);opacity:calc(var(--voix-a) * .35);transform:scale(calc(1 + var(--voix-a) * .3))}
+.halo-b{stroke:var(--b);opacity:calc(var(--voix-b) * .35);transform:scale(calc(1 + var(--voix-b) * .3))}
+
+/* Au repos (avant l'appel, en connexion) : une respiration lente. */
+.salle[data-etat="attente"] .anneaux,
+.salle[data-etat="connexion"] .anneaux{animation:respire 4.5s ease-in-out infinite}
+.salle[data-etat="connexion"] .anneau-a{animation:approche-a 1.6s ease-in-out infinite}
+.salle[data-etat="connexion"] .anneau-b{animation:approche-b 1.6s ease-in-out infinite}
+.salle.fini .anneaux{opacity:.35;filter:grayscale(.6);transition:opacity .6s,filter .6s}
+
+@keyframes respire{50%{transform:scale(1.04)}}
+@keyframes approche-a{50%{transform:translateX(6%)}}
+@keyframes approche-b{50%{transform:translateX(-6%)}}
+
+/* ── Les mots ───────────────────────────────────────────────────────────── */
+
+.etat{margin:0;max-width:30rem;font-size:1.08rem;line-height:1.5;color:var(--encre2);min-height:3em}
+
+.parties{
+  list-style:none;margin:0;padding:0;display:flex;gap:1.4rem;font-size:.85rem;color:var(--encre2);
+}
+.salle[data-etat="attente"] .parties,.salle.fini .parties{visibility:hidden}
+.parties li{display:flex;align-items:center;gap:.45rem;opacity:.5;transition:opacity .4s}
+.parties li::before{
+  content:"";width:.55rem;height:.55rem;border-radius:50%;background:var(--trait);
+  transition:background .4s;
+}
+.parties li.faite{opacity:.7}
+.parties li.faite::before{background:var(--encre2)}
+.parties li.active{opacity:1;color:var(--encre);font-weight:600}
+.parties li.active::before{background:linear-gradient(90deg,var(--a),var(--b))}
+
+/* ── Les boutons ────────────────────────────────────────────────────────── */
+
+.actions{display:flex;flex-direction:column;align-items:center;gap:.9rem}
+.btn{
+  font:inherit;font-size:1.05rem;font-weight:600;border:0;border-radius:999px;cursor:pointer;
+  padding:.95rem 2rem;min-width:13rem;
+}
+.btn:focus-visible,.lien:focus-visible{outline:3px solid var(--a);outline-offset:3px}
+.entrer{background:var(--encre);color:#fff}
+.entrer:hover{background:#25272d}
+.raccrocher{background:var(--rouge);color:#fff}
+.raccrocher:hover{background:#cf3b40}
+.raccrocher span{display:inline-block;transform:rotate(135deg);margin-right:.3rem}
+.lien{
+  font:inherit;font-size:.92rem;background:none;border:0;color:var(--encre2);cursor:pointer;
+  text-decoration:underline;text-underline-offset:3px;
+}
+[hidden]{display:none!important}
+
+/* ── La transcription ───────────────────────────────────────────────────── */
+
+.transcription{
+  width:min(100%,36rem);max-height:32vh;overflow-y:auto;text-align:left;
+  background:var(--fond2);border-radius:14px;padding:.9rem 1.1rem;font-size:.95rem;line-height:1.45;
+}
+.transcription p{margin:.35rem 0}
+.transcription b{font-weight:600}
+.transcription .bering b{color:#C2410C}
+.transcription .membre b{color:#4338CA}
+
+@media (prefers-reduced-motion:reduce){
+  .anneaux,.anneau,.halo{animation:none!important;transition:none!important}
+}
