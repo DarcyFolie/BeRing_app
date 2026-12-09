@@ -42,6 +42,13 @@ Et dans `.env` (ou `.env.prod`) : `WHATSAPP_SIMULATOR=false`,
 
    Le message « Hello World » arrive sur le téléphone. **Moitié « envoyé » de la phase 0 : faite.**
 
+   **Piège constaté le 8 décembre 2026 :**
+   - Sans moyen de paiement valide sur le compte WhatsApp Business, Meta accepte l'envoi (il rend un `wamid`) puis l'échoue en silence. Le statut `failed` porte le code 131031 « Business Account locked ».
+   - Ce blocage touche même les modèles partis du numéro de test.
+   - La cause se lit dans `GET /<WABA_ID>?fields=health_status` : erreur 141006, « error with the payment method ».
+   - Meta annonce que le blocage ne touche que les conversations ouvertes par l'entreprise. En réalité, il touche aussi la réponse LIBRE à un membre qui vient d'écrire, dans la fenêtre de 24 h : elle échoue avec le même code 131031 (essayé le 8 décembre). Rien ne sort tant qu'il n'y a pas de moyen de paiement valide. Les messages entrants, eux, arrivent.
+   - Sans webhook, les statuts se lisent sur la page de test de Meta, sous « Vérifier les webhooks de test ».
+
 ## Étape 2 — Le webhook (la moitié « reçu »)
 
 Meta n'appelle qu'une adresse **publique en HTTPS** avec un certificat valide. Deux voies :
@@ -82,6 +89,28 @@ seulement (un jeton révoqué rend le code 190 : BeRing le journalise et n'insis
 - Un numéro qui n'est **pas** déjà actif dans l'application WhatsApp (ou retiré de celle-ci).
 - Le **nom affiché** (« BeRing ») passe une revue de Meta.
 - Changer `WHATSAPP_PHONE_NUMBER_ID` ; rien d'autre ne bouge dans le code.
+
+## Ce que coûtent les messages (relevé du 8 décembre 2026)
+
+Source : la page Tarifs de la documentation Meta (mise à jour le 2 décembre 2026), et le
+calculateur de whatsappbusiness.com. La Belgique (+32) fait partie du marché « Reste de l'Europe
+de l'Ouest ». Meta ne revoit ses prix que le 1er jour d'un trimestre ; à relire avant d'en tirer
+un budget.
+
+| Ce qui part | Prix par message DISTRIBUÉ (EUR) |
+|---|---|
+| Message libre dans les 24 h (« service ») | 0,0142, au-delà de **1 000 gratuits par mois et par numéro** |
+| Modèle « utilitaire » (accueil, nouvelles) | 0,0142 (moins cher au-delà de 100 000 par mois) |
+| Modèle « marketing » | 0,049 |
+| Modèle « authentification » | 0,0142 |
+| Message reçu d'un membre | gratuit |
+
+Depuis le 1er octobre 2026, Meta facture de nouveau les messages de service et les modèles
+utilitaires envoyés en réponse ; ils étaient gratuits auparavant. La page commerciale de
+whatsappbusiness.com dit encore le contraire, mais c'est la documentation qui fait foi.
+
+La conversation est gratuite pendant la « fenêtre d'entrée gratuite » qui suit une publicité
+« clic vers WhatsApp » ou le bouton d'une Page Facebook. Un simple lien wa.me ne l'ouvre pas.
 
 ## Les modèles de message à faire approuver
 
