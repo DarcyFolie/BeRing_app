@@ -72,7 +72,11 @@
       return;
     }
     try {
-      fluxCamera = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 360 } });
+      // L'image prend la forme de l'écran : paysage sur ordinateur, portrait sur téléphone.
+      const debout = window.matchMedia("(orientation: portrait)").matches;
+      fluxCamera = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: debout ? 480 : 640 }, height: { ideal: debout ? 640 : 360 } },
+      });
     } catch (e) {
       $("etat").textContent = T.camera_refusee;
       return;

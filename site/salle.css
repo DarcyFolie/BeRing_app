@@ -183,6 +183,22 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--a);outline-offs
   .rond{width:44px;height:44px}
 }
 
+/* Votre vignette prend la forme de votre écran, comme dans Meet ou FaceTime :
+   paysage sur ordinateur, portrait sur téléphone ou tablette tenue debout. */
+@media (orientation:portrait){
+  .place-moi .vignette{width:clamp(96px,26vw,200px);aspect-ratio:3/4}
+  .place-moi .initiales{width:clamp(40px,46%,72px)}
+  .apercu{width:min(360px,80vw)}
+  .apercu .vignette{aspect-ratio:3/4}
+  .apercu .initiales{width:clamp(64px,34%,120px)}
+  .soustitres{width:calc(100% - 32px);bottom:auto;top:16px}
+}
+@media (orientation:portrait) and (max-width:760px){
+  .place-moi .vignette{width:clamp(92px,28vw,140px)}
+  .attente{padding-top:20px;gap:20px}
+  .apercu{width:min(260px,62vw)}
+}
+
 @media (prefers-reduced-motion:reduce){
   .visage,.onde,.initiales{animation:none!important;transition:none!important}
 }
