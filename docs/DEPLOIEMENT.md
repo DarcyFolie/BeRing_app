@@ -157,9 +157,11 @@ la discussion du simulateur.
    `.env.prod` ; un `up -d backend` les prend.
 2. **Le mot de passe du simulateur** (un par personne) :
    ```bash
-   docker run --rm -it httpd:2.4-alpine htpasswd -nB alex >> /root/BeRing_app/secrets/essai.htpasswd
-   docker run --rm -it httpd:2.4-alpine htpasswd -nB leo  >> /root/BeRing_app/secrets/essai.htpasswd
+   ssh -t serveur-pilote /root/BeRing_app/deploy/portail/ajouter-testeur.sh alex
+   ssh -t serveur-pilote /root/BeRing_app/deploy/portail/ajouter-testeur.sh leo
    ```
+   (Pas de `docker run -i … htpasswd -nB` à travers ssh : sans terminal propre, la touche
+   Entrée n'arrête pas la saisie et `htpasswd` lit au-delà de 256 caractères.)
 3. **Le certificat des sous-domaines**, pendant que `bloom-nginx` tient encore le port 80
    (son bloc 80 répond au défi pour tout nom) :
    ```bash

@@ -42,9 +42,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--a);outline-offs
   position:relative;z-index:2;width:100%;height:100%;border-radius:50%;overflow:hidden;
   background:#fff;transform:scale(calc(1 + var(--voix-b) * .04));transition:transform .08s linear;
 }
-/* L'image s'arrête sous le torse : on cadre la tête et les épaules, comme une
-   photo de profil, pour que la coupe ne se voie pas. */
-.visage img{display:block;width:100%;height:100%;object-fit:cover;transform:scale(1.42) translateY(5%)}
+/* L'image est déjà cadrée pour le rond (le robot entier, des antennes aux
+   pieds, inscrit dans le cercle) : aucun zoom ici, sinon il serait coupé. */
+.visage img{display:block;width:100%;height:100%;object-fit:cover}
 .onde{position:absolute;inset:0;border-radius:50%;z-index:1;pointer-events:none;
   transition:transform .08s linear,opacity .08s linear}
 .onde-b{border:5px solid var(--b);background:rgba(255,107,61,.16);

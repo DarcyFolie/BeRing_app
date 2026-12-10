@@ -280,7 +280,7 @@ CONSOLE = r"""<!doctype html>
 <body>
 <div class="tel">
   <header>
-    <img src="__SITE__/assets/bering-robot.jpg" alt="">
+    <img src="__SITE__/assets/bering-robot-tete.jpg" alt="">
     <div class="qui"><div class="nom">BeRing</div><div class="etat" id="etat">en ligne</div></div>
     <button id="menu" title="Qui suis-je ?" aria-label="Changer d'identité">&#8942;</button>
   </header>
