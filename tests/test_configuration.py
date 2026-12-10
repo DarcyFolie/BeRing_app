@@ -111,3 +111,12 @@ async def test_simulateur_monte_en_dev_test_et_essai_seulement():
 async def test_pas_de_schema_d_api_public_hors_du_dev():
     assert await _statut(reglages(app_env="dev"), "/openapi.json") == 200
     assert await _statut(reglages(**PROD_SAINE), "/openapi.json") == 404
+
+
+def test_eu_strict_vide_vaut_la_valeur_par_defaut(monkeypatch):
+    # Les fichiers d'exemple portent `EU_STRICT=` : vide = strict en staging.
+    from bering.config import Settings
+    monkeypatch.setenv("EU_STRICT", "")
+    monkeypatch.setenv("APP_ENV", "staging")
+    reglage = Settings(_env_file=None)
+    assert reglage.eu_strict is None and reglage.eu_strict_effective

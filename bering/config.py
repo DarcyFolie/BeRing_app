@@ -15,7 +15,7 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 Environment = Literal["dev", "test", "staging", "prod"]
@@ -45,6 +45,13 @@ class Settings(BaseSettings):
     # Aucune donnée de membre ne part hors de l'UE. `None` = la valeur par
     # défaut de l'environnement : stricte en staging et en production.
     eu_strict: bool | None = None
+
+    @field_validator("eu_strict", mode="before")
+    @classmethod
+    def _eu_strict_vide(cls, v):
+        # `EU_STRICT=` (vide, comme dans les fichiers d'exemple) = la valeur
+        # par défaut de l'environnement, pas une erreur de lecture.
+        return None if isinstance(v, str) and not v.strip() else v
 
     # ── L'équipe ──────────────────────────────────────────────────────────
     # Les numéros des admins (CSV, format libre : normalisés au démarrage).
