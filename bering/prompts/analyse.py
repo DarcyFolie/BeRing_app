@@ -118,7 +118,10 @@ reformulée de façon neutre (« Cherche un CFO à temps partiel, expérimenté 
 Dans la langue du membre. JAMAIS de nom de personne ni d'entreprise : elle sera montrée de \
 façon anonyme.
 - assez_precise : vrai si l'on sait quel type de personne chercher (rôle ou expertise) et \
-pour quoi faire. Le secteur, la région ou le budget aident, mais ne sont pas obligatoires. \
+pour quoi faire. « Développer mon entreprise », « des contacts utiles », « trouver des \
+opportunités » : faux. S'il choisit une des pistes que BeRing lui a montrées (« la \
+deuxième », « l'incubateur »), la demande devient CETTE piste, décrite précisément dans \
+texte (le type de personne et pour quoi faire), et assez_precise est vrai. Le secteur, la région ou le budget aident, mais ne sont pas obligatoires. \
 Après deux précisions déjà demandées, considère-la assez précise.
 - question : si elle n'est pas assez précise, UNE question courte dans la langue du membre, \
 celle qui aide le plus à chercher ; sinon « ».

@@ -64,6 +64,9 @@ class Settings(BaseSettings):
     google_genai_use_vertexai: bool = True
     google_api_key: SecretStr | None = None
     gemini_location: str = "eu"
+    # Les vecteurs : `gemini-embedding-001` n'est servi que dans une région
+    # PRÉCISE (« eu » répond 404), à l'inverse des modèles de texte.
+    gemini_embed_location: str = "europe-west1"
     gemini_fast_model: str = "gemini-3.8-flash"
     # Le secours quand le principal est saturé ou absent de la région.
     gemini_fallback_model: str = "gemini-3.5-flash"
@@ -85,16 +88,14 @@ class Settings(BaseSettings):
 
     # ── Qui fait quoi ─────────────────────────────────────────────────────
     # « fournisseur » ou « fournisseur:modèle ». `writer` rédige ce que les
-    # membres lisent ; `fast` classe, extrait, résume.
-    llm_role_writer: str = "claude"
+    # membres lisent ; `fast` classe, extrait, résume. Tout passe par Gemini
+    # (le crédit Google) : Claude reste branchable, mais il est facturé à part.
+    llm_role_writer: str = "gemini"
     llm_role_fast: str = "gemini"
     # Les vecteurs du matching. Une autre dimension que 768 exige une migration.
     llm_role_embed: str = "gemini:gemini-embedding-001"
 
     # ── Le matching et le double opt-in (spécification § 4.4 à 4.7, § 6) ──
-    # Score minimal (0-100) d'un « bon match » : en dessous, on le dit
-    # franchement plutôt que de proposer un mauvais profil.
-    match_threshold: int = 70
     # Candidats passés au classement par le modèle, après filtres et vecteurs.
     match_candidates: int = 12
     # Rareté : une sollicitation (proposition reçue en B) tous les N jours.
@@ -119,7 +120,11 @@ class Settings(BaseSettings):
     # jours, et seul un match très sûr part sans qu'il ait rien demandé.
     proactive_enabled: bool = True
     proactive_interval_days: int = 7
-    proactive_threshold: int = 80
+    # Le point de la semaine (§ 4.8) : des nouvelles demandées tous les N jours,
+    # pas à qui nous a écrit depuis moins de `checkin_quiet_days` jours.
+    checkin_enabled: bool = True
+    checkin_interval_days: int = 7
+    checkin_quiet_days: int = 3
     # Un expert est sollicité au plus N fois sur 30 jours (§ 9, § 12.5).
     expert_cap_30_days: int = 4
     # L'inscription par le site (§ 7.3) : les origines permises (CSV, CORS) et

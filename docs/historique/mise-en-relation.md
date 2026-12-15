@@ -72,3 +72,41 @@ actif ou en pause n'est pas modifié ; un membre effacé alerte l'équipe sans �
 modèle d'accueil part au plus une fois par 24 h et seulement si la personne n'a pas déjà
 écrit ; à son premier message, le prospect devient actif SANS qu'on lui redemande l'accord.
 **Tests** : `tests/test_inscription.py`.
+
+## 2026-12-15 — Le plus proche, creuser une proposition, un accueil plus poussé
+
+**Constat** : sous le seuil (70), BeRing disait seulement « personne » ; une proposition ne
+disait pas qu'on pouvait en apprendre plus, et la rédaction ne voyait que la carte courte de
+la personne proposée ; l'accueil s'arrêtait au profil minimal (quatre questions) ; le résumé
+du profil n'affichait jamais les projets.
+**Décision** : à la PREMIÈRE recherche seulement, un candidat « plausible » est proposé
+comme « le plus proche » (les seuils de cette entrée ont été remplacés par des verdicts, voir
+plus bas), en le disant, la demande restant ouverte
+(`proposition_proche`) ; le classement motive alors ce qui colle ET ce qui diffère. Chaque
+proposition (A, proactive, B) invite à poser des questions ; la situation donne au rédacteur
+la fiche anonyme complète (apports, besoins, projets), toujours sous la garde d'anonymat.
+L'accueil pose six questions (rôle, secteur, région, projets, besoins, apports), chacune une
+fois au plus, un champ déjà dit n'en appelant pas ; le résumé part ensuite. Le résumé montre
+les projets (« En ce moment »).
+**Tests** : `tests/test_matching.py` (le plus proche), `tests/test_orchestrateur.py`.
+
+## 2026-12-15 — Plus de score : un verdict, un lien, et la demande vague qui explore
+
+**Constat** : un score sur 100 et des seuils (70, 55, 80) disaient mal ce qui compte : le
+membre qui demande « un investisseur spécialisé énergie » veut un investisseur, pas un expert
+de l'énergie ; le proactif ne regardait que les besoins déclarés, pas ce qui est utile à une
+entreprise de ce secteur et de ce stade ; une demande vague recevait une question, ou un profil.
+**Décision** (choix de l'équipe) : le classement rend un VERDICT — « exact » (le type demandé
+et toutes les précisions), « proche » (le type demandé, une précision manque, dite dans
+`manque`) — et un LIEN (client, partenaire, fournisseur, expert, investisseur, accompagnement,
+pair). Le TYPE demandé est un critère dur : un autre type n'est jamais rendu. Un « exact » est
+proposé ; sinon, à la première recherche, le « proche » en disant ce qui manque ; sinon « je
+n'ai personne ». Le proactif cherche dans les deux sens (`matching.dans_les_deux_sens` : qui
+apporte ce qu'il cherche, qui cherche ce qu'il apporte) et ne propose qu'un « exact ». Une
+demande VAGUE, la première fois, n'est pas proposée : la tâche `explorer` montre au plus trois
+pistes en une ligne (le lien et une accroche anonyme), il choisit celle à creuser ; rien n'est
+réservé ni sollicité, aucune carte n'est grillée. `matches.score` garde le verdict en rang
+(2 exact, 1 proche). Le cercle de démonstration passe à 28 membres (investisseurs, incubateur,
+accélérateur, grands acheteurs, agence export, banque), noms inventés.
+**Tests** : `tests/test_matching.py`, `tests/test_proactif.py`, banc `test_classement`,
+`test_classement_proactif`, `test_demande_vague_puis_une_piste_creusee`.

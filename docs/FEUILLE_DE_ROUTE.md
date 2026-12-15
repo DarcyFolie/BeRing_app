@@ -19,7 +19,7 @@ liste à cocher), ce qui demande une adresse HTTPS publique → le déploiement 
   une proposition) ; les actions décidées par le code ; réponse rédigée par Claude.
 - **Profil** (`member_profiles`) : sources `ia` < `membre` < `admin` ; un fait déclaré s'écrit,
   une déduction s'ajoute, une correction remplace ; le résumé est montré au membre pour
-  confirmation. Accueil EN TEXTE : quatre questions (rôle, secteur, région, apports), une par
+  confirmation. Accueil EN TEXTE : six questions (rôle, secteur, région, projets, besoins, apports), une par
   tour, jamais deux fois — c'est l'alternative en texte à l'appel d'onboarding (§ 12.7).
 - **Consentements** : les quatre accords donnés d'un clic, horodatés et versionnés ; rien ne se
   retient avant l'accord (sauf le message, pour y répondre ensuite).

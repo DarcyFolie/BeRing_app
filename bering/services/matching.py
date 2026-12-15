@@ -9,11 +9,15 @@ vraiment aider — ou dire franchement qu'on n'a personne.
    profil suffisant.
 2. **Recherche sémantique** : les candidats rangés par distance cosinus entre
    ce qu'ils APPORTENT et ce que la demande CHERCHE.
-3. **Classement par le modèle** (Claude) sur des fiches SANS nom ni entreprise :
-   un score, une raison pour A, une raison pour B, et l'aperçu anonyme de
-   chacun écrit dans la langue de l'autre.
-4. **Seuil** (`match_threshold`) : en dessous, pas de proposition ; à la
-   première recherche, on le dit à A, avec une piste voisine s'il y en a une.
+3. **Classement par le modèle** sur des fiches SANS nom ni entreprise : un
+   VERDICT (« exact » : le type demandé et toutes les précisions ; « proche » :
+   le type demandé, une précision manque), le lien (client, expert,
+   investisseur…), une raison pour A, une raison pour B, et l'aperçu anonyme
+   de chacun écrit dans la langue de l'autre. Le type de personne demandé est
+   un critère DUR : un autre type n'est jamais rendu.
+4. **Décision** : un « exact » est proposé ; sinon, à la première recherche
+   seulement, le « proche » est proposé en disant ce qui manque ; sinon, on le
+   dit à A, avec une piste voisine s'il y en a une.
 
 Chaque texte écrit par le modèle passe la garde d'anonymat (`profil.fuite`)
 avant de partir : un candidat dont la raison trahirait l'identité est écarté.
@@ -72,10 +76,15 @@ class Candidat:
     retours: retours.Agregat | None = None
 
 
+RANG_VERDICT = classement.RANG_VERDICT
+
+
 @dataclass(frozen=True)
 class Choix:
     candidat: Candidat
-    score: int
+    verdict: str          # « exact » ou « proche » (prompts/classement)
+    lien: str             # client, partenaire, expert, investisseur…
+    manque: str           # pour « proche » : ce qui le sépare de la demande
     raison_a: str
     raison_b: str
     apercu_a: str
@@ -116,8 +125,12 @@ def sollicites(cap_days: int):
 
 
 async def candidats(ctx: Contexte, session: AsyncSession, a: Member,
-                    vecteur: list[float] | None) -> list[Candidat]:
-    """Les filtres stricts, puis l'ordre sémantique. Au plus `match_candidates`."""
+                    vecteur: list[float] | None, *, sur: str = "offers") -> list[Candidat]:
+    """
+    Les filtres stricts, puis l'ordre sémantique. Au plus `match_candidates`.
+    `sur` : le vecteur de A comparé à ce que les candidats APPORTENT (`offers`,
+    une demande) ou à ce qu'ils CHERCHENT (`needs` : des clients pour A).
+    """
     s = ctx.settings
     limite = maintenant() - timedelta(days=s.cap_days)
     deja = (select(Match.member_b_id).where(Match.member_a_id == a.id)
@@ -140,8 +153,10 @@ async def candidats(ctx: Contexte, session: AsyncSession, a: Member,
                # Les catégories en clair ; le reste (chiffré) se vérifie après lecture.
                MemberProfile.sector.is_not(None), MemberProfile.region.is_not(None)))
     if vecteur is not None:
+        colonne = (MemberProfile.needs_embedding if sur == "needs"
+                   else MemberProfile.offers_embedding)
         requete = requete.order_by(
-            MemberProfile.offers_embedding.cosine_distance(vecteur).asc().nulls_last(),
+            colonne.cosine_distance(vecteur).asc().nulls_last(),
             MemberProfile.updated_at.desc())
     else:
         requete = requete.order_by(MemberProfile.updated_at.desc())
@@ -172,11 +187,36 @@ async def _vecteur(ctx: Contexte, demande: MatchRequest) -> list[float] | None:
     return vecteur
 
 
+def _vec(valeur) -> list[float] | None:
+    return list(valeur) if valeur is not None else None
+
+
+async def dans_les_deux_sens(ctx: Contexte, session: AsyncSession, a: Member,
+                             pa: MemberProfile) -> list[Candidat]:
+    """
+    Sans demande précise (proactif, exploration) : ceux qui apportent ce que A
+    cherche, ET ceux qui cherchent ce que A apporte (ses clients potentiels),
+    alternés, sans doublon. Au plus `match_candidates`.
+    """
+    besoins = await candidats(ctx, session, a, _vec(pa.needs_embedding))
+    clients = await candidats(ctx, session, a, _vec(pa.offers_embedding), sur="needs")
+    vus: set[uuid.UUID] = set()
+    sortie: list[Candidat] = []
+    alternes = [c for paire in zip(besoins, clients, strict=False) for c in paire]
+    for c in alternes + besoins + clients:
+        if c.membre.id not in vus:
+            vus.add(c.membre.id)
+            sortie.append(c)
+    return sortie[:ctx.settings.match_candidates]
+
+
 async def classer(ctx: Contexte, besoin: str, a: Member, pa: MemberProfile,
-                  liste: list[Candidat], *, proactif: bool = False) -> tuple[list[Choix], str]:
+                  liste: list[Candidat], *, mode: str = "demande") -> tuple[list[Choix], str]:
     """
     Le classement par le modèle, filtré par la garde d'anonymat. `besoin` : le
-    texte de la demande, ou (proactif) les besoins du profil. Rend (choix, piste).
+    texte de la demande, ou (proactif) les besoins du profil. `mode` : demande,
+    proactif ou exploration (prompts/classement). Rend (choix, piste), les
+    « exact » d'abord.
     """
     etiquettes = {f"C{i}": c for i, c in enumerate(liste, start=1)}
     la = membres.langue(a)
@@ -186,9 +226,9 @@ async def classer(ctx: Contexte, besoin: str, a: Member, pa: MemberProfile,
         [(e, membres.langue(c.membre),
           citer(profil.fiche_anonyme(c.profil, retours.ligne(c.retours, "fr")),
                 f"fiche anonyme du candidat {e}", 3000))
-         for e, c in etiquettes.items()], proactif=proactif)
+         for e, c in etiquettes.items()], mode=mode)
     r = await ctx.llm.complete(Role.WRITER, LLMRequest(
-        system=classement.systeme(), messages=[LLMMessage("user", message)],
+        system=classement.systeme(mode), messages=[LLMMessage("user", message)],
         purpose="classement", member_id=a.id, max_output_tokens=12000,
         json_schema=classement.SCHEMA, effort="medium"))
     if not r.ok or r.data is None:
@@ -200,10 +240,11 @@ async def classer(ctx: Contexte, besoin: str, a: Member, pa: MemberProfile,
         candidat = etiquettes.get(str(item.get("candidat", "")).strip().upper())
         if candidat is None or any(c.candidat is candidat for c in choix):
             continue
-        try:
-            score = max(0, min(100, int(item.get("score", 0))))
-        except (TypeError, ValueError):
+        verdict = str(item.get("verdict") or "")
+        lien = str(item.get("lien") or "")
+        if verdict not in RANG_VERDICT or lien not in classement.LIENS:
             continue
+        manque = "" if verdict == "exact" else str(item.get("manque") or "").strip()[:200]
         textes = {k: str(item.get(k) or "").strip()[:600]
                   for k in ("raison_a", "raison_b", "apercu_a", "apercu_b")}
         if not all(textes.values()):
@@ -213,8 +254,11 @@ async def classer(ctx: Contexte, besoin: str, a: Member, pa: MemberProfile,
                 or profil.fuite(textes["raison_b"] + "\n" + textes["apercu_a"], taire_a)):
             logger.warning("[matching] Candidat écarté : un texte aurait trahi une identité.")
             continue
-        choix.append(Choix(candidat, score, **textes))
-    choix.sort(key=lambda c: c.score, reverse=True)
+        if manque and profil.fuite(manque, taire_b):
+            manque = ""
+        choix.append(Choix(candidat, verdict, lien, manque, **textes))
+    # Les « exact » d'abord ; le tri est stable : l'ordre du modèle est gardé.
+    choix.sort(key=lambda c: RANG_VERDICT[c.verdict], reverse=True)
 
     piste = str(r.data.get("piste") or "").strip()[:400]
     tous = [x for c in liste for x in profil.identifiants(c.membre, c.profil)]
@@ -224,14 +268,17 @@ async def classer(ctx: Contexte, besoin: str, a: Member, pa: MemberProfile,
 
 
 async def proposer_a(ctx: Contexte, session: AsyncSession, demande: MatchRequest | None,
-                     a: Member, choix: Choix) -> Match:
-    """La proposition anonyme à A (sans `demande` : proposition proactive), et son expiration."""
+                     a: Member, choix: Choix, *, proche: bool = False) -> Match:
+    """
+    La proposition anonyme à A (sans `demande` : proposition proactive), et son
+    expiration. `proche` : pas le bon profil, le plus proche — annoncé comme tel.
+    """
     b, pb = choix.candidat.membre, choix.candidat.profil
     la = membres.langue(a)
     match = Match(id=uuid.uuid4(), code=await nouveau_code(session),
                   request_id=demande.id if demande else None,
                   member_a_id=a.id, member_b_id=b.id, status=MatchStatus.PROPOSED_A,
-                  score=choix.score, reason_a=choix.raison_a, reason_b=choix.raison_b,
+                  score=RANG_VERDICT[choix.verdict], reason_a=choix.raison_a, reason_b=choix.raison_b,
                   preview_a=choix.apercu_a, preview_b=choix.apercu_b,
                   proposed_a_at=maintenant())
     session.add(match)
@@ -240,7 +287,8 @@ async def proposer_a(ctx: Contexte, session: AsyncSession, demande: MatchRequest
     carte = profil.carte_proposition(pb, choix.apercu_b, la,
                                      retours.ligne(choix.candidat.retours, la))
     envoi.deposer(session, a.id,
-                  t("proposition_a" if demande else "proposition_proactive", la, carte=carte,
+                  t("proposition_proactive" if demande is None else
+                    "proposition_proche" if proche else "proposition_a", la, carte=carte,
                     raison=choix.raison_a, code=match.code),
                   [(f"a:oui:{match.code}", t("bouton_a_oui", la)),
                    (f"a:non:{match.code}", t("bouton_a_non", la))],
@@ -268,17 +316,21 @@ async def chercher(ctx: Contexte, payload: dict[str, Any]) -> None:
     async with ctx.sessions() as session:
         liste = await candidats(ctx, session, a, vecteur)
     choix, piste = await classer(ctx, demande.body, a, pa, liste) if liste else ([], "")
-    retenu = next((c for c in choix if c.score >= ctx.settings.match_threshold), None)
-    logger.info("[matching] Demande %s : %d candidat(s), meilleur score %s, %s.", demande_id,
-                len(liste), choix[0].score if choix else "—",
-                "proposition" if retenu else "pas de bon match")
+    retenu = next((c for c in choix if c.verdict == "exact"), None)
+    # Le plus proche (le bon type, une précision manque), seulement à la première
+    # recherche : ensuite, on attend le bon profil (un nouveau membre relance, § 6.3).
+    proche = retenu is None and premiere and bool(choix)
+    if proche:
+        retenu = choix[0]
+    logger.info("[matching] Demande %s : %d candidat(s), %s.", demande_id, len(liste),
+                "le plus proche" if proche else "proposition" if retenu else "pas de bon match")
 
     async with ctx.sessions() as session:
         demande = await session.get(MatchRequest, demande_id, with_for_update=True)
         if demande is None or demande.status != RequestStatus.OPEN:
             return   # annulée ou expirée pendant la recherche
         if retenu is not None:
-            await proposer_a(ctx, session, demande, a, retenu)
+            await proposer_a(ctx, session, demande, a, retenu, proche=proche)
         elif premiere:
             la = membres.langue(a)
             envoi.deposer(session, a.id, t("pas_de_match", la,
@@ -286,6 +338,43 @@ async def chercher(ctx: Contexte, payload: dict[str, Any]) -> None:
         else:
             await session.commit()
             return
+        await session.commit()
+    await envoi.expedier(ctx, a.id)
+
+
+MAX_PISTES = 3
+
+
+async def explorer(ctx: Contexte, payload: dict[str, Any]) -> None:
+    """
+    Gestionnaire de `explorer` : une demande VAGUE (« développer mon
+    entreprise »). On ne propose personne : on montre à A, en une ligne
+    chacune, les pistes que le cercle lui offre (un client, un programme, un
+    expert…), et il choisit celle à creuser. Rien n'est réservé ni sollicité :
+    aucune carte n'est grillée. Sa réponse précise la demande (tour ordinaire).
+    """
+    demande_id = uuid.UUID(payload["request_id"])
+    async with ctx.sessions() as session:
+        demande = await session.get(MatchRequest, demande_id)
+        if demande is None or demande.status != RequestStatus.DRAFT:
+            return
+        a = await session.get(Member, demande.member_id)
+        if a is None or a.status != MemberStatus.ACTIVE:
+            return
+        pa = await profil.obtenir(session, a.id)
+        liste = await dans_les_deux_sens(ctx, session, a, pa)
+        await session.commit()
+    choix, _piste = (await classer(ctx, demande.body, a, pa, liste, mode="exploration")
+                     if liste else ([], ""))
+    la = membres.langue(a)
+    lignes = [f"• {t('lien_' + c.lien, la)} : {c.apercu_b}" for c in choix[:MAX_PISTES]]
+    logger.info("[matching] Demande vague %s : %d piste(s).", demande_id, len(lignes))
+    async with ctx.sessions() as session:
+        demande = await session.get(MatchRequest, demande_id, with_for_update=True)
+        if demande is None or demande.status != RequestStatus.DRAFT:
+            return   # précisée, ou annulée, pendant l'exploration
+        envoi.deposer(session, a.id, t("pistes", la, lignes="\n".join(lignes)) if lignes
+                      else t("pistes_aucune", la))
         await session.commit()
     await envoi.expedier(ctx, a.id)
 

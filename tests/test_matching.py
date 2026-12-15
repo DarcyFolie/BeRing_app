@@ -37,7 +37,8 @@ SOPHIE, PIETER, MARC, HANNAH = "32499000101", "32499000102", "32499000103", "324
 CFO = "Cherche un CFO à temps partiel pour préparer une levée de fonds seed"
 
 
-def classer(*mots: str, score: int = 85, piste: str = "", **textes: str):
+def classer(*mots: str, verdict: str = "exact", lien: str = "expert", manque: str = "",
+            piste: str = "", **textes: str):
     """Classe les candidats dont la fiche contient ces mots, dans l'ordre des mots."""
     defaut = {"raison_a": "Elle a mené plusieurs levées seed.",
               "raison_b": "Une levée seed comme celles que vous accompagnez.",
@@ -51,13 +52,15 @@ def classer(*mots: str, score: int = 85, piste: str = "", **textes: str):
         for mot in mots:
             for etiquette, fiche in blocs:
                 if mot.lower() in fiche.lower() and etiquette not in [x["candidat"] for x in sortie]:
-                    sortie.append({"candidat": etiquette, "score": score, **defaut})
+                    sortie.append({"candidat": etiquette, "verdict": verdict, "lien": lien,
+                                   "manque": manque, **defaut})
         return {"classement": sortie, "piste": piste}
     return regle
 
 
 async def _cercle(ctx, *, vecteurs: bool = True) -> dict[str, Member]:
-    ids = await demo.semer(ctx)
+    # Les dix-sept premiers : les filtres et le plafond de candidats s'éprouvent sur eux.
+    ids = await demo.semer(ctx, demo.CERCLE[:17])
     if vecteurs:
         await demo.vecteurs(ctx, ids)
     async with ctx.sessions() as session:
@@ -90,7 +93,7 @@ async def test_proposition_anonyme_a_a(ctx, client):
     await _chercher(ctx, d)
 
     [m] = await _matchs(ctx)
-    assert (m.status, m.member_b_id, m.score) == (MatchStatus.PROPOSED_A, cercle[SOPHIE].id, 85)
+    assert (m.status, m.member_b_id, m.score) == (MatchStatus.PROPOSED_A, cercle[SOPHIE].id, 2)
     [proposition] = await sortants(client)
     assert proposition["body"].startswith("J'ai peut-être quelqu'un pour vous")
     assert "Une CFO indépendante, spécialiste des levées." in proposition["body"]
@@ -174,8 +177,8 @@ async def test_filtres_stricts(ctx):
 
 async def test_sous_le_seuil_on_le_dit_franchement(ctx, client):
     s = brancher(ctx)
-    s.regle("classement", classer("levées", score=55,
-                                  piste="Un réseau de business angels comme BeAngels."))
+    # Personne du type demandé : le classement ne rend rien, sauf une piste.
+    s.regle("classement", classer(piste="Un réseau de business angels comme BeAngels."))
     await _cercle(ctx)
     a = await adherent(ctx)
     d = await demande_ouverte(ctx, a.id, CFO)
@@ -186,6 +189,33 @@ async def test_sous_le_seuil_on_le_dit_franchement(ctx, client):
         "piste", "fr", piste="Un réseau de business angels comme BeAngels."))
     async with ctx.sessions() as session:
         assert (await session.get(MatchRequest, d.id)).status == RequestStatus.OPEN
+
+
+async def test_sans_bon_match_le_plus_proche_annonce_comme_tel(ctx, client):
+    s = brancher(ctx)
+    s.regle("classement", classer("levées de fonds seed", verdict="proche",
+                                  manque="pas spécialisée seed"))
+    cercle = await _cercle(ctx)
+    a = await adherent(ctx)
+    d = await demande_ouverte(ctx, a.id, CFO)
+    await _chercher(ctx, d)
+    [m] = await _matchs(ctx)
+    assert (m.status, m.member_b_id) == (MatchStatus.PROPOSED_A, cercle[SOPHIE].id)
+    [proposition] = await sortants(client)
+    assert proposition["body"].startswith("Je n'ai pas encore exactement le profil")
+    assert "je garde votre demande ouverte" in proposition["body"]
+    assert "Demandez-moi" in proposition["body"]
+    assert [b["id"] for b in proposition["buttons"]] == [f"a:oui:{m.code}", f"a:non:{m.code}"]
+
+
+async def test_le_plus_proche_seulement_a_la_premiere_recherche(ctx, client):
+    s = brancher(ctx)
+    s.regle("classement", classer("levées de fonds seed", verdict="proche",
+                                  manque="pas spécialisée seed"))
+    await _cercle(ctx)
+    a = await adherent(ctx)
+    await _chercher(ctx, await demande_ouverte(ctx, a.id, CFO), premiere=False)
+    assert await _matchs(ctx) == [] and await sortants(client) == []
 
 
 async def test_recherche_suivante_silencieuse(ctx, client):
@@ -202,7 +232,7 @@ async def test_un_texte_qui_trahirait_b_ecarte_le_candidat(ctx, client):
 
     def regle(demande):
         sortie = sophie_trahie(demande)
-        sortie["classement"] += classer("Horizon Europe", score=75)(demande)["classement"]
+        sortie["classement"] += classer("Horizon Europe")(demande)["classement"]
         return sortie
 
     s.regle("classement", regle)
@@ -213,13 +243,13 @@ async def test_un_texte_qui_trahirait_b_ecarte_le_candidat(ctx, client):
     assert m.member_b_id == cercle[HANNAH].id      # Sophie écartée malgré son meilleur score
 
 
-async def test_un_candidat_inconnu_ou_un_score_absurde_est_ignore(ctx, client):
+async def test_un_candidat_inconnu_ou_un_verdict_absurde_est_ignore(ctx, client):
     s = brancher(ctx)
+    textes = {"raison_a": "x", "raison_b": "x", "apercu_a": "x", "apercu_b": "x", "manque": ""}
     s.regle("classement", {"classement": [
-        {"candidat": "C99", "score": 95, "raison_a": "x", "raison_b": "x", "apercu_a": "x",
-         "apercu_b": "x"},
-        {"candidat": "C1", "score": "beaucoup", "raison_a": "x", "raison_b": "x",
-         "apercu_a": "x", "apercu_b": "x"}], "piste": ""})
+        {"candidat": "C99", "verdict": "exact", "lien": "expert", **textes},
+        {"candidat": "C1", "verdict": "peut-être", "lien": "expert", **textes},
+        {"candidat": "C2", "verdict": "exact", "lien": "ami", **textes}], "piste": ""})
     await _cercle(ctx)
     a = await adherent(ctx)
     await _chercher(ctx, await demande_ouverte(ctx, a.id, CFO))
@@ -261,3 +291,42 @@ async def test_un_profil_complete_revoit_les_demandes_ouvertes(ctx, client):
     await matching.plonger(ctx, {"member_id": str(cercle[SOPHIE].id)})
     assert ("chercher", {"request_id": str(d.id), "premiere": False}) in await taches_en_attente(ctx)
     assert s.vecteurs
+
+
+async def test_demande_vague_les_pistes_sans_griller_de_carte(ctx, client):
+    s = brancher(ctx)
+    s.regle("classement", classer("levées de fonds seed", lien="investisseur",
+                                  apercu_b="Une spécialiste des levées seed"))
+    cercle = await _cercle(ctx)
+    a = await adherent(ctx)
+    async with ctx.sessions() as session:
+        d = MatchRequest(id=uuid.uuid4(), member_id=a.id, status=RequestStatus.DRAFT,
+                         body="Développer mon entreprise", clarifications=1)
+        session.add(d)
+        await session.commit()
+    await matching.explorer(ctx, {"request_id": str(d.id)})
+    [message] = await sortants(client)
+    assert message["body"] == t("pistes", "fr",
+                                lignes="• Un investisseur : Une spécialiste des levées seed")
+    assert not message["buttons"]
+    [appel] = s.appels("classement")
+    assert "demande VAGUE" in appel.system
+    # Rien de réservé ni de sollicité : Sophie reste candidate pour les autres.
+    assert await _matchs(ctx) == []
+    assert SOPHIE in await _candidats(ctx, a)
+    assert cercle[SOPHIE].id
+    async with ctx.sessions() as session:
+        assert (await session.get(MatchRequest, d.id)).status == RequestStatus.DRAFT
+
+
+async def test_demande_vague_sans_piste_on_demande_le_type(ctx, client):
+    brancher(ctx)
+    await _cercle(ctx)
+    a = await adherent(ctx)
+    async with ctx.sessions() as session:
+        d = MatchRequest(id=uuid.uuid4(), member_id=a.id, status=RequestStatus.DRAFT,
+                         body="Développer mon entreprise", clarifications=1)
+        session.add(d)
+        await session.commit()
+    await matching.explorer(ctx, {"request_id": str(d.id)})
+    assert [m["body"] for m in await sortants(client)] == [t("pistes_aucune", "fr")]

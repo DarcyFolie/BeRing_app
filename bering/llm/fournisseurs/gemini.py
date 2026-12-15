@@ -35,8 +35,11 @@ FINS_REFUS = {"SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION"}
 class Gemini:
     nom = "gemini"
 
-    def __init__(self, client: Any, modele_par_defaut: str, secours: str | None):
+    def __init__(self, client: Any, modele_par_defaut: str, secours: str | None,
+                 client_vecteurs: Any = None):
         self.client = client
+        # Les vecteurs ont leur propre région sur Vertex (voir GEMINI_EMBED_LOCATION).
+        self.client_vecteurs = client_vecteurs or client
         self.modele_par_defaut = modele_par_defaut
         self.secours = secours
 
@@ -48,12 +51,19 @@ class Gemini:
                 return None
             client = genai.Client(vertexai=True, project=settings.google_cloud_project,
                                   location=settings.gemini_location, http_options=options)
+            vecteurs = None
+            if settings.gemini_embed_location != settings.gemini_location:
+                vecteurs = genai.Client(vertexai=True, project=settings.google_cloud_project,
+                                        location=settings.gemini_embed_location,
+                                        http_options=options)
         else:
             cle = secret(settings.google_api_key)
             if not cle:
                 return None
             client = genai.Client(api_key=cle, http_options=options)
-        return cls(client, settings.gemini_fast_model, settings.gemini_fallback_model or None)
+            vecteurs = None
+        return cls(client, settings.gemini_fast_model, settings.gemini_fallback_model or None,
+                   vecteurs)
 
     async def complete(self, modele: str, demande: LLMRequest) -> LLMResult:
         resultat, code = await self._appel(modele, demande)
@@ -108,7 +118,7 @@ class Gemini:
                                           output_dimensionality=demande.dimensions)
         try:
             reponses = await asyncio.gather(*(
-                self.client.aio.models.embed_content(model=modele, contents=texte, config=config)
+                self.client_vecteurs.aio.models.embed_content(model=modele, contents=texte, config=config)
                 for texte in demande.texts))
         except genai_errors.APIError as exc:
             code = getattr(exc, "code", None)
@@ -132,9 +142,12 @@ class Gemini:
                            usage=Usage(input_tokens=jetons))
 
     async def fermer(self) -> None:
-        aclose = getattr(self.client.aio, "aclose", None)
-        if aclose is not None:
-            await aclose()
+        clients = [self.client] + ([self.client_vecteurs]
+                                   if self.client_vecteurs is not self.client else [])
+        for client in clients:
+            aclose = getattr(client.aio, "aclose", None)
+            if aclose is not None:
+                await aclose()
 
 
 def _usage(reponse: Any) -> Usage:

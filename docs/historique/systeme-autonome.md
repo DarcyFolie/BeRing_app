@@ -43,3 +43,15 @@ les propositions réduites à leurs dates (le plafond et l'historique de l'autre
 Les messages de l'équipe qui portaient son numéro (validations, alertes, fiches) partent aussi :
 ils le nommaient. **Vérifié** : sans l'effacement chez l'équipe, ou sans prévenir B,
 `test_effacer_demande_confirmation_puis_efface` rougit.
+
+## 2026-12-15 — Le point de la semaine, par message
+
+**Décision** : une ronde quotidienne (`ronde_nouvelles`) choisit les demandeurs et hybrides
+actifs, accueil terminé, inscrits et sans point depuis `checkin_interval_days` (7) jours, et
+silencieux depuis `checkin_quiet_days` (3). Le rédacteur écrit une question personnalisée
+(`prompts/nouvelles`), un texte fixe la remplace s'il est en panne ; la phrase fixe qui
+propose un appel (« demandez-le-moi ») termine le message : la demande suit le chemin de
+l'intention `appel`. La réponse est un tour ordinaire, dont la situation rappelle que le point
+a été demandé (rebondir, proposer de chercher si un besoin apparaît). `member_profiles.checkin_at`
+espace les points. Hors de la fenêtre de 24 h, la boîte attend (modèle « nouvelles »).
+**Tests** : `tests/test_nouvelles.py`.

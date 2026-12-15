@@ -72,7 +72,7 @@ async def test_une_proposition_proactive_evidente(ctx, client):
     assert proposition["body"].startswith("Je pensais à vous 👇")
     assert [b["id"] for b in proposition["buttons"]] == [f"a:oui:{m.code}", f"a:non:{m.code}"]
     [classement] = s.appels("classement")
-    assert "A n'a RIEN demandé" in classement.messages[0].content
+    assert "n'a RIEN demandé" in classement.system
     assert BESOIN in classement.messages[0].content
     async with ctx.sessions() as session:
         assert (await session.get(MemberProfile, a.id)).proactive_checked_at is not None
@@ -89,8 +89,8 @@ async def test_une_proposition_proactive_evidente(ctx, client):
 
 async def test_sous_le_seuil_proactif_on_se_tait(ctx, client):
     s = brancher(ctx)
-    # Assez pour une demande (`match_threshold`), pas pour une proposition non sollicitée.
-    s.regle("classement", classer("levées de fonds seed", score=75))
+    # Utile, mais pas assez concret pour une proposition non sollicitée.
+    s.regle("classement", classer("levées de fonds seed", verdict="proche"))
     await _cercle(ctx)
     a = await _chercheur(ctx)
     await proactif.chercher(ctx, {"member_id": str(a.id)})

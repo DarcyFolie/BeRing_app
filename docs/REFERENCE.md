@@ -76,7 +76,7 @@ docker compose exec backend alembic check     # doit dire « No new upgrade oper
 
 ```bash
 docker compose exec backend python -m bering.cli llm-check       # writer, fast, vecteurs ET voix
-docker compose exec backend python -m bering.cli demo-membres    # dev : 17 membres fictifs (+32 499 00 01 01 à 17)
+docker compose exec backend python -m bering.cli demo-membres    # dev : 28 membres fictifs (+32 499 00 01 01 à 29)
 docker compose exec backend python -m bering.cli membre-ajouter --tel "+32 470 12 34 56" --prenom Camille --langue fr --accord
 docker compose exec backend python -m bering.cli modele --tel "+32 470 12 34 56"            # hello_world
 docker compose exec backend python -m bering.cli envoyer --tel "+32 470 12 34 56" --texte "…"  # fenêtre de 24 h

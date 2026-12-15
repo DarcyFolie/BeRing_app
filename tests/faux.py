@@ -59,6 +59,7 @@ class Scenario:
             "classement": lambda d: {"classement": [], "piste": ""},
             "relais_refus": lambda d: "Le moment ne s'y prête pas pour cette personne.",
             "memoire": lambda d: "- Prépare une levée seed pour Verdure.",
+            "nouvelles": lambda d: "Bonjour Camille ! Où en est votre levée seed ?",
         }
         self.demandes: list[LLMRequest] = []
         self.pannes: set[str] = set()

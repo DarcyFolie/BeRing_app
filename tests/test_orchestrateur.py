@@ -77,10 +77,10 @@ async def test_question_restee_sans_reponse_pas_reposee_puis_resume(ctx, client)
     s.regle("analyse_tour", analyse("info_profil", faits={"role": "fondatrice"}))
     await _tour(ctx, client, "Je suis fondatrice")
     s.regle("analyse_tour", analyse("salutation"))
-    for _ in range(3):
+    for _ in range(5):
         await _tour(ctx, client, "Merci")
     p = await _profil(ctx)
-    assert p.asked_fields == ["sector", "region", "offers"]
+    assert p.asked_fields == ["sector", "region", "projects", "needs", "offers"]
     assert p.summary_sent_at is not None          # tout a été demandé une fois : le résumé part
     *_, redaction, resume = await sortants(client)
     assert redaction["body"] == "Réponse rédigée."
@@ -135,19 +135,24 @@ async def test_demande_floue_deux_precisions_au_plus(ctx, client):
     await _tour(ctx, client, "Je cherche quelqu'un pour la finance")
     [d] = await _demandes(ctx)
     assert (d.status, d.clarifications) == (RequestStatus.DRAFT, 1)
-    assert "Pose-lui cette question sur sa demande : « Pour quoi faire ? »" in \
-        s.appels("reponse_membre")[-1].system
+    # Vague la première fois : pas de question, les pistes du cercle (ici : aucune).
+    redaction = s.appels("reponse_membre")[-1].system
+    assert "Ne pose aucune question" in redaction and "Pour quoi faire" not in redaction
+    assert "question suivante de l'accueil" not in redaction
+    assert (await sortants(client))[-1]["body"] == t("pistes_aucune", "fr")
 
     s.regle("analyse_tour", analyse("precision_demande", demande={
         "texte": "Cherche quelqu'un pour une levée", "assez_precise": False,
         "question": "Quel montant ?"}))
     await _tour(ctx, client, "Pour une levée")
+    assert "Pose-lui cette question sur sa demande : « Quel montant ? »" in \
+        s.appels("reponse_membre")[-1].system
     s.regle("analyse_tour", analyse("precision_demande", demande={
         "texte": "Cherche quelqu'un pour une levée, montant à voir", "assez_precise": False,
         "question": "Quel calendrier ?"}))
     await _tour(ctx, client, "Je ne sais pas encore")
     [d] = await _demandes(ctx)
-    # Deux questions posées : la troisième n'est pas posée, la recherche part.
+    # Les pistes puis une question : la troisième n'est pas posée, la recherche part.
     assert (d.status, d.clarifications, d.body) == (
         RequestStatus.OPEN, 2, "Cherche quelqu'un pour une levée, montant à voir")
     assert ("expirer_demande", {"request_id": str(d.id)}) in await taches_en_attente(ctx)
@@ -303,3 +308,13 @@ async def test_annuler_sa_demande(ctx, client):
     [d] = await _demandes(ctx)
     assert d.status == RequestStatus.CANCELLED
     assert (await sortants(client))[-1]["body"] == t("demande_annulee", "fr")
+
+
+async def test_pas_de_question_d_accueil_quand_il_creuse_une_proposition(ctx, client):
+    s = brancher(ctx)
+    await adherent(ctx)
+    s.regle("analyse_tour", analyse("question_proposition"))
+    await _tour(ctx, client, "Elle a déjà fait des levées dans la tech ?")
+    assert (await _profil(ctx)).asked_fields in (None, [])
+    [redaction] = s.appels("reponse_membre")
+    assert "question suivante de l'accueil" not in redaction.system

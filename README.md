@@ -27,7 +27,7 @@ avec Claude : voir `.env.example`.
 Pour essayer une mise en relation :
 
 ```bash
-docker compose exec backend python -m bering.cli demo-membres   # 17 membres fictifs
+docker compose exec backend python -m bering.cli demo-membres   # 28 membres fictifs
 ```
 
 puis, dans la console, écrire une demande (« je cherche un CFO à temps partiel pour notre

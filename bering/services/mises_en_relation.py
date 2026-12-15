@@ -44,7 +44,7 @@ from bering.db.models import (
 )
 from bering.llm.quarantaine import citer
 from bering.llm.types import LLMMessage, LLMRequest, Role
-from bering.prompts import refus
+from bering.prompts import classement, refus
 from bering.services import envoi, membres, profil, reglages, retours, taches
 from bering.textes import t
 
@@ -131,7 +131,7 @@ async def _demander_validation(ctx: Contexte, session: AsyncSession,
         detail = ", ".join(x for x in (p.role, p.company) if x)
         return f"{membres.nom_complet(m)} (+{m.phone})" + (f" — {detail}" if detail else "")
 
-    texte = (f"Proposition {match.code} à valider (score {match.score})\n\n"
+    texte = (f"Proposition {match.code} à valider ({classement.verdict(match.score)})\n\n"
              f"A : {qui(a, pa)}\n"
              + (f"Demande : {demande.body}\n\n" if demande else
                 f"Sans demande (proposition proactive) — besoins : "
@@ -290,7 +290,7 @@ async def _reformuler(ctx: Contexte, brute: str, langue: str, membre_id: uuid.UU
     r = await ctx.llm.complete(Role.WRITER, LLMRequest(
         system=refus.systeme(langue),
         messages=[LLMMessage("user", citer(brute, "raison donnée par l'autre membre", 2000))],
-        purpose="relais_refus", member_id=membre_id, max_output_tokens=3000, effort="low"))
+        purpose="relais_refus", member_id=membre_id, max_output_tokens=6000, effort="low"))
     phrase = r.text.strip().strip("«»\"").strip() if r.ok else ""
     if phrase and profil.fuite(phrase, a_taire):
         logger.warning("[opt-in] Raison de refus écartée : elle aurait identifié B.")

@@ -65,3 +65,21 @@ effacé) et `bhoa.app` montre sa page « Temporairement hors ligne », servie pa
 WhatsApp : identité gardée dans le navigateur, liens cliquables, *gras*, boutons à usage unique.
 **Test** : `tests/test_configuration.py` (essai accepté ; refusé hors Graph locale, en HTTP,
 sans clé, ou en prod) ; la configuration Nginx essayée en local (`nginx -t`, codes par nom).
+
+## 2026-12-15 — Brancher le vrai projet Google : régions et quotas
+
+**Constat** (`llm-check`) : la clé posée à la racine (`/app/gcp-credentials.json`) n'était pas
+montée dans le conteneur ; `gemini-embedding-001` répond 404 en `eu` (servi en `europe-west1`),
+alors que `gemini-3.8-flash` n'existe qu'en `eu` ; Claude répond 429 en `eu` (quota à zéro
+pour Opus, Sonnet et Haiku) ; puis Gemini Flash répond 403 « eligible paid billing account ».
+**Décision** : la clé va dans `secrets/service-account.json` ; `GEMINI_EMBED_LOCATION` donne aux
+vecteurs leur propre région (vérifiée par la résidence UE). Quota Claude et facturation :
+côté console Google, à l'équipe.
+**Tests** : `tests/test_configuration.py`.
+
+## 2026-12-15 — Pas de Claude : Gemini rédige et classe
+
+**Décision** : `LLM_ROLE_WRITER=gemini` par défaut (dev, essai, prod) : tout passe par le
+crédit Google, Claude serait facturé à part. Les limites de sortie des rédactions passent à
+8000 jetons (réponse, point de la semaine) et 6000 (relais d'un refus) : Gemini compte sa
+réflexion dans la limite, un message tronqué tomberait sur le texte fixe.

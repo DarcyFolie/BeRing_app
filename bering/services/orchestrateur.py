@@ -85,6 +85,8 @@ QUESTION_DECRITE = {
     "role": "son rôle et le nom de son entreprise",
     "sector": "son secteur d'activité",
     "region": "où il est basé (Bruxelles, Wallonie, Flandre)",
+    "projects": "ce qui l'occupe en ce moment : ses projets, ses défis du moment",
+    "needs": "ce qui lui manque aujourd'hui pour avancer (une compétence, un contact, un conseil)",
     "offers": "ce qu'il pourrait apporter aux autres membres (expertise, réseau, expérience)",
 }
 CHAMPS_LUS = {"first_name": "prénom", "last_name": "nom", "role": "rôle", "company": "entreprise",
@@ -323,6 +325,11 @@ async def _bouton(ctx: Contexte, session: AsyncSession, m: Member, choix: str,
 
 # ── La situation ──────────────────────────────────────────────────────────────
 
+async def situation(session: AsyncSession, membre_id: uuid.UUID, langue: str) -> Situation:
+    """Ce que BeRing sait du membre, pour une rédaction hors d'un tour (point de la semaine)."""
+    return await _situation(session, membre_id, langue)
+
+
 async def _situation(session: AsyncSession, membre_id: uuid.UUID, langue: str,
                      vient_d_accepter: bool = False) -> Situation:
     m = await session.get(Member, membre_id)
@@ -342,6 +349,10 @@ async def _situation(session: AsyncSession, membre_id: uuid.UUID, langue: str,
     if dernier_appel:
         lignes.append(f"Compte rendu de votre dernier appel vocal ({dernier_appel[0]}) :\n"
                       + citer(dernier_appel[1], "compte rendu d'un appel", 3000))
+    if p.checkin_at and maintenant() - p.checkin_at < timedelta(days=3):
+        lignes.append("Tu lui as demandé de ses nouvelles récemment (le point de la semaine), en "
+                      "proposant un appel s'il préfère. S'il en donne : rebondis sur ce qu'il dit "
+                      "et, si cela fait apparaître un besoin, propose-lui de chercher quelqu'un.")
     if p.confirmed_at:
         lignes.append("Il a confirmé ce résumé.")
     elif p.summary_sent_at:
@@ -384,7 +395,9 @@ async def _situation(session: AsyncSession, membre_id: uuid.UUID, langue: str,
                                                        langue))
             lignes.append(f"Proposition réf. {x.code}, qui attend SA réponse (oui ou non) — "
                           f"fiche anonyme de la personne proposée :\n"
-                          + citer(f"{carte}\nPourquoi : {x.reason_a}", "fiche anonyme d'un membre"))
+                          + citer(f"{carte}\nPourquoi : {x.reason_a}\n\nCe que tu sais "
+                                  f"d'elle, pour répondre à ses questions :\n"
+                                  f"{profil.fiche_anonyme(pa)}", "fiche anonyme d'un membre"))
         elif est_a and x.status == MatchStatus.AWAITING_ADMIN:
             lignes.append(f"Proposition réf. {x.code} : il a accepté ; l'équipe la vérifie avant "
                           "de contacter l'autre personne.")
@@ -398,8 +411,9 @@ async def _situation(session: AsyncSession, membre_id: uuid.UUID, langue: str,
                                                        langue))
             lignes.append(f"On lui propose d'aider quelqu'un, réf. {x.code} ; cela attend SA "
                           f"réponse (oui ou non) — fiche anonyme de la personne :\n"
-                          + citer(f"{carte}\nPourquoi lui : {x.reason_b}",
-                                  "fiche anonyme d'un membre"))
+                          + citer(f"{carte}\nPourquoi lui : {x.reason_b}\n\nCe que tu sais "
+                                  f"d'elle, pour répondre à ses questions :\n"
+                                  f"{profil.fiche_anonyme(pa)}", "fiche anonyme d'un membre"))
         elif (est_a and x.status == MatchStatus.DECLINED_A and not x.refusal_reason
               and x.answered_a_at and x.answered_a_at > recents):
             s.refus_a_expliquer.append(x)
@@ -566,9 +580,12 @@ async def _agir(ctx: Contexte, session: AsyncSession, m: Member, p: MemberProfil
         plan.fixe = True
 
     if "question_proposition" in intentions:
-        plan.notes.append("Il pose une question sur une proposition : réponds UNIQUEMENT avec ce "
-                          "que dit la fiche anonyme ci-dessus ; pour le reste, dis que tu ne peux "
-                          "pas en dire plus avant l'accord des deux.")
+        plan.notes.append("Il pose une question sur une proposition : réponds précisément avec ce "
+                          "que dit la fiche anonyme ci-dessus (parcours, contexte de l'entreprise, "
+                          "projets, ce que la personne apporte ou cherche), sans nom ni entreprise. "
+                          "Ce que la fiche ne dit pas, dis-le simplement : tu ne le sais pas, ou tu "
+                          "ne peux pas en dire plus avant l'accord des deux. Termine en l'invitant "
+                          "à creuser s'il a d'autres questions, ou à dire s'il veut être présenté.")
         plan.repli = plan.repli or t("pas_plus", langue)
     if "question_service" in intentions:
         plan.notes.append("Il pose une question sur le fonctionnement de BeRing : réponds "
@@ -599,6 +616,20 @@ async def _demande(ctx: Contexte, session: AsyncSession, m: Member, demande: dic
     else:
         brouillon.body = texte
     question = str(demande.get("question") or "").strip()
+    if not demande.get("assez_precise") and brouillon.clarifications == 0:
+        # Vague (« développer mon entreprise ») : on lui montre d'abord les pistes
+        # du cercle, il choisit celle à creuser (matching.explorer).
+        brouillon.clarifications += 1
+        await session.flush()
+        await taches.explorer(session, brouillon.id)
+        plan.notes.append(f"Sa demande est encore large : « {texte} ». Tu regardes les pistes "
+                          "que le cercle peut lui offrir ; elles partent dans un message juste "
+                          "après le tien. Dis-le-lui en une phrase, sans question et sans "
+                          "annoncer de profil.")
+        plan.repli = t("pistes_annonce", langue)
+        plan.consigne_question = ("Ne pose aucune question : les pistes, et la question de "
+                                  "savoir laquelle l'intéresse, partent juste après.")
+        return set()
     if not demande.get("assez_precise") and question and brouillon.clarifications < MAX_PRECISIONS:
         brouillon.clarifications += 1
         plan.question = question[:300]
@@ -636,6 +667,8 @@ async def _annuler(session: AsyncSession, m: Member, situation: Situation, langu
 
 def _accueil(plan: Plan, p: MemberProfile, m: Member, langue: str) -> None:
     """La question d'accueil suivante, ou le résumé du profil quand il est prêt."""
+    if "question_proposition" in plan.intentions or plan.consigne_question:
+        return   # il creuse une proposition, ou sa demande appelle déjà autre chose
     if plan.question is None and not plan.fixe:
         champ = profil.prochaine_question(p)
         if champ is not None:
@@ -672,7 +705,7 @@ async def _rediger(ctx: Contexte, membre_id: uuid.UUID, fil: list[LLMMessage], l
              "comprendre.")
     r = await ctx.llm.complete(Role.WRITER, LLMRequest(
         system=reponse.systeme(texte, langue), messages=fil, purpose="reponse_membre",
-        member_id=membre_id, max_output_tokens=4000, effort="low"))
+        member_id=membre_id, max_output_tokens=8000, effort="low"))
     if not r.ok:
         return repli
     if profil.fuite(r.text, situation.a_taire):

@@ -387,6 +387,8 @@ class MemberProfile(Base):
     memory_until: Mapped[datetime | None] = _horodatage()
     # Dernière recherche PROACTIVE pour ce membre (§ 4.7), pour l'espacer.
     proactive_checked_at: Mapped[datetime | None] = _horodatage()
+    # Dernier point de la semaine (§ 4.8) : des nouvelles demandées par BeRing.
+    checkin_at: Mapped[datetime | None] = _horodatage()
     created_at: Mapped[datetime] = _horodatage(server_default=func.now())
     updated_at: Mapped[datetime] = _horodatage(server_default=func.now(), onupdate=func.now())
 

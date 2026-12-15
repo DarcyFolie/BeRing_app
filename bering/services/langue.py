@@ -23,7 +23,10 @@ _MOTS = {
            "rien",
            # « on » est aussi anglais : la tournure orale française doit l'emporter
            "on", "peut", "cette", "ces", "semaine", "ça", "quand", "comment", "demain",
-           "parler", "appeler", "faire"},
+           "parler", "appeler", "faire",
+           # « de » et « en » sont aux deux : sans eux, une phrase française qui en
+           # est pleine passait pour du néerlandais
+           "de", "à", "son", "sa", "ses", "leur", "est-ce"},
     "nl": {"ik", "je", "jij", "u", "wij", "we", "de", "het", "een", "is", "en", "voor",
            "met", "hallo", "dag", "bedankt", "dank", "zoek", "ben", "niet", "dat", "die",
            "mijn", "in", "op", "ja", "nee", "uw", "goedemorgen", "graag", "heb"},
@@ -32,6 +35,8 @@ _MOTS = {
            "yes", "no", "your", "i'm", "have", "need"},
 }
 _MOT = re.compile(r"[a-zà-ÿ']+")
+# Les élisions (« d'une », « l'entreprise », « qu'il ») n'existent qu'en français.
+_ELISION = re.compile(r"^(?:d|l|qu|n|s|j|c|m|t)'[a-zà-ÿ]")
 
 
 def deviner(texte: str | None) -> str | None:
@@ -39,6 +44,7 @@ def deviner(texte: str | None) -> str | None:
     if not mots:
         return None
     scores = {langue: sum(m in vocab for m in mots) for langue, vocab in _MOTS.items()}
+    scores["fr"] += sum(1 for m in mots if _ELISION.match(m) and m not in _MOTS["fr"])
     meilleure = max(scores, key=lambda langue: scores[langue])
     ordonnes = sorted(scores.values(), reverse=True)
     # Il faut au moins un indice, et qu'il départage.

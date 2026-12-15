@@ -14,7 +14,7 @@ Successeur de Bhoa (`../../Bhoa/Bloom-app`), dont il reprend les briques éprouv
 ```
 Meta (WhatsApp Cloud API) ──webhook signé──> backend FastAPI (:8010 en dev) ──> file de tâches (PostgreSQL)
             ^                                    │                                    │
-            └──────── Graph API (envois) ────────┴──── LLMService ──> Claude / Gemini (Vertex UE), Mistral
+            └──────── Graph API (envois) ────────┴──── LLMService ──> Gemini (Vertex UE), Mistral
                                                  PostgreSQL 17 + pgvector
 ```
 
@@ -25,7 +25,7 @@ joue les tours depuis la file. Pas de frontend : l'interface des membres et des 
 
 - Python 3.12, FastAPI, SQLAlchemy 2 **asynchrone** (asyncpg), Alembic, pydantic-settings.
 - PostgreSQL 17 + pgvector, Docker Compose (projet `bering`), prod sur le VPS Infomaniak de Bhoa.
-- Modèles : `LLMService` (rôles `writer` = Claude, `fast` = Gemini ; Mistral en rechange).
+- Modèles : `LLMService` (rôles `writer` et `fast` = Gemini, choix de coût : pas de Claude ; Mistral en rechange).
 - WhatsApp Cloud API en direct (Graph v26.0) ; simulateur local en dev.
 
 ## Layout
@@ -41,7 +41,7 @@ joue les tours depuis la file. Pas de frontend : l'interface des membres et des 
 | `bering/services/` | Logique : réception, envoi (boîte), tour, orchestrateur, profil, mémoire, matching, mises en relation, retours, proactif, inscription, effacement, admin, tâches, appels (voix) |
 | `bering/prompts/` | Les prompts : analyse d'un tour, réponse, classement, relais d'un refus, mémoire, appel |
 | `bering/textes.py` | Tous les textes FIXES (fr, nl, en) et les vocabulaires fermés du profil |
-| `bering/demo.py` | Le cercle FICTIF de 17 membres (dev et tests, jamais en prod) |
+| `bering/demo.py` | Le cercle FICTIF de 28 membres (dev et tests, jamais en prod) |
 | `bering/routers/` | Endpoints fins (webhook, santé, inscription du site, page du retour, salle d'appel) |
 | `bering/cli.py` | Commandes de l'équipe (`python -m bering.cli …`) |
 | `migrations/` | Alembic (async) |
@@ -56,7 +56,7 @@ open http://localhost:8010/dev/wa/console                # parler à BeRing comm
 open http://localhost:8010/                              # le site vitrine (servi par l'API en dev)
 docker compose exec backend python -m pytest             # tests (base bering_test, aucun appel réel)
 docker compose exec backend python -m pytest tests/bench_prompts.py -v -s   # banc LIVE des prompts
-docker compose exec backend python -m bering.cli demo-membres        # 17 membres fictifs + vecteurs
+docker compose exec backend python -m bering.cli demo-membres        # 28 membres fictifs + vecteurs
 docker compose exec backend ruff check bering migrations tests
 docker compose exec backend alembic revision --autogenerate -m "…"   # puis RELIRE la révision
 docker compose exec backend python -m bering.cli llm-check           # clés et régions des modèles

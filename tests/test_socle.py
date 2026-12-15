@@ -38,6 +38,13 @@ def test_numero_masque_dans_les_journaux():
     ("Hi, I'm looking for a lawyer for my company", "en"),
     ("On peut s'appeler cette semaine ?", "fr"),      # « on » est aussi anglais
     ("Can we talk on Monday?", "en"),
+    # « en » et « de » sont aussi néerlandais : la phrase reste française (banc, 2026-12-15).
+    ("Avocat en droit des sociétés basé à Bruxelles, spécialisé en structuration "
+     "juridique et rédaction de pactes d'actionnaires.", "fr"),
+    ("Un dirigeant du secteur de l'énergie en phase de préparation d'une levée de fonds "
+     "en série A.", "fr"),
+    ("Wij zoeken iemand voor de ontwikkeling van een product in de voeding", "nl"),
+    ("De oprichter heeft ervaring in de energiesector en zoekt een partner", "nl"),
     ("👍", None),
     ("", None),
 ])

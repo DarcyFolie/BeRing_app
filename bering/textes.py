@@ -126,18 +126,50 @@ TEXTES: dict[str, dict[str, str]] = {
     },
     "proposition_a": {
         "fr": "J'ai peut-être quelqu'un pour vous 👇\n\n{carte}\n\nPourquoi : {raison}\n\n"
+              "Une question sur son parcours, son entreprise ou ses projets ? Demandez-moi, "
+              "je vous en dis plus avant que vous décidiez.\n\n"
               "Souhaitez-vous que je vous présente ? (réf. {code})",
         "nl": "Ik heb misschien iemand voor u 👇\n\n{carte}\n\nWaarom: {raison}\n\n"
+              "Een vraag over het traject, het bedrijf of de projecten van deze persoon? "
+              "Vraag het me, ik vertel u meer voordat u beslist.\n\n"
               "Wilt u dat ik u voorstel? (ref. {code})",
         "en": "I may have someone for you 👇\n\n{carte}\n\nWhy: {raison}\n\n"
+              "Any question about their background, company or projects? Ask me, I'll "
+              "tell you more before you decide.\n\n"
               "Would you like me to introduce you? (ref. {code})",
+    },
+    "proposition_proche": {
+        "fr": "Je n'ai pas encore exactement le profil que vous cherchez. Voici la personne la "
+              "plus proche dans le cercle 👇\n\n{carte}\n\nPourquoi : {raison}\n\n"
+              "Une question sur son parcours, son entreprise ou ses projets ? Demandez-moi, "
+              "je vous en dis plus avant que vous décidiez.\n\n"
+              "Souhaitez-vous que je vous présente ? Dans tous les "
+              "cas, je garde votre demande ouverte. (réf. {code})",
+        "nl": "Ik heb nog niet precies het profiel dat u zoekt. Dit is de persoon die er in de "
+              "kring het dichtst bij komt 👇\n\n{carte}\n\nWaarom: {raison}\n\n"
+              "Een vraag over het traject, het bedrijf of de projecten van deze persoon? "
+              "Vraag het me, ik vertel u meer voordat u beslist.\n\n"
+              "Wilt u dat ik u voorstel? Hoe dan ook houd ik uw "
+              "vraag open. (ref. {code})",
+        "en": "I don't have exactly the profile you're looking for yet. Here is the closest "
+              "person in the circle 👇\n\n{carte}\n\nWhy: {raison}\n\n"
+              "Any question about their background, company or projects? Ask me, I'll "
+              "tell you more before you decide.\n\n"
+              "Would you like me to introduce you? Either way, I'm "
+              "keeping your request open. (ref. {code})",
     },
     "proposition_proactive": {
         "fr": "Je pensais à vous 👇\n\n{carte}\n\nPourquoi : {raison}\n\n"
+              "Une question sur son parcours, son entreprise ou ses projets ? Demandez-moi, "
+              "je vous en dis plus avant que vous décidiez.\n\n"
               "Souhaitez-vous que je vous présente ? (réf. {code})",
         "nl": "Ik dacht aan u 👇\n\n{carte}\n\nWaarom: {raison}\n\n"
+              "Een vraag over het traject, het bedrijf of de projecten van deze persoon? "
+              "Vraag het me, ik vertel u meer voordat u beslist.\n\n"
               "Wilt u dat ik u voorstel? (ref. {code})",
         "en": "I thought of you 👇\n\n{carte}\n\nWhy: {raison}\n\n"
+              "Any question about their background, company or projects? Ask me, I'll "
+              "tell you more before you decide.\n\n"
               "Would you like me to introduce you? (ref. {code})",
     },
     "bouton_a_oui": {"fr": "Oui, présentez-nous", "nl": "Ja, stel ons voor", "en": "Yes, introduce us"},
@@ -154,13 +186,16 @@ TEXTES: dict[str, dict[str, str]] = {
     },
     "proposition_b": {
         "fr": "Bonjour{nom} ! Quelqu'un du cercle BeRing pourrait vraiment profiter de votre "
-              "expérience 👇\n\n{carte}\n\nPourquoi vous : {raison}\n\nAccepteriez-vous un "
+              "expérience 👇\n\n{carte}\n\nPourquoi vous : {raison}\n\nUne question sur ce que vit cette personne ? "
+              "Demandez-moi. Accepteriez-vous un "
               "échange ? Vous restez anonyme tant que vous n'avez pas dit oui. (réf. {code})",
         "nl": "Hallo{nom}! Iemand uit de BeRing-kring zou veel hebben aan uw ervaring 👇\n\n"
-              "{carte}\n\nWaarom u: {raison}\n\nStaat u open voor een gesprek? U blijft anoniem "
+              "{carte}\n\nWaarom u: {raison}\n\nEen vraag over waar deze persoon mee bezig is? Vraag het "
+              "me. Staat u open voor een gesprek? U blijft anoniem "
               "zolang u geen ja zegt. (ref. {code})",
         "en": "Hello{nom}! Someone in the BeRing circle could really benefit from your "
-              "experience 👇\n\n{carte}\n\nWhy you: {raison}\n\nWould you be open to a chat? "
+              "experience 👇\n\n{carte}\n\nWhy you: {raison}\n\nAny question about what they're facing? Ask me. "
+              "Would you be open to a chat? "
               "You stay anonymous until you say yes. (ref. {code})",
     },
     "bouton_b_oui": {"fr": "Oui, avec plaisir", "nl": "Ja, graag", "en": "Yes, happy to"},
@@ -224,6 +259,39 @@ TEXTES: dict[str, dict[str, str]] = {
               "than suggest a so-so profile. I'll keep it open and come back to you as soon as a "
               "good profile joins.{piste}",
     },
+    "pistes_annonce": {
+        "fr": "Je regarde ce que le cercle peut vous apporter, je vous montre les pistes juste "
+              "après.",
+        "nl": "Ik bekijk wat de kring u kan bieden; ik toon u zo meteen de mogelijkheden.",
+        "en": "Let me look at what the circle can offer you; I'll show you the options right "
+              "after.",
+    },
+    "pistes": {
+        "fr": "Voici les pistes que je vois dans le cercle pour vous 👇\n\n{lignes}\n\n"
+              "Laquelle vous intéresse le plus ? Je vous en dirai plus sur celle-là.",
+        "nl": "Dit zijn de mogelijkheden die ik in de kring voor u zie 👇\n\n{lignes}\n\n"
+              "Welke interesseert u het meest? Dan vertel ik u daar meer over.",
+        "en": "Here are the options I see in the circle for you 👇\n\n{lignes}\n\n"
+              "Which one interests you most? I'll tell you more about it.",
+    },
+    "pistes_aucune": {
+        "fr": "Pour bien chercher, dites-m'en un peu plus : quel type de personne vous aiderait "
+              "le plus en ce moment — un client, un partenaire, un expert, un investisseur ?",
+        "nl": "Om goed te zoeken, vertel me iets meer: welk soort persoon zou u nu het meest "
+              "helpen — een klant, een partner, een expert, een investeerder?",
+        "en": "To search well, tell me a bit more: what kind of person would help you most right "
+              "now — a client, a partner, an expert, an investor?",
+    },
+    "lien_client": {"fr": "Un client potentiel", "nl": "Een potentiële klant",
+                    "en": "A potential client"},
+    "lien_partenaire": {"fr": "Un partenaire", "nl": "Een partner", "en": "A partner"},
+    "lien_fournisseur": {"fr": "Un fournisseur", "nl": "Een leverancier", "en": "A supplier"},
+    "lien_expert": {"fr": "Un expert", "nl": "Een expert", "en": "An expert"},
+    "lien_investisseur": {"fr": "Un investisseur", "nl": "Een investeerder",
+                          "en": "An investor"},
+    "lien_accompagnement": {"fr": "Un programme d'accompagnement",
+                            "nl": "Een begeleidingsprogramma", "en": "A support programme"},
+    "lien_pair": {"fr": "Un pair", "nl": "Een collega-ondernemer", "en": "A peer"},
     "piste": {
         "fr": "\n\nUne piste à laquelle vous n'avez peut-être pas pensé : {piste}",
         "nl": "\n\nEen spoor waar u misschien niet aan dacht: {piste}",
@@ -287,6 +355,22 @@ TEXTES: dict[str, dict[str, str]] = {
         "en": "Hello{nom}! A few days ago I introduced you to {autre}. Did the meeting take "
               "place? Tell me in thirty seconds: {lien}",
     },
+    "nouvelles": {
+        "fr": "Bonjour{nom} ! Quoi de neuf de votre côté cette semaine ? Des avancées, des "
+              "changements, un point qui coince ?",
+        "nl": "Hallo{nom}! Wat is er nieuw bij u deze week? Vooruitgang, veranderingen, iets "
+              "dat vastloopt?",
+        "en": "Hello{nom}! What's new on your side this week? Progress, changes, anything "
+              "stuck?",
+    },
+    "nouvelles_appel": {
+        "fr": "Si vous préférez en parler de vive voix, je peux vous envoyer un lien pour un "
+              "petit appel : demandez-le-moi.",
+        "nl": "Praat u er liever over? Ik kan u een link sturen voor een kort gesprek: vraag "
+              "het me gewoon.",
+        "en": "If you'd rather talk it through, I can send you a link for a short call: just "
+              "ask.",
+    },
     "appel_invitation": {
         "fr": "Bonjour{nom} ! Un petit appel avec moi, quand cela vous arrange ? Une dizaine de "
               "minutes pour prendre de vos nouvelles et voir qui pourrait vous aider. Cliquez "
@@ -338,6 +422,18 @@ TEXTES: dict[str, dict[str, str]] = {
         "fr": "Où êtes-vous basé : Bruxelles, Wallonie, Flandre ?",
         "nl": "Waar bent u gevestigd: Brussel, Vlaanderen, Wallonië?",
         "en": "Where are you based: Brussels, Flanders, Wallonia?",
+    },
+    "q_projects": {
+        "fr": "Qu'est-ce qui vous occupe en ce moment : un projet, un défi ?",
+        "nl": "Waar bent u momenteel mee bezig: een project, een uitdaging?",
+        "en": "What's keeping you busy right now: a project, a challenge?",
+    },
+    "q_needs": {
+        "fr": "Et qu'est-ce qui vous manque aujourd'hui pour avancer : une compétence, un "
+              "contact, un conseil ?",
+        "nl": "En wat ontbreekt er vandaag om vooruit te gaan: een vaardigheid, een contact, "
+              "advies?",
+        "en": "And what are you missing today to move forward: a skill, a contact, some advice?",
     },
     "q_offers": {
         "fr": "Et vous, qu'aimeriez-vous apporter aux autres membres : une expertise, un "
@@ -417,6 +513,7 @@ CHAMPS: dict[str, dict[str, str]] = {
     "taille": {"fr": "Taille", "nl": "Grootte", "en": "Size"},
     "region": {"fr": "Région", "nl": "Regio", "en": "Region"},
     "stade": {"fr": "Stade", "nl": "Fase", "en": "Stage"},
+    "projets": {"fr": "En ce moment", "nl": "Op dit moment", "en": "Right now"},
     "besoins": {"fr": "Ce que vous cherchez", "nl": "Wat u zoekt", "en": "What you're looking for"},
     "apports": {"fr": "Ce que vous pouvez apporter", "nl": "Wat u kunt bijdragen", "en": "What you can offer"},
     "langues": {"fr": "Langues", "nl": "Talen", "en": "Languages"},

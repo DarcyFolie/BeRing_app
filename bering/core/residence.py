@@ -63,6 +63,10 @@ def ecarts(settings: Settings) -> list[str]:
                 "elle n'a pas de région.")
         elif settings.gemini_location not in REGIONS_UE:
             problemes.append(f"GEMINI_LOCATION={settings.gemini_location} n'est pas une région de l'UE.")
+        if (settings.google_genai_use_vertexai
+                and settings.gemini_embed_location not in REGIONS_UE):
+            problemes.append(f"GEMINI_EMBED_LOCATION={settings.gemini_embed_location} "
+                             "n'est pas une région de l'UE.")
 
     if "claude" in utilises:
         if settings.claude_backend != "vertex":

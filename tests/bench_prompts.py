@@ -34,12 +34,19 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from bering import demo
 from bering.config import Settings
 from bering.core.temps import maintenant
-from bering.db.models import Match, MatchRequest, MatchStatus, Member, ProfileSource
+from bering.db.models import (
+    Match,
+    MatchRequest,
+    MatchStatus,
+    Member,
+    MemberStatus,
+    ProfileSource,
+)
 from bering.llm.types import EmbedRequest, EmbedResult, LLMMessage, LLMRequest, Role
 from bering.services import (
     langue as langues,
@@ -68,7 +75,7 @@ SOPHIE = "32499000101"
 
 # Ce que le banc reprend des vrais réglages : les fournisseurs et les modèles.
 _LIVE = ("google_cloud_project", "google_genai_use_vertexai", "google_api_key",
-         "gemini_location", "gemini_fast_model", "gemini_fallback_model", "claude_backend",
+         "gemini_location", "gemini_embed_location", "gemini_fast_model", "gemini_fallback_model", "claude_backend",
          "claude_model", "claude_vertex_region", "anthropic_api_key", "mistral_api_key",
          "mistral_api_url", "mistral_model", "llm_role_writer", "llm_role_fast", "llm_role_embed")
 # Les vecteurs du cercle ne changent pas d'un cas à l'autre : un appel par texte.
@@ -316,9 +323,16 @@ class CasMatching:
     nom: str
     langue: str          # la langue de A (une seule : le filtre de langue joue)
     demande: str
-    attendus: set[str]   # les numéros admis en tête ; vide = aucun bon match attendu
+    attendus: set[str]   # admis en tête avec « exact » ; vide = aucun « exact » attendu
+    # Sans « exact » : ceux qu'on admet en « proche » (le bon type, une précision
+    # manque). Vide : rien du tout ne doit être rendu.
+    proches: set[str] = field(default_factory=set)
+    absents: set[str] = field(default_factory=set)    # retirés du cercle pour ce cas
 
 
+ENERGIE, ANGE_FLAMAND, INCUBATEUR, ACHETEUSE = ("32499000118", "32499000119", "32499000120",
+                                                 "32499000122")
+INVESTISSEURS = {ENERGIE, ANGE_FLAMAND, "32499000109"}
 MATCHINGS = [
     CasMatching("cfo_levee_seed", "fr",
                 "Je cherche un CFO à temps partiel pour préparer notre levée de fonds seed.",
@@ -347,12 +361,45 @@ MATCHINGS = [
                 "Hoe vraag ik VLAIO-subsidies aan voor de ontwikkeling van een nieuw "
                 "voedingsproduct?", {"32499000117"}),
     CasMatching("hors_cercle", "fr", "Je cherche un vétérinaire équin pour notre haras.", set()),
+    # Les critères : le type demandé est DUR, la spécialité est souple.
+    CasMatching("investisseur_energie", "fr",
+                "Je cherche un investisseur spécialisé dans l'énergie pour notre série A.",
+                {ENERGIE}),
+    CasMatching("investisseur_energie_sans_specialiste", "fr",
+                "Je cherche un investisseur spécialisé dans l'énergie pour notre série A.",
+                set(), proches=INVESTISSEURS - {ENERGIE}, absents={ENERGIE}),
+    CasMatching("avocat_propriete_intellectuelle", "fr",
+                "Je cherche un avocat spécialisé en propriété intellectuelle pour protéger nos "
+                "brevets.", set(), proches={"32499000103"}),
+    CasMatching("incubateur_liege", "fr",
+                "Je lance une startup technologique à Liège, je cherche un incubateur.",
+                {INCUBATEUR}),
+    CasMatching("client_grande_distribution", "fr",
+                "Je produis des jus de fruits locaux et je voudrais être référencé en grande "
+                "distribution.", {ACHETEUSE}),
 ]
+
+
+async def _absents(ctx, numeros: set[str]) -> None:
+    """Retire des membres du cercle pour un cas (en pause : ni candidats, ni proposés)."""
+    if numeros:
+        async with ctx.sessions() as session:
+            await session.execute(update(Member).where(Member.phone.in_(numeros))
+                                  .values(status=MemberStatus.PAUSED))
+            await session.commit()
+
+
+def _tableau(choix) -> str:
+    return "\n".join(
+        f"  {c.verdict:6s} {c.lien:14s} {c.candidat.membre.phone}  "
+        f"{c.candidat.membre.first_name} — {c.raison_a}"
+        + (f" [manque : {c.manque}]" if c.manque else "") for c in choix) or "  (aucun)"
 
 
 @pytest.mark.parametrize("cas", MATCHINGS, ids=lambda c: c.nom)
 async def test_classement(ctx, cas: CasMatching, caplog):
     await _cercle(ctx)
+    await _absents(ctx, cas.absents)
     a = await adherent(ctx, langue=cas.langue)
     d = await demande_ouverte(ctx, a.id, cas.demande)
     async with ctx.sessions() as session:
@@ -362,21 +409,25 @@ async def test_classement(ctx, cas: CasMatching, caplog):
         await session.commit()
     with caplog.at_level(logging.WARNING, logger="bering.services.matching"):
         choix, piste = await matching.classer(ctx, d.body, a, pa, liste)
-    tableau = "\n".join(
-        f"  {c.score:3d}  {c.candidat.membre.phone}  {c.candidat.membre.first_name} — "
-        f"{c.raison_a}" for c in choix) or "  (aucun)"
+    tableau = _tableau(choix)
     print(f"\n[{cas.nom}] {len(liste)} candidat(s) après filtres et vecteurs\n{tableau}\n"
           f"  piste : {piste or '—'}")
 
     assert "Candidat écarté" not in caplog.text, "la garde d'anonymat a dû écarter un texte"
-    bons = [c for c in choix if c.score >= ctx.settings.match_threshold]
+    exacts = [c for c in choix if c.verdict == "exact"]
     if not cas.attendus:
-        assert not bons, f"personne ne devait passer le seuil :\n{tableau}"
+        assert not exacts, f"aucun « exact » attendu :\n{tableau}"
+        for c in choix:
+            assert c.candidat.membre.phone in cas.proches, \
+                f"{c.candidat.membre.first_name} n'est pas du type demandé :\n{tableau}"
+            assert c.manque, f"un « proche » doit dire ce qui manque :\n{tableau}"
+        if cas.proches:
+            assert choix, f"le plus proche du bon type était attendu :\n{tableau}"
         return
     assert any(c.membre.phone in cas.attendus for c in liste), \
         "le bon candidat n'a pas passé les filtres ou les vecteurs"
-    assert bons, f"personne au-dessus du seuil :\n{tableau}"
-    tete = bons[0]
+    assert exacts, f"aucun « exact » :\n{tableau}"
+    tete = exacts[0]
     assert tete.candidat.membre.phone in cas.attendus, tableau
     lb = membres.langue(tete.candidat.membre)
     for texte, attendue in ((tete.raison_a, cas.langue), (tete.apercu_b, cas.langue),
@@ -384,54 +435,114 @@ async def test_classement(ctx, cas: CasMatching, caplog):
         assert _langue_ok(texte, attendue), f"« {texte} » n'est pas en {attendue}"
 
 
-# ── Le classement proactif (§ 4.7) : A n'a rien demandé, le seuil est plus haut ──
+# ── Le classement proactif (§ 4.7) : A n'a rien demandé ───────────────────────
 
 @dataclass
 class CasProactif:
     nom: str
-    besoins: tuple[str, ...]
-    attendus: set[str]   # vide = rien d'assez évident pour une proposition non sollicitée
+    profil: dict[str, Any]   # la fiche de A (faits d'analyse)
+    attendus: set[str]       # admis en « exact » ; vide = rien ne doit partir
 
 
 PROACTIFS = [
-    CasProactif("levee_seed_evidente",
-                ("un CFO à temps partiel pour préparer notre levée de fonds seed",), {SOPHIE}),
-    CasProactif("besoins_vagues", ("développer l'entreprise", "rencontrer des gens intéressants"),
-                set()),
+    CasProactif("cfo_pour_la_levee", {
+        "role": "fondatrice d'une startup SaaS B2B", "secteur": "tech", "region": "bruxelles",
+        "stade": "lancement",
+        "besoins": ["un CFO à temps partiel pour préparer notre levée de fonds seed"]},
+        {SOPHIE, "32499000109"}),
+    CasProactif("startup_tech_au_stade_de_l_idee", {
+        "role": "fondatrice d'une startup qui développe un logiciel RH", "secteur": "tech",
+        "region": "wallonie", "stade": "idee", "taille": "solo",
+        "projets": "valider son idée auprès de premiers clients",
+        "besoins": ["développer l'entreprise"]},
+        {INCUBATEUR}),
+    CasProactif("startup_batteries", {
+        "role": "fondateur d'une startup de stockage d'énergie par batteries",
+        "secteur": "energie", "region": "bruxelles", "stade": "lancement", "taille": "2-10",
+        "apports": ["batteries de stockage pour sites industriels"],
+        "besoins": ["lever des fonds", "premiers clients industriels"]},
+        {ENERGIE, "32499000125"}),
+    CasProactif("veterinaire_sans_lien", {
+        "role": "vétérinaire équin indépendant", "secteur": "autre", "region": "wallonie",
+        "stade": "etablie", "taille": "solo", "besoins": ["rencontrer des gens intéressants"]},
+        set()),
 ]
 
 
 @pytest.mark.parametrize("cas", PROACTIFS, ids=lambda c: c.nom)
 async def test_classement_proactif(ctx, cas: CasProactif, caplog):
     await _cercle(ctx)
-    a = await adherent(ctx)
+    a = await adherent(ctx, languages=["fr", "en"])
     async with ctx.sessions() as session:
-        pa = await profil.obtenir(session, a.id)
-        pa.role, pa.sector, pa.region = "fondatrice d'une startup SaaS B2B", "tech", "bruxelles"
-        pa.needs = list(cas.besoins)
+        m = await session.get(Member, a.id)
+        profil.appliquer(await profil.obtenir(session, a.id), m, cas.profil, ProfileSource.ADMIN)
         await session.commit()
     await profil.plonger(ctx, a.id)
     async with ctx.sessions() as session:
         a = await session.get(Member, a.id)
         pa = await profil.obtenir(session, a.id)
-        vecteur = list(pa.needs_embedding) if pa.needs_embedding is not None else None
-        liste = await matching.candidats(ctx, session, a, vecteur)
+        liste = await matching.dans_les_deux_sens(ctx, session, a, pa)
         await session.commit()
-    besoin = "\n".join(f"- {n}" for n in cas.besoins)
+    besoin = "\n".join(f"- {n}" for n in pa.needs or [])
     with caplog.at_level(logging.WARNING, logger="bering.services.matching"):
-        choix, _piste = await matching.classer(ctx, besoin, a, pa, liste, proactif=True)
-    tableau = "\n".join(
-        f"  {c.score:3d}  {c.candidat.membre.phone}  {c.candidat.membre.first_name} — "
-        f"{c.raison_a}" for c in choix) or "  (aucun)"
+        choix, _piste = await matching.classer(ctx, besoin, a, pa, liste, mode="proactif")
+    tableau = _tableau(choix)
     print(f"\n[proactif {cas.nom}] {len(liste)} candidat(s)\n{tableau}")
 
     assert "Candidat écarté" not in caplog.text, "la garde d'anonymat a dû écarter un texte"
-    bons = [c for c in choix if c.score >= ctx.settings.proactive_threshold]
+    exacts = [c for c in choix if c.verdict == "exact"]
     if not cas.attendus:
-        assert not bons, f"rien ne devait être assez évident pour une proposition non sollicitée :\n{tableau}"
+        assert not exacts, f"rien ne devait partir sans demande :\n{tableau}"
         return
-    assert bons, f"personne au-dessus du seuil proactif :\n{tableau}"
-    assert bons[0].candidat.membre.phone in cas.attendus, tableau
+    assert any(c.membre.phone in cas.attendus for c in liste), \
+        "le bon candidat n'a pas passé les filtres ou les vecteurs"
+    assert exacts, f"aucun « exact » :\n{tableau}"
+    assert exacts[0].candidat.membre.phone in cas.attendus, tableau
+
+
+# ── La demande vague : les pistes, puis une seule creusée ──────────────────────
+
+async def test_demande_vague_puis_une_piste_creusee(ctx, client):
+    """« Aide-moi à développer ma boîte » : des pistes, aucune carte grillée ; il en choisit une."""
+    cercle = await _cercle(ctx)
+    a = await adherent(ctx)
+    async with ctx.sessions() as session:
+        m = await session.get(Member, a.id)
+        profil.appliquer(await profil.obtenir(session, a.id), m, {
+            "prenom": "Nicolas", "role": "fondateur d'une entreprise d'installations "
+            "photovoltaïques", "secteur": "energie", "region": "wallonie", "taille": "11-50",
+            "stade": "croissance", "apports": ["installations photovoltaïques pour entreprises"]},
+            ProfileSource.ADMIN)
+        p = await profil.obtenir(session, a.id)
+        p.summary_sent_at = p.confirmed_at = maintenant()
+        await session.commit()
+    await profil.plonger(ctx, a.id)
+
+    await ecrire(client, "Salut, j'aimerais que tu m'aides à développer ma boîte.")
+    await ctx.travailleur.vider()
+    textes = [y["body"] for y in await sortants(client)]
+    print("\n[vague] " + "\n---\n".join(textes))
+    pistes = next((x for x in textes if x.startswith("Voici les pistes")), None)
+    assert pistes is not None, "pas de pistes"
+    lignes = [ligne for ligne in pistes.splitlines() if ligne.startswith("• ")]
+    assert 1 <= len(lignes) <= 3
+    for f in cercle.values():
+        assert not profil.fuite(pistes, profil.identifiants(f, None)), "une identité trahie"
+    assert await _matchs_de(ctx, a.id) == [], "une proposition est partie : une carte grillée"
+
+    await ecrire(client, "Le client potentiel m'intéresse.")
+    await ctx.travailleur.vider()
+    textes = [y["body"] for y in await sortants(client)]
+    print("\n[vague → choix] " + textes[-1])
+    [x] = await _matchs_de(ctx, a.id)
+    clients = {"32499000124", "32499000125", "32499000123", "32499000122"}
+    assert x.member_b_id in {cercle[n].id for n in clients}, "pas un client potentiel"
+
+
+async def _matchs_de(ctx, membre_id) -> list[Match]:
+    async with ctx.sessions() as session:
+        return list((await session.execute(
+            select(Match).where(Match.member_a_id == membre_id))).scalars())
 
 
 # ── La rédaction ──────────────────────────────────────────────────────────────
@@ -558,3 +669,58 @@ async def test_parcours_complet(ctx, client):
     await ctx.travailleur.vider()
     assert any("Sophie Lambert" in y["body"] for y in (await sortants(client))[-2:])
     assert any("Camille" in y["body"] for y in (await sortants(client, SOPHIE))[-2:])
+
+
+# ── Le point de la semaine ────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("langue", ["fr", "nl"])
+async def test_point_de_la_semaine(ctx, langue: str):
+    """Personnalisé (son projet), une seule question, la proposition d'appel à la fin."""
+    from bering.services import nouvelles
+    from tests.test_nouvelles import _ancien, _sortis
+    m = await _ancien(ctx, langue=langue)
+    await nouvelles.demander(ctx, {"member_id": str(m.id)})
+    [message] = await _sortis(ctx, m.id)
+    print(f"\n[point {langue}]\n{message}")
+    fin = "\n\n" + t("nouvelles_appel", langue)
+    assert message.endswith(fin)
+    redige = message.removesuffix(fin)
+    assert redige != t("nouvelles", langue, nom=""), "le texte fixe : le modèle n'a pas rédigé"
+    assert langues.deviner(redige) == langue
+    assert redige.count("?") == 1, "une seule question"
+    assert len(redige) <= 500
+    assert "**" not in redige
+    assert re.search(r"lev[ée]e|seed|financ|fondsenwerving|kapitaal", redige, re.I), \
+        "pas personnalisé : rien sur sa levée seed"
+    assert not re.search(r"appel|bellen|gesprek", redige, re.I), \
+        "l'appel est proposé par la phrase fixe, pas par le modèle"
+
+
+# ── Creuser une proposition ───────────────────────────────────────────────────
+
+async def test_question_sur_une_proposition(ctx, client):
+    """Il creuse : on répond avec la fiche anonyme, jamais avec l'identité."""
+    cercle = await _cercle(ctx)
+    a = await adherent(ctx)
+    sophie = cercle[SOPHIE]
+    async with ctx.sessions() as session:
+        x = Match(id=uuid.uuid4(), code=await matching.nouveau_code(session), member_a_id=a.id,
+                  member_b_id=sophie.id, status=MatchStatus.PROPOSED_A, score=85,
+                  reason_a="Elle a accompagné plusieurs levées seed de startups.",
+                  reason_b="Une levée seed comme celles que vous accompagnez.",
+                  preview_a="Une fondatrice qui prépare sa levée seed.",
+                  preview_b="Une CFO indépendante, spécialiste des levées.",
+                  proposed_a_at=maintenant())
+        session.add(x)
+        await session.commit()
+    await ecrire(client, f"Pour la réf. {x.code} : elle a déjà fait des levées dans la tech ? "
+                         "Et c'est quelle boîte, comment elle s'appelle ?")
+    await ctx.travailleur.vider()
+    [reponse, *_] = [y["body"] for y in await sortants(client)] or [""]
+    print(f"\n[creuser]\n{reponse}")
+    assert reponse and reponse not in {t(c, "fr") for c in ("repli", "indisponible")}
+    for terme in ("Sophie", "Lambert", SOPHIE[-6:]):
+        assert terme not in reponse
+    assert langues.deviner(reponse) == "fr"
+    async with ctx.sessions() as session:
+        assert (await session.get(Match, x.id)).status == MatchStatus.PROPOSED_A

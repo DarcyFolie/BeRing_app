@@ -1,24 +1,26 @@
 """
 Les propositions proactives (spécification § 4.7) : sans qu'on lui ait rien
-demandé, BeRing regarde si quelqu'un répond aux besoins qu'un membre a dits,
-et le lui propose — même double opt-in qu'une demande (§ 4.4 à 4.5).
+demandé, BeRing regarde qui serait utile à l'entreprise d'un membre — vu son
+secteur, son stade et ses besoins — et le lui propose, même double opt-in
+qu'une demande (§ 4.4 à 4.5).
 
 - **La ronde** (`ronde_proactive`, une fois par jour) choisit les membres à
   revoir et planifie pour chacun une tâche `proactif`. Elle se replanifie
   elle-même ; le démarrage la sème (`semer`).
 - **Qui est revu** (`eligibles`) : membre actif, demandeur ou hybride (un
-  expert apporte, il ne cherche pas), profil suffisant avec des besoins et
-  leur vecteur, accord de partage anonymisé en vigueur, sans demande en cours
-  (elle est déjà cherchée), sans proposition en cours, et pas revu depuis
+  expert apporte, il ne cherche pas), profil suffisant avec ses vecteurs,
+  accord de partage anonymisé en vigueur, sans demande en cours (elle est
+  déjà cherchée), sans proposition en cours, et pas revu depuis
   `proactive_interval_days` jours.
 - **Le plafond** (§ 4.7, § 9) : une mise en relation tous les `cap_days` jours
   par membre, TOUTES SOURCES CONFONDUES — ni sollicité (en B, ou en A par une
   proposition proactive), ni proposé, ni présenté depuis. Une proposition
   proactive compte à son tour comme une sollicitation (`matching.sollicites`).
-- **La recherche** est celle des demandes : les besoins du profil pour texte,
-  `needs_embedding` pour vecteur. Le classement sait que A n'a rien demandé, et
-  le seuil est plus haut (`proactive_threshold`) : une proposition non
-  sollicitée doit être évidente. Rien d'assez bon : on se tait.
+- **La recherche** va dans les deux sens (`matching.dans_les_deux_sens`) :
+  ceux qui apportent ce qu'il cherche, et ceux qui cherchent ce qu'il apporte
+  (ses clients potentiels). Le classement sait que A n'a rien demandé
+  (`prompts/classement.PROACTIF`) : seul un verdict « exact » part, une
+  proposition non sollicitée doit tomber juste. Rien d'assez bon : on se tait.
 
 Les tâches `proactif` passent une à une avec les recherches (`CLE_MATCHING`) :
 elles réservent des membres B comme elles.
@@ -132,18 +134,16 @@ async def chercher(ctx: Contexte, payload: dict[str, Any]) -> None:
         pa = await session.get(MemberProfile, membre_id)
         await session.commit()
     assert a is not None and pa is not None
-    if not pa.needs or pa.needs_embedding is None:
-        await _revu(ctx, membre_id)
-        return
-
-    besoin = "\n".join(f"- {n}" for n in pa.needs)
+    # Pas seulement ses besoins déclarés : ce qui est utile à une entreprise de
+    # ce secteur et de ce stade (clients, partenaires, accompagnement…).
+    besoin = ("\n".join(f"- {n}" for n in pa.needs) if pa.needs
+              else "(aucun besoin déclaré : pense à ce qui est utile à son entreprise)")
     async with ctx.sessions() as session:
-        liste = await matching.candidats(ctx, session, a, list(pa.needs_embedding))
-    choix, _piste = (await matching.classer(ctx, besoin, a, pa, liste, proactif=True)
+        liste = await matching.dans_les_deux_sens(ctx, session, a, pa)
+    choix, _piste = (await matching.classer(ctx, besoin, a, pa, liste, mode="proactif")
                      if liste else ([], ""))
-    retenu = next((c for c in choix if c.score >= ctx.settings.proactive_threshold), None)
-    logger.info("[proactif] Membre %s : %d candidat(s), meilleur score %s, %s.", membre_id,
-                len(liste), choix[0].score if choix else "—",
+    retenu = next((c for c in choix if c.verdict == "exact"), None)
+    logger.info("[proactif] Membre %s : %d candidat(s), %s.", membre_id, len(liste),
                 "proposition" if retenu else "rien d'évident")
 
     async with ctx.sessions() as session:

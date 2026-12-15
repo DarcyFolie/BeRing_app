@@ -1,9 +1,12 @@
 """Ce que le démarrage refuse : résidence UE, configuration incohérente, simulateur hors du dev."""
 from __future__ import annotations
 
+import dataclasses
+
 import httpx
 import pytest
 
+from bering import demo
 from bering.core import environnement, residence
 from bering.main import create_app
 from tests.conftest import reglages
@@ -23,6 +26,7 @@ def test_configuration_par_defaut_conforme():
     ({"claude_vertex_region": "global"}, "CLAUDE_VERTEX_REGION=global"),
     ({"gemini_location": "us-central1"}, "GEMINI_LOCATION=us-central1"),
     ({"gemini_location": "europe-west2"}, "GEMINI_LOCATION=europe-west2"),   # Londres
+    ({"gemini_embed_location": "us-central1"}, "GEMINI_EMBED_LOCATION=us-central1"),
     ({"google_genai_use_vertexai": False}, "API Developer"),
     ({"llm_role_writer": "mistral", "mistral_api_url": "https://exemple.com/v1"},
      "MISTRAL_API_URL"),
@@ -120,3 +124,9 @@ def test_eu_strict_vide_vaut_la_valeur_par_defaut(monkeypatch):
     monkeypatch.setenv("APP_ENV", "staging")
     reglage = Settings(_env_file=None)
     assert reglage.eu_strict is None and reglage.eu_strict_effective
+
+
+async def test_le_cercle_fictif_jamais_en_production(ctx):
+    prod = dataclasses.replace(ctx, settings=ctx.settings.model_copy(update={"app_env": "prod"}))
+    with pytest.raises(RuntimeError):
+        await demo.semer(prod)

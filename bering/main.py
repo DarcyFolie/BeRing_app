@@ -32,6 +32,7 @@ from bering.services import (
     membres,
     memoire,
     mises_en_relation,
+    nouvelles,
     proactif,
     reception,
     retours,
@@ -69,11 +70,14 @@ def construire_contexte(settings: Settings) -> Contexte:
         taches.RELANCER_B: mises_en_relation.relancer_b,
         taches.EXPIRER_B: mises_en_relation.expirer_b,
         taches.EXPIRER_DEMANDE: mises_en_relation.expirer_demande,
+        taches.EXPLORER: matching.explorer,
         memoire.TACHE: memoire.resumer,
         inscription.TACHE: inscription.accueillir,
         retours.TACHE: retours.demander,
         proactif.RONDE: proactif.ronde,
         proactif.TACHE: proactif.chercher,
+        nouvelles.RONDE: nouvelles.ronde,
+        nouvelles.TACHE: nouvelles.demander,
         appels.TACHE_CLORE: appels.clore,
     }
     ctx.travailleur = Travailleur(sessions, {
@@ -104,6 +108,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         async with ctx.sessions() as session:
             await membres.synchroniser_admins(session, set(ctx.admins))
             await proactif.semer(ctx, session)
+            await nouvelles.semer(ctx, session)
             await session.commit()
         canal = ("simulateur" if settings.whatsapp_simulator else "Meta") if ctx.whatsapp else "non configuré"
         logger.info("[démarrage] BeRing (%s) — WhatsApp : %s — modèles : %s",

@@ -1,8 +1,9 @@
 # Brancher Google Cloud (Vertex AI, région UE)
 
-BeRing appelle trois modèles, tous par Vertex AI dans l'UE : **Claude** (rédaction et
-classement), **Gemini** (analyse de chaque message) et **gemini-embedding-001** (vecteurs du
-matching). Un seul projet suffit pour le développement et la production au départ.
+BeRing appelle ses modèles par Vertex AI dans l'UE : **Gemini** (rédaction, classement,
+analyse de chaque message, voix) et **gemini-embedding-001** (vecteurs du matching). Claude
+reste branchable (`LLM_ROLE_WRITER=claude`) mais n'est pas utilisé : il serait facturé à part
+(choix du 2026-12-15) ; l'étape 3 est alors sans objet. Un seul projet suffit pour le développement et la production au départ.
 
 Chaque étape se vérifie avant de passer à la suivante ; la dernière (`llm-check`) dit si tout
 répond.
@@ -74,7 +75,7 @@ puis recharger le backend : `docker compose up -d backend`.
 docker compose exec backend python -m bering.cli llm-check
 ```
 
-Trois lignes `OK` attendues : `writer` (Claude), `fast` (Gemini), `embed`. Une ligne en échec
+Lignes `OK` attendues : `writer` et `fast` (Gemini), `embed`, `voix`. Claude n'est pas utilisé (coût) : son étape 3 est facultative. Une ligne en échec
 donne sa catégorie :
 
 | Catégorie | Cause probable |

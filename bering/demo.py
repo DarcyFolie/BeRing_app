@@ -1,10 +1,11 @@
 """
-Un cercle de démonstration : dix-sept membres FICTIFS (numéros +32 499 00 01 xx,
+Un cercle de démonstration : vingt-huit membres FICTIFS (numéros +32 499 00 01 xx,
 qui n'existent pas), en français, néerlandais et anglais, de secteurs et de
 régions variés. Ils servent au simulateur (`python -m bering.cli demo-membres`),
 aux tests et au banc des prompts (`tests/bench_prompts.py`).
 
-Jamais en production : `semer` refuse hors du dev et du test.
+Jamais en production : `semer` refuse hors du dev, du test et du serveur d'essai
+(`staging`, où l'on éprouve le matching avec le simulateur WhatsApp).
 """
 from __future__ import annotations
 
@@ -101,6 +102,71 @@ CERCLE: tuple[Fictif, ...] = (
     Fictif("32499000117", "Koen", "De Smet", ("nl",), "oprichter van een food-startup",
            "Smaakmakers", "agro", "flandre", "2-10", "lancement",
            ("VLAIO-subsidies", "productontwikkeling in de voeding")),
+    # Les fonctions qu'on croise dans l'écosystème belge (investisseurs,
+    # programmes, grands acheteurs, agences) : de quoi éprouver les liens autres
+    # qu'« expert » (client, investisseur, accompagnement). Noms et entreprises
+    # inventés.
+    Fictif("32499000118", "Margaux", "Lefèvre", ("fr", "en"), "associée d'un fonds de "
+           "capital-risque spécialisé dans la transition énergétique", "Ampère Capital",
+           "finance", "bruxelles", "11-50", "etablie",
+           ("investissement en série A dans l'énergie et le climat, de 1 à 5 millions",
+            "accompagnement stratégique de startups cleantech"),
+           ("startups de l'énergie en croissance à financer",), type_=MemberType.HYBRID),
+    Fictif("32499000119", "Bart", "Vermeulen", ("nl", "fr", "en"), "business angel, gewezen "
+           "CEO van een industriebedrijf", "Vermeulen Invest", "finance", "flandre", "solo",
+           "etablie",
+           ("investeringen van 25.000 tot 150.000 euro in alle sectoren",
+            "bestuurservaring en coaching van oprichters"),
+           ("nieuwe investeringsdossiers",), type_=MemberType.HYBRID),
+    Fictif("32499000120", "Julie", "Collard", ("fr", "en"), "responsable d'un incubateur "
+           "universitaire pour startups technologiques", "Incubateur Meuse Innovation",
+           "public", "wallonie", "11-50", "etablie",
+           ("programme d'incubation de douze mois pour startups tech en phase d'idée ou de "
+            "lancement", "bureaux, mentors et accès aux laboratoires de l'université"),
+           ("startups en démarrage à accompagner",), type_=MemberType.HYBRID),
+    Fictif("32499000121", "Wim", "De Clercq", ("nl", "en"), "programmamanager van een "
+           "accelerator voor scale-ups", "Gentse Groeiversneller", "conseil", "flandre",
+           "11-50", "etablie",
+           ("acceleratieprogramma van zes maanden voor bedrijven in groei",
+            "toegang tot investeerders en internationale netwerken"),
+           ("scale-ups voor het volgende programma",), type_=MemberType.HYBRID),
+    Fictif("32499000122", "Sandrine", "Dupont", ("fr", "nl"), "category manager produits "
+           "frais d'une chaîne de supermarchés", "Distrimarché", "commerce", "bruxelles", "250+",
+           "etablie",
+           ("référencement de produits en grande distribution",
+            "connaissance des attentes des acheteurs"),
+           ("nouveaux fournisseurs de produits locaux et durables",)),
+    Fictif("32499000123", "Pierre", "Lambot", ("fr",), "directeur technique d'un groupe "
+           "hospitalier", "Groupe Hospitalier du Hainaut", "sante", "wallonie", "250+",
+           "etablie",
+           ("tests de dispositifs médicaux en conditions réelles",
+            "gestion technique de bâtiments hospitaliers"),
+           ("dispositifs médicaux innovants à évaluer",
+            "réduire la facture énergétique des hôpitaux")),
+    Fictif("32499000124", "Hélène", "Bastin", ("fr",), "directrice d'une entreprise de "
+           "construction", "Bastin Construction", "immobilier", "wallonie", "51-250",
+           "etablie",
+           ("gestion de chantiers de bâtiments tertiaires", "marchés publics de construction"),
+           ("un partenaire photovoltaïque pour nos chantiers", "jeunes techniciens à recruter")),
+    Fictif("32499000125", "Kristof", "Maes", ("nl", "en"), "energiemanager van een chemische "
+           "groep", "Scheldechem", "industrie", "flandre", "250+", "etablie",
+           ("energie-audits van industriële sites", "aankoop van energie op grote schaal"),
+           ("zonnepanelen en batterijopslag voor onze sites",
+            "leveranciers van energie-efficiëntie")),
+    Fictif("32499000126", "Anne-Sophie", "Gilles", ("fr", "en"), "conseillère à l'exportation "
+           "dans une agence publique régionale", "Exportis",
+           "public", "wallonie", "250+", "etablie",
+           ("accompagnement des PME à l'export", "missions économiques à l'étranger",
+            "aides régionales à la prospection"), type_=MemberType.EXPERT),
+    Fictif("32499000128", "Nadia", "El Amrani", ("fr", "nl", "en"), "chargée de relations "
+           "PME dans une banque", "Banque du Centre", "finance", "bruxelles", "250+", "etablie",
+           ("crédits d'investissement pour PME", "garanties régionales sur les prêts"),
+           ("PME en croissance à financer",)),
+    Fictif("32499000129", "Geert", "Hermans", ("nl", "fr"), "zaakvoerder van een "
+           "groothandel voor de horeca", "Hermans Foodservice", "commerce", "flandre",
+           "51-250", "etablie",
+           ("distributie van voeding naar restaurants in Vlaanderen en Brussel",),
+           ("nieuwe lokale producenten",)),
 )
 
 
@@ -110,8 +176,8 @@ async def semer(ctx: Contexte, cercle: tuple[Fictif, ...] = CERCLE) -> list[uuid
     leur profil posé par l'équipe (rien d'automatique ne l'écrase). Rend leurs
     identifiants. Les vecteurs se calculent à part (`vecteurs`).
     """
-    if ctx.settings.app_env not in ("dev", "test"):
-        raise RuntimeError("Le cercle de démonstration n'existe qu'en dev et en test.")
+    if ctx.settings.app_env not in ("dev", "test", "staging"):
+        raise RuntimeError("Le cercle de démonstration n'existe qu'en dev, en test et à l'essai.")
     ids: list[uuid.UUID] = []
     async with ctx.sessions() as session:
         for f in cercle:

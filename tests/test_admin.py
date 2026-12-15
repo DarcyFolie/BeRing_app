@@ -84,7 +84,7 @@ async def test_attente_et_stats(ctx, client):
     await ecrire(client, "Oui", bouton=f"a:oui:{m.code}")
     await ctx.travailleur.vider()
     assert await _commande(ctx, client, "attente") == (
-        f"À valider :\n• {m.code} — Camille Durand → Sophie Lambert (score 85)")
+        f"À valider :\n• {m.code} — Camille Durand → Sophie Lambert (exact)")
     stats = await _commande(ctx, client, "stats")
     assert "Demandes : en_cours 1" in stats and "Propositions : attente_admin 1" in stats
 

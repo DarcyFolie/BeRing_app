@@ -41,7 +41,10 @@ VOCABULAIRE_DE = {"sector": "secteur", "company_size": "taille", "region": "regi
                   "stage": "stade"}
 # Les questions de l'accueil, dans l'ordre : ce qu'il faut pour être proposé à
 # quelqu'un (`minimal`). Taille et stade viendront des appels, sans insister.
-QUESTIONS = {"role": "q_role", "sector": "q_sector", "region": "q_region", "offers": "q_offers"}
+# L'accueil en texte, dans l'ordre : qui il est, puis ce qu'il vit, ce qui lui
+# manque et ce qu'il apporte — de quoi chercher pour lui ET le proposer aux autres.
+QUESTIONS = {"role": "q_role", "sector": "q_sector", "region": "q_region",
+             "projects": "q_projects", "needs": "q_needs", "offers": "q_offers"}
 MAX_ELEMENTS = 8          # besoins ou apports retenus, au plus
 _RANG = {ProfileSource.AI: 0, ProfileSource.MEMBER: 1, ProfileSource.ADMIN: 2}
 
@@ -131,11 +134,9 @@ def minimal(profil: MemberProfile | None) -> bool:
 def prochaine_question(profil: MemberProfile) -> str | None:
     """
     Le premier champ de l'accueil encore vide et jamais demandé. Une question
-    restée sans réponse n'est pas reposée (« zéro friction ») ; un profil
-    suffisant n'en appelle plus.
+    restée sans réponse n'est pas reposée (« zéro friction ») ; un champ déjà
+    rempli (dit spontanément) n'en appelle pas.
     """
-    if minimal(profil):
-        return None
     for colonne in QUESTIONS:
         if not getattr(profil, colonne) and colonne not in (profil.asked_fields or []):
             return colonne
@@ -143,8 +144,8 @@ def prochaine_question(profil: MemberProfile) -> str | None:
 
 
 def accueil_fini(profil: MemberProfile) -> bool:
-    """Le profil suffit, ou tout a été demandé une fois : le résumé peut partir."""
-    return bool(profil.role) and (minimal(profil) or prochaine_question(profil) is None)
+    """Tout a été rempli ou demandé une fois : le résumé peut partir."""
+    return bool(profil.role) and prochaine_question(profil) is None
 
 
 # ── Les trois vues ────────────────────────────────────────────────────────────
@@ -162,6 +163,8 @@ def resume(profil: MemberProfile, membre: Member, langue: str) -> str:
         valeur = libelle(vocab, getattr(profil, colonne), langue)
         if valeur:
             lignes.append(f"• {champ(cle, langue)} : {valeur}")
+    if profil.projects:
+        lignes.append(f"• {champ('projets', langue)} : {profil.projects}")
     if profil.needs:
         lignes.append(f"• {champ('besoins', langue)} : {'; '.join(profil.needs)}")
     if profil.offers:

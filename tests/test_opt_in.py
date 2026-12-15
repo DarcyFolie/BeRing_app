@@ -72,7 +72,7 @@ async def test_parcours_complet_avec_validation(ctx, client):
 
     # L'équipe voit TOUT (noms, entreprises), et valide d'un bouton.
     [validation] = await sortants(client, ADMIN)
-    assert validation["body"].startswith(f"Proposition {m.code} à valider (score 85)")
+    assert validation["body"].startswith(f"Proposition {m.code} à valider (exact)")
     assert "Camille Durand (+32470123456)" in validation["body"]
     assert "Sophie Lambert (+32499000101) — CFO à temps partiel, Lambert Finance" in validation["body"]
     assert [b["id"] for b in validation["buttons"]] == [f"adm:ok:{m.code}", f"adm:non:{m.code}"]

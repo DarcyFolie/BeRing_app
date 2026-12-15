@@ -2,7 +2,7 @@
 Les commandes de l'équipe : `python -m bering.cli <commande>` (dans le conteneur).
 
   llm-check                 un appel minuscule à chaque rôle : clé, région, modèle OK ?
-  demo-membres              le cercle FICTIF de démonstration (dev seulement), avec ses vecteurs
+  demo-membres              le cercle FICTIF de démonstration (dev et essai, jamais en prod), avec ses vecteurs
   membre-ajouter            ajoute un membre à la main (la base de départ), avec son accord
   envoyer                   un message libre (fenêtre de 24 h ouverte seulement)
   modele                    un modèle de message Meta (ex. hello_world) : premier contact

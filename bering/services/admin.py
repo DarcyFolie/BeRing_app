@@ -36,6 +36,7 @@ from bering.db.models import (
     MessageStatus,
     RequestStatus,
 )
+from bering.prompts import classement
 from bering.services import (
     effacement,
     envoi,
@@ -169,7 +170,7 @@ async def _attente(session) -> str:
         a = await session.get(Member, m.member_a_id)
         b = await session.get(Member, m.member_b_id)
         sortie.append(f"• {m.code} — {membres.nom_complet(a)} → {membres.nom_complet(b)} "
-                      f"(score {m.score})")
+                      f"({classement.verdict(m.score)})")
     return "\n".join(sortie)
 
 
