@@ -91,7 +91,7 @@ async def _voix_check(ctx) -> int:
 
 async def demo_membres(ctx, _args) -> int:
     ids = await demo.semer(ctx)
-    print(f"{len(ids)} membres fictifs prêts (+32 499 00 01 01 à 17).")
+    print(f"{len(ids)} membres fictifs prêts (+32 499 00 01 01 à 29).")
     faits = await demo.vecteurs(ctx, ids)
     print(f"Vecteurs calculés : {faits}/{len(ids)}"
           + ("" if faits else " (aucun fournisseur de vecteurs : l'ordre sémantique manquera)."))
