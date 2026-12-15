@@ -82,7 +82,7 @@ async def test_parcours_complet_avec_validation(ctx, client):
     # B reçoit A, anonyme, dans SA langue, avec ses boutons.
     assert (await _match(ctx)).status == MatchStatus.PROPOSED_B
     [proposition_b] = await sortants(client, SOPHIE)
-    assert proposition_b["body"].startswith("Bonjour Sophie ! Quelqu'un du cercle BeRing")
+    assert proposition_b["body"].startswith("Bonjour Sophie ! Une rencontre du cercle BeRing")
     assert "Une fondatrice qui prépare sa levée seed." in proposition_b["body"]
     for terme in ("Camille", "Durand", "470123456"):
         assert terme not in proposition_b["body"]

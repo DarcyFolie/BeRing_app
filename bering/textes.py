@@ -185,16 +185,16 @@ TEXTES: dict[str, dict[str, str]] = {
         "en": "Noted. What wasn't right? Your answer helps me search better.",
     },
     "proposition_b": {
-        "fr": "Bonjour{nom} ! Quelqu'un du cercle BeRing pourrait vraiment profiter de votre "
-              "expérience 👇\n\n{carte}\n\nPourquoi vous : {raison}\n\nUne question sur ce que vit cette personne ? "
+        "fr": "Bonjour{nom} ! Une rencontre du cercle BeRing qui pourrait vous intéresser "
+              "👇\n\n{carte}\n\nCe que vous y gagnez : {raison}\n\nUne question sur ce que vit cette personne ? "
               "Demandez-moi. Accepteriez-vous un "
               "échange ? Vous restez anonyme tant que vous n'avez pas dit oui. (réf. {code})",
-        "nl": "Hallo{nom}! Iemand uit de BeRing-kring zou veel hebben aan uw ervaring 👇\n\n"
-              "{carte}\n\nWaarom u: {raison}\n\nEen vraag over waar deze persoon mee bezig is? Vraag het "
+        "nl": "Hallo{nom}! Een kennismaking uit de BeRing-kring die u kan interesseren 👇\n\n"
+              "{carte}\n\nWat het u oplevert: {raison}\n\nEen vraag over waar deze persoon mee bezig is? Vraag het "
               "me. Staat u open voor een gesprek? U blijft anoniem "
               "zolang u geen ja zegt. (ref. {code})",
-        "en": "Hello{nom}! Someone in the BeRing circle could really benefit from your "
-              "experience 👇\n\n{carte}\n\nWhy you: {raison}\n\nAny question about what they're facing? Ask me. "
+        "en": "Hello{nom}! An introduction from the BeRing circle that could interest "
+              "you 👇\n\n{carte}\n\nWhat's in it for you: {raison}\n\nAny question about what they're facing? Ask me. "
               "Would you be open to a chat? "
               "You stay anonymous until you say yes. (ref. {code})",
     },

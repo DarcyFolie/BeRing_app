@@ -433,6 +433,14 @@ async def test_classement(ctx, cas: CasMatching, caplog):
     for texte, attendue in ((tete.raison_a, cas.langue), (tete.apercu_b, cas.langue),
                             (tete.raison_b, lb), (tete.apercu_a, lb)):
         assert _langue_ok(texte, attendue), f"« {texte} » n'est pas en {attendue}"
+    print(f"  pour B — gain : {tete.raison_b}\n           attente : {tete.apercu_a}")
+    creux = [m for m in GAINS_CREUX if m in tete.raison_b.lower()]
+    assert not creux, f"gain creux pour la personne sollicitée ({creux}) : {tete.raison_b}"
+
+
+# Ce qui vaudrait pour n'importe qui ne dit pas à B ce qu'il y gagne (essai, 2026-12-15).
+GAINS_CREUX = ("votre réseau", "uw netwerk", "your network", "pairs de l'écosystème",
+               "belle rencontre")
 
 
 # ── Le classement proactif (§ 4.7) : A n'a rien demandé ───────────────────────

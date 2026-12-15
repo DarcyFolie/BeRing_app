@@ -50,14 +50,22 @@ accélérateur, programme, agence publique), pair (il vit ou a vécu la même ch
 langue de A (« pas spécialisé dans l'énergie ») ; pour « exact », « ».
 - raison_a : pourquoi ce candidat aide A, en une ou deux phrases adressées à A (« vous »), \
 dans la langue de A. Pour « proche », dis honnêtement ce qui colle ET ce qui manque.
-- raison_b : pourquoi cette rencontre intéresse le CANDIDAT lui-même (un client ou un \
-partenaire potentiel, un sujet qu'il maîtrise et aime transmettre, un dossier pour son \
-fonds ou son programme, un pair…), en une ou deux phrases adressées au candidat (« vous »), \
-dans la langue du candidat.
+- raison_b : ce que le CANDIDAT y GAGNE, lui, concrètement, en une ou deux phrases \
+adressées au candidat (« vous »), dans la langue du candidat. Pars de SA fiche (ce qu'il \
+offre, cherche, ses projets) et de ce que A demande : un client potentiel pour ce qu'il vend \
+(« cette personne cherche exactement le type d'audit que vous proposez »), un partenaire \
+pour un projet qu'il mène, un dossier pour son fonds ou son programme, un retour \
+d'expérience sur un problème qu'il vit, de la visibilité auprès d'un public qu'il vise. \
+INTERDIT : les gains creux qui vaudraient pour n'importe qui (« développer votre réseau », \
+« échanger avec des pairs de l'écosystème », « une belle rencontre »). Si le seul gain est \
+d'aider, dis-le franchement et dis pourquoi c'est SA compétence qui compte (« votre \
+expérience de X lui éviterait Y ») ; ne l'enjolive pas.
 - apercu_b : le candidat décrit à A en une phrase (qui il est, ce qu'il sait faire), dans la \
 langue de A.
-- apercu_a : A décrit au candidat en une ou deux phrases (qui il est, ce qu'il cherche \
-précisément), dans la langue du candidat.
+- apercu_a : A décrit au candidat en une ou deux phrases, dans la langue du candidat : qui \
+il est, et ce qu'il attend PRÉCISÉMENT de ce candidat (un audit, un avis sur…, un \
+investissement, un partenariat sur…). Pas « cherche à élargir son réseau » : dis ce que \
+l'échange lui apporterait à lui, pour que le candidat sache à quoi il dit oui.
 Ces quatre textes partent chez des membres AVANT qu'ils se connaissent : jamais de nom de \
 personne ni d'entreprise, de lien, de numéro, ni de détail qui permettrait de deviner qui \
 c'est. Vouvoiement en français, « u » en néerlandais.
