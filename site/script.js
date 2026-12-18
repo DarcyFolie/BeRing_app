@@ -1,5 +1,6 @@
 /*
- * Le site : la langue, l'en-tête, l'écran du film (le ciel animé en attendant
+ * Le site (index.html et rejoindre.html) : la langue (qu'il passe aussi au
+ * film et aux profils), l'en-tête, l'écran du film (le ciel animé en attendant
  * la vidéo, puis la vidéo si config.js en déclare une), et le formulaire qui
  * appelle `POST /inscription` du backend (bering/routers/inscription.py).
  *
@@ -50,9 +51,12 @@
     document.querySelectorAll(".langs button").forEach(function (b) {
       b.setAttribute("aria-pressed", String(b.dataset.lang === l));
     });
-    // Les liens vers les autres pages gardent la langue.
-    document.querySelectorAll('a[href^="confidentialite.html"]').forEach(function (a) {
-      a.href = "confidentialite.html" + (l === "fr" ? "" : "?lang=" + l);
+    // Les liens vers les autres pages gardent la langue (ancre comprise).
+    var suffixe = l === "fr" ? "" : "?lang=" + l;
+    document.querySelectorAll('a[href^="confidentialite.html"], a[href^="rejoindre.html"], a[data-accueil]').forEach(function (a) {
+      if (a.dataset.cible === undefined) a.dataset.cible = a.getAttribute("href");
+      var morceaux = a.dataset.cible.split("#");
+      a.href = morceaux[0] + suffixe + (morceaux[1] ? "#" + morceaux[1] : "");
     });
     var radio = document.querySelector('input[name="langue"][value="' + l + '"]');
     if (radio && !radio.form.dataset.langueChoisie) radio.checked = true;
@@ -60,6 +64,7 @@
     if (l === "fr") url.searchParams.delete("lang"); else url.searchParams.set("lang", l);
     history.replaceState(null, "", url);
     if (window.BeringFilm) window.BeringFilm.jouer(l);
+    if (window.BeringProfils) window.BeringProfils.langue(l);
   }
 
   function msg(cle) {
@@ -70,7 +75,7 @@
   var entete = document.querySelector(".top");
   var attente = false;
   function surDefilement() {
-    if (attente) return;
+    if (attente || entete.classList.contains("defile") && document.body.classList.contains("page-texte")) return;
     attente = true;
     requestAnimationFrame(function () {
       entete.classList.toggle("defile", scrollY > 24);
@@ -189,6 +194,7 @@
 
   function formulaire() {
     var form = document.getElementById("formulaire");
+    if (!form) return;                      // il vit sur rejoindre.html
     var erreur = form.querySelector(".erreur");
     var bouton = form.querySelector('button[type="submit"]');
     var merci = document.getElementById("merci");
@@ -279,9 +285,37 @@
       merci.querySelector(".merci-sans").hidden = avecLien;
       form.hidden = true;
       merci.hidden = false;
+      // Sur téléphone, « Et ensuite ? » n'apparaît qu'à ce moment-là (CSS).
+      form.parentNode.classList.add("envoye");
       merci.focus();
       merci.scrollIntoView({ block: "center", behavior: "smooth" });
     }
+  }
+
+  // ── Les étapes sur iPad et téléphone : un carrousel, et ses numéros ──────────────
+  // Les numéros des étapes à l'écran s'allument ; un numéro touché fait glisser
+  // jusqu'à son étape. Sur ordi, les quatre sont visibles et les numéros cachés (CSS).
+  function etapes() {
+    var liste = document.querySelector(".etapes-4");
+    var points = document.querySelectorAll(".etapes-points span");
+    if (!liste || !points.length) return;
+    var cartes = liste.children;
+    // Allumés : les numéros des étapes dont le milieu est à l'écran (deux sur
+    // iPad, une sur téléphone).
+    function actif() {
+      var cadre = liste.getBoundingClientRect();
+      for (var k = 0; k < cartes.length; k++) {
+        var r = cartes[k].getBoundingClientRect(), milieu = (r.left + r.right) / 2;
+        points[k].classList.toggle("actif", milieu > cadre.left && milieu < cadre.right);
+      }
+    }
+    points.forEach(function (p, k) {
+      p.addEventListener("click", function () {
+        liste.scrollTo({ left: cartes[k].offsetLeft - liste.firstElementChild.offsetLeft, behavior: "smooth" });
+      });
+    });
+    liste.addEventListener("scroll", actif, { passive: true });
+    actif();
   }
 
   // ── Démarrage ───────────────────────────────────────────────────────────
@@ -293,5 +327,6 @@
   ciel();
   ecran();
   formulaire();
+  etapes();
   appliquer(langueDeDepart());
 })();

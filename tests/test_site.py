@@ -1,10 +1,11 @@
 """Le site vitrine (`site/`) : ses trois langues, et son formulaire face au backend.
 
 Gardes structurelles, toutes DÉRIVÉES des fichiers : une clé posée dans le HTML
-existe en néerlandais et en anglais (et aucune n'y traîne pour rien) ; ce que
-film.js et script.js lisent existe dans les trois langues ; les cases d'accord,
-les langues et les champs envoyés sont ceux que lit `POST /inscription` ; la
-page de confidentialité dit la même chose dans ses trois articles.
+(l'accueil et la page d'inscription) existe en néerlandais et en anglais (et
+aucune n'y traîne pour rien) ; ce que film.js, profils.js et script.js lisent
+existe dans les trois langues ; les cases d'accord, les langues et les champs
+envoyés par rejoindre.html sont ceux que lit `POST /inscription` ; la page de
+confidentialité dit la même chose dans ses trois articles.
 """
 from __future__ import annotations
 
@@ -19,6 +20,8 @@ from bering.services.inscription import ACCORDS, FACULTATIFS
 
 SITE = Path(__file__).resolve().parents[1] / "site"
 LANGUES = ("fr", "nl", "en")
+PAGES_TRADUITES = ("index.html", "rejoindre.html")   # traduites par script.js et i18n.js
+FORMULAIRE = "rejoindre.html"
 
 
 def _lire(nom: str) -> str:
@@ -60,9 +63,9 @@ def _balises(nom: str) -> list[tuple[str, dict[str, str | None], str | None]]:
 
 
 def _cles_du_html() -> dict[str, set[str]]:
-    """Par attribut (`data-t`, `data-t-html`…), les clés posées dans index.html."""
+    """Par attribut (`data-t`, `data-t-html`…), les clés posées dans les pages traduites."""
     cles: dict[str, set[str]] = {}
-    for _, attributs, _ in _balises("index.html"):
+    for _, attributs, _ in (b for page in PAGES_TRADUITES for b in _balises(page)):
         for nom, valeur in attributs.items():
             if nom == "data-t" or nom.startswith("data-t-"):
                 cles.setdefault(nom, set()).add(valeur or "")
@@ -92,12 +95,28 @@ def test_film_et_messages_ont_les_memes_cles_dans_les_trois_langues():
         textes = _objet_js(nom)
         assert set(textes) == set(LANGUES), nom
         assert set(textes["nl"]) == set(textes["fr"]) == set(textes["en"]), nom
+    # Les histoires du film et les exemples de l'anneau : les mêmes, dans le même ordre.
+    film = _objet_js("BERING_FILM")
+    for langue in LANGUES:
+        histoires = film[langue]["scenarios"]
+        assert len(histoires) == len(film["fr"]["scenarios"]), langue
+        assert all(set(h) == set(film["fr"]["scenarios"][0]) for h in histoires), langue
+    profils = _objet_js("BERING_PROFILS")
+    assert set(profils) == set(LANGUES)
+    for langue in LANGUES:
+        assert set(profils[langue]) == set(profils["fr"]), langue
+        assert [e[:3] for e in profils[langue]["exemples"]] == [
+            e[:3] for e in profils["fr"]["exemples"]], langue
 
 
 def test_ce_que_lisent_film_js_et_script_js_existe():
     film = set(_objet_js("BERING_FILM")["fr"])
     lus = set(re.findall(r"\bS\.(\w+)", _lire("film.js")))
     assert lus and not lus - film, sorted(lus - film)
+
+    profils = set(_objet_js("BERING_PROFILS")["fr"])
+    lus = set(re.findall(r"\bT\.(\w+)", _lire("profils.js")))
+    assert lus and not lus - profils, sorted(lus - profils)
 
     messages = set(_objet_js("BERING_MSG")["fr"])
     script = _lire("script.js")
@@ -108,7 +127,7 @@ def test_ce_que_lisent_film_js_et_script_js_existe():
 # ── Le formulaire face au backend ───────────────────────────────────────────
 
 def test_les_cases_d_accord_sont_les_accords_exiges_par_le_backend():
-    cases = [a for t, a, _ in _balises("index.html")
+    cases = [a for t, a, _ in _balises(FORMULAIRE)
              if t == "input" and a.get("name") == "accord"]
     # Les cases exigées sont celles qu'exige le backend ; les autres, ses facultatifs.
     assert {a.get("value") for a in cases if "required" in a} == {g.value for g in ACCORDS}
@@ -117,7 +136,7 @@ def test_les_cases_d_accord_sont_les_accords_exiges_par_le_backend():
 
 
 def test_les_langues_du_formulaire_sont_celles_du_backend():
-    radios = {a.get("value") for t, a, _ in _balises("index.html")
+    radios = {a.get("value") for t, a, _ in _balises(FORMULAIRE)
               if t == "input" and a.get("name") == "langue"}
     permises = set(typing.get_args(Formulaire.model_fields["langue"].annotation))
     assert radios == permises == set(LANGUES)

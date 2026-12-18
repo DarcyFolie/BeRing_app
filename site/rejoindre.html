@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-t="rej.meta">Rejoindre le cercle — BeRing</title>
+<meta name="description" content="Demande ton invitation au cercle BeRing : on se retrouve sur WhatsApp, dans ta langue.">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<!-- Polices : les mêmes que la page d'accueil (README : à héberger ici). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Inter+Tight:wght@500;600;700&amp;display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<!-- L'inscription, sur sa propre page : on y arrive par les boutons « Demander
+     une invitation » de l'accueil. Même script que l'accueil (script.js), qui
+     traduit la page et envoie le formulaire à POST /inscription. -->
+<body class="page-texte">
+
+<a class="skip" href="#formulaire" data-t="rej.passer">Aller au formulaire</a>
+
+<header class="top defile">
+  <a class="logo" href="index.html" data-accueil aria-label="BeRing">
+    <img src="assets/logo.svg" alt="" width="28" height="28">
+    <span>BeRing</span>
+  </a>
+  <div class="top-right">
+    <div class="langs" role="group" aria-label="Langue" data-t-aria="nav.langue">
+      <button type="button" data-lang="fr" aria-pressed="true">FR</button>
+      <button type="button" data-lang="nl" aria-pressed="false">NL</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+  </div>
+</header>
+
+<main id="contenu">
+
+<section class="sec sec-gris sec-page" id="rejoindre" aria-labelledby="rejoindre-titre">
+  <div class="in in-form">
+    <a class="retour" href="index.html" data-accueil><span class="fleche fleche-g" aria-hidden="true"></span><span data-t="rej.retour">Retour à l'accueil</span></a>
+    <div class="rej-texte">
+      <p class="label" data-t="rej.label">Rejoindre</p>
+      <h1 id="rejoindre-titre" data-t="rej.titre">Rejoindre le cercle.</h1>
+      <p data-t="rej.texte">Laisse tes coordonnées : on se retrouve sur WhatsApp, dans ta langue. Tu peux faire une pause quand tu veux.</p>
+      <p class="gratuit"><span class="gratuit-pt" aria-hidden="true"></span><span data-t="rej.gratuit">Gratuit pendant la bêta · 50 places</span></p>
+    </div>
+
+    <!-- Ce qui se passe après l'envoi : à gauche sur ordi, sous le formulaire sur iPad ;
+         sur téléphone, il n'apparaît qu'une fois la demande envoyée. -->
+    <div class="suite">
+      <p class="sur-titre" data-t="rej.suite">Et ensuite ?</p>
+      <ol>
+        <li><b data-t="rej.s1.titre">On se retrouve sur WhatsApp</b><span data-t="rej.s1.texte">Un premier message, dans ta langue.</span></li>
+        <li><b data-t="rej.s2.titre">20 minutes avec l'équipe</b><span data-t="rej.s2.texte">Pour faire connaissance et voir si le cercle est fait pour toi.</span></li>
+        <li><b data-t="rej.s3.titre">Ton invitation</b><span data-t="rej.s3.texte">Si c'est le cas, tu reçois ton invitation, puis ton appel de 5 minutes avec BeRing.</span></li>
+      </ol>
+    </div>
+
+    <form class="form" id="formulaire" novalidate>
+      <div class="champs">
+        <label class="court"><span data-t="form.prenom">Prénom</span>
+          <input name="prenom" autocomplete="given-name" required maxlength="80"></label>
+        <label class="court"><span data-t="form.nom">Nom</span>
+          <input name="nom" autocomplete="family-name" maxlength="80"></label>
+        <label><span data-t="form.email">E-mail</span>
+          <input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+        <label><span data-t="form.tel">Téléphone (WhatsApp)</span>
+          <input name="telephone" type="tel" autocomplete="tel" required maxlength="40" placeholder="+32 470 12 34 56"></label>
+      </div>
+
+      <fieldset class="langue">
+        <legend data-t="form.langue">Ta langue</legend>
+        <label><input type="radio" name="langue" value="fr" checked> Français</label>
+        <label><input type="radio" name="langue" value="nl"> Nederlands</label>
+        <label><input type="radio" name="langue" value="en"> English</label>
+      </fieldset>
+
+      <fieldset class="accords">
+        <legend data-t="form.accords">Tes accords</legend>
+        <button type="button" class="tout" id="tout-accepter" aria-pressed="false"><span class="tout-coche" aria-hidden="true"></span><span data-t="form.tout">Tout accepter</span></button>
+        <div class="accords-liste">
+          <label><input type="checkbox" name="accord" value="contact_whatsapp" required>
+            <span data-t="form.a1">BeRing peut me contacter sur WhatsApp.</span></label>
+          <label><input type="checkbox" name="accord" value="profil_et_appels" required>
+            <span data-t="form.a2">BeRing garde mon profil et nos échanges (messages, transcription des appels ; jamais le son) pour m'accompagner.</span></label>
+          <label><input type="checkbox" name="accord" value="partage_anonymise" required>
+            <span data-t="form.a3">BeRing peut montrer un aperçu anonyme de mon profil aux membres qu'il me propose. Mon nom n'est donné qu'après nos deux oui.</span></label>
+          <label class="facultatif"><input type="checkbox" name="accord" value="retours_agreges">
+            <span><span data-t="form.a4">Mes notes après une rencontre comptent dans les moyennes, sans jamais être citées.</span> <em data-t="form.facultatif">Facultatif</em></span></label>
+        </div>
+        <p class="petit"><span data-t="form.detail">Le détail est dans notre</span> <a href="confidentialite.html" data-t="form.politique">politique de confidentialité</a>.</p>
+      </fieldset>
+
+      <!-- Le champ piège : invisible pour un humain, rempli par un robot. -->
+      <label class="piege" aria-hidden="true">Site web <input name="site_web" tabindex="-1" autocomplete="off"></label>
+
+      <p class="erreur" role="alert" hidden></p>
+      <button class="btn btn-encre btn-large" type="submit" data-t="form.envoyer">Demander mon invitation</button>
+    </form>
+
+    <div class="merci" id="merci" hidden tabindex="-1">
+      <!-- Les deux anneaux du logo qui se rejoignent : c'est noté. -->
+      <svg class="merci-anneaux" viewBox="0 0 64 64" aria-hidden="true">
+        <circle class="anneau-a" cx="24" cy="32" r="15"/>
+        <circle class="anneau-b" cx="40" cy="32" r="15"/>
+      </svg>
+      <h2 class="merci-titre"></h2>
+      <p class="merci-lien" data-t="merci.lien">Ta demande d'invitation est bien arrivée. Pour la suite, envoie un premier message à BeRing sur WhatsApp.</p>
+      <p class="merci-sans" data-t="merci.sans" hidden>Ta demande d'invitation est bien arrivée. On revient vers toi sur WhatsApp.</p>
+      <a class="btn btn-wa btn-large" id="ouvrir-wa" href="#" target="_blank" rel="noopener" hidden data-t="merci.ouvrir">Ouvrir WhatsApp</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="pied">
+  <div class="in pied-in">
+    <a class="logo" href="index.html" data-accueil aria-label="BeRing"><img src="assets/logo.svg" alt="" width="24" height="24"><span>BeRing</span></a>
+    <p data-t="pied.ville">Fait à Bruxelles</p>
+    <nav aria-label="Liens">
+      <a href="confidentialite.html" data-t="pied.confidentialite">Confidentialité</a>
+    </nav>
+    <p class="copy">© 2026 BeRing</p>
+  </div>
+</footer>
+
+<script src="config.js"></script>
+<script src="i18n.js"></script>
+<script src="script.js"></script>
+</body>
+</html>

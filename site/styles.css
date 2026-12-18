@@ -26,6 +26,8 @@
   --gouttiere:clamp(20px,5vw,72px);
   --mesure:1200px;
   --h2:clamp(1.9rem,1.25rem + 2.4vw,3.1rem);
+  --h3:1.18rem;                 /* tout titre d'élément : étape, carte, profil */
+  --chapeau:clamp(1.05rem,1rem + .25vw,1.15rem);   /* la phrase sous un titre */
   --txt:clamp(1rem,.96rem + .2vw,1.08rem);
 
   /* WhatsApp, thème clair */
@@ -52,6 +54,9 @@ p{margin:0}
 .skip:focus{top:12px}
 
 /* ---- Boutons ---- */
+/* Un élément masqué par l'attribut hidden le reste, même s'il a son propre display
+   (le bouton « Ouvrir WhatsApp » sans lien, par exemple). */
+[hidden]{display:none !important}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:13px 22px;border-radius:999px;
   font:600 .93rem/1 var(--sans);text-decoration:none;border:1px solid transparent;cursor:pointer;transition:background .2s,border-color .2s,transform .2s,box-shadow .2s}
 .btn:active{transform:translateY(1px)}
@@ -100,8 +105,6 @@ p{margin:0}
 .hero-centre{grid-area:centre;text-align:center;min-width:0}
 .pastille{display:inline-flex;align-items:center;gap:9px;padding:7px 14px 7px 12px;border:1px solid var(--trait);border-radius:999px;background:#fff;
   font:500 .78rem/1 var(--sans);color:var(--encre2)}
-/* La pastille du haut, vidée : elle garde sa place pour que le titre ne bouge pas. */
-.pastille-vide{visibility:hidden}
 /* Sous les téléphones : notre soutien, Start it @KBC (logo d'une seule encre).
    Dans l'image, le texte du logo occupe le bas (47 % de la hauteur, posé sur le
    bord inférieur) : on aligne sa ligne de base sur celle du libellé, et sa
@@ -116,12 +119,12 @@ p{margin:0}
 .hero h1{margin-top:22px;font-size:clamp(2.3rem,1.3rem + 2.7vw,4.1rem);line-height:1.02;letter-spacing:-.04em}
 .degrade{background:var(--lien);-webkit-background-clip:text;background-clip:text;color:transparent;
   -webkit-box-decoration-break:clone;box-decoration-break:clone}
-.hero-sous{max-width:33rem;margin:22px auto 0;color:var(--encre2);font-size:1.02rem}
+.hero-sous{max-width:33rem;margin:22px auto 0;color:var(--encre2);font-size:var(--chapeau)}
 .hero-cta{margin-top:30px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 
 /* Le fil : de l'un à l'autre, en passant par BeRing. Il touche les deux téléphones. */
 .fil{--pa:calc(var(--rallonge) + (100% - 2 * var(--rallonge)) / 6);--pb:calc(100% - var(--pa));
-  position:relative;height:40px;margin:44px calc(-1 * var(--rallonge)) 0}
+  position:relative;height:40px;margin:26px calc(-1 * var(--rallonge)) 0}
 .fil-base,.fil-g,.fil-d{position:absolute;top:50%;height:2px;margin-top:-1px}
 .fil-base{left:0;right:0;background:repeating-linear-gradient(90deg,#CFCFD8 0 6px,transparent 6px 12px)}
 .fil-g{left:0;width:50%;background:linear-gradient(90deg,var(--a),#A764B3);transform:scaleX(0);transform-origin:left;transition:transform 1.1s cubic-bezier(.6,0,.2,1)}
@@ -160,7 +163,7 @@ p{margin:0}
 .scene[data-phase="relie"] .phone-a{box-shadow:0 0 0 2px var(--a),0 40px 70px -30px rgba(91,92,246,.6)}
 .scene[data-phase="relie"] .phone-b{box-shadow:0 0 0 2px var(--b),0 40px 70px -30px rgba(255,107,61,.6)}
 
-.film-etapes{list-style:none;padding:0;margin:8px 0 0;display:grid;grid-template-columns:repeat(3,1fr);
+.film-etapes{list-style:none;padding:0;margin:8px 0 0;display:grid;grid-template-columns:repeat(4,1fr);
   font:500 .74rem/1.3 var(--sans);color:var(--encre3)}
 .film-etapes li{transition:color .4s}
 .film-etapes li.actif{color:var(--encre)}
@@ -171,7 +174,7 @@ p{margin:0}
 /* ============================================================
    Les téléphones : WhatsApp, thème clair
    ============================================================ */
-.phone{width:290px;height:600px;flex:none;padding:9px;border-radius:46px;background:#0B0B0C;display:flex;flex-direction:column;
+.phone{position:relative;width:290px;height:600px;flex:none;padding:9px;border-radius:46px;background:#0B0B0C;display:flex;flex-direction:column;
   transform:scale(var(--s));transform-origin:top center;margin-bottom:calc(600px * (var(--s) - 1));
   box-shadow:0 0 0 1px #2A2A2E,0 40px 70px -30px rgba(12,13,16,.45);transition:box-shadow .8s}
 .ph-statut{position:relative;flex:none;height:38px;display:flex;align-items:center;justify-content:space-between;padding:4px 24px 0 30px;
@@ -188,7 +191,8 @@ p{margin:0}
 .ph-etat.ecrit{color:var(--wa-vert)}
 .ph-appels{width:52px;height:20px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 22' fill='none' stroke='%23111B21' stroke-width='1.8' stroke-linejoin='round'%3E%3Crect x='1' y='5' width='16' height='12' rx='3.5'/%3E%3Cpath d='m17 9.5 5-3v9l-5-3z'/%3E%3Cpath d='M38.5 3.5c-1.1 0-2 .9-2 2 0 7.7 6.3 14 14 14 1.1 0 2-.9 2-2v-2.8l-3.9-1.5-1.9 1.9a10.6 10.6 0 0 1-5.8-5.8l1.9-1.9-1.5-3.9z'/%3E%3C/svg%3E") no-repeat center/contain}
 
-.ph-corps{flex:1;min-height:0;overflow:hidden;padding:6px 11px 8px;background-color:var(--wa-fond);
+.ph-corps{flex:1;min-height:0;overflow:hidden;padding:6px 11px 8px}
+.ph-corps,.wa-fond{background-color:var(--wa-fond);
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%23000' stroke-opacity='.055' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='15' cy='17' r='5'/%3E%3Cpath d='m42 10 6 6-6 6M72 12c3-5 10-1 6 4l-5 5-5-5c-4-5 3-9 4-4zM12 58h12M18 52v12M43 66c5-6 12-6 17 0M80 58l4 8h-8z'/%3E%3Crect x='40' y='37' width='10' height='10' rx='2.5'/%3E%3Ccircle cx='76' cy='86' r='3'/%3E%3Cpath d='M14 84q6-6 12 0'/%3E%3C/g%3E%3C/svg%3E")}
 .ph-fil{display:flex;flex-direction:column;justify-content:flex-end;min-height:100%}
 
@@ -285,8 +289,9 @@ p{margin:0}
 .in-etroit{max-width:calc(820px + 2*var(--gouttiere))}
 .label,.kicker{display:inline-flex;align-items:center;gap:8px;font:600 .72rem/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--a-texte);margin-bottom:16px}
 .label::before,.kicker::before{content:"";width:14px;height:2px;border-radius:2px;background:var(--lien)}
-.sec h2{font-size:var(--h2);line-height:1.06;letter-spacing:-.035em;max-width:20ch}
-.sec h3{font-size:1.2rem;line-height:1.25;letter-spacing:-.015em}
+.sec h2{font-size:var(--h2);line-height:1.06;letter-spacing:-.035em;max-width:20ch;text-wrap:balance}
+.sec h2.h2-large{max-width:none}
+.sec h3{font-size:var(--h3);line-height:1.25;letter-spacing:-.015em}
 .sec-gris{background:var(--fond2)}
 
 /* Comment ça marche : trois étapes sur un même fil. */
@@ -296,7 +301,7 @@ p{margin:0}
 .etapes .noeud{position:relative;margin-bottom:24px}
 .etapes .noeud-a,.etapes .noeud-b{margin:10px 0 34px}
 .etapes p{margin-top:12px;color:var(--encre2)}
-.note{margin-top:56px;max-width:46ch;padding-left:20px;border-left:2px solid var(--a);font:500 1.2rem/1.5 var(--titre);letter-spacing:-.01em}
+.note{margin-top:56px;max-width:46ch;padding-left:20px;border-left:2px solid var(--a);font:500 var(--h3)/1.5 var(--titre);letter-spacing:-.01em}
 
 /* Nos règles */
 .regles{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin-top:52px}
@@ -305,20 +310,25 @@ p{margin:0}
   background:var(--lien);-webkit-background-clip:text;background-clip:text;color:transparent;width:fit-content}
 .regles p{margin-top:10px;color:var(--encre2)}
 
-/* Pour qui */
-.cartes{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:52px}
-.cartes article{position:relative;border:1px solid var(--trait);border-radius:22px;padding:30px 28px 32px;background:#fff}
-.cartes article::before{content:"";display:block;width:28px;height:28px;border-radius:50%;margin-bottom:22px}
-.carte-a::before{background:var(--a);box-shadow:16px 0 0 -4px rgba(91,92,246,.25)}
-.carte-c::before{background:var(--lien);box-shadow:16px 0 0 -4px rgba(167,100,179,.25)}
-.carte-b::before{background:var(--b);box-shadow:16px 0 0 -4px rgba(255,107,61,.25)}
-.cartes p{margin-top:12px;color:var(--encre2)}
-
 /* ---- Rejoindre ---- */
-.in-form{display:grid;grid-template-columns:.85fr 1.15fr;gap:64px;align-items:start}
+.in-form{display:grid;grid-template-columns:.85fr 1.15fr;grid-template-areas:"retour retour" "texte form" "suite form";grid-template-rows:auto auto 1fr;column-gap:64px;align-items:start}
+.rej-texte{grid-area:texte}
+.in-form > .retour{grid-area:retour}
+.in-form > *{min-width:0}
+.form,.merci{grid-area:form}
+/* Et ensuite ? Trois étapes sur un fil, comme sur l'accueil. */
+.suite{grid-area:suite;margin-top:48px}
+.suite ol{position:relative;list-style:none;margin:16px 0 0;padding:0 0 0 36px;display:grid;gap:22px;counter-reset:s}
+.suite ol::before{content:"";position:absolute;left:11px;top:12px;bottom:12px;width:2px;background:linear-gradient(180deg,var(--a),#A764B3 50%,var(--b));opacity:.4}
+.suite li{position:relative;counter-increment:s;display:flex;flex-direction:column;gap:3px}
+.suite li::before{content:counter(s);position:absolute;left:-36px;top:0;width:24px;height:24px;border-radius:50%;background:#fff;border:1.5px solid var(--a);display:grid;place-items:center;font:600 .74rem/1 var(--sans);color:var(--a-texte)}
+.suite li:nth-child(2)::before{border-color:#A764B3}
+.suite li:nth-child(3)::before{border-color:var(--b);color:#C2410C}
+.suite b{font:600 var(--h3)/1.3 var(--titre);letter-spacing:-.015em}
+.suite span{color:var(--encre2)}
 .rej-texte p:not(.label){margin-top:18px;color:var(--encre2);max-width:30rem}
-/* « Gratuit », dit une fois, là où l'on s'inscrit. */
-.rej-texte p.gratuit{display:inline-flex;align-items:center;gap:9px;margin-top:22px;padding:8px 16px 8px 13px;
+/* « Gratuit » : sur l'inscription, et dans le rappel du bas de l'accueil. */
+p.gratuit{display:inline-flex;align-items:center;gap:9px;margin-top:22px;padding:8px 16px 8px 13px;
   border-radius:999px;background:#fff;border:1px solid var(--trait);font:600 .86rem/1 var(--sans);color:var(--encre)}
 .gratuit-pt{width:8px;height:8px;border-radius:50%;background:linear-gradient(90deg,var(--a),var(--b))}
 .form,.merci{background:#fff;border:1px solid var(--trait);border-radius:24px;padding:clamp(22px,3vw,38px);box-shadow:0 30px 60px -40px rgba(12,13,16,.25)}
@@ -330,10 +340,12 @@ p{margin:0}
 .champs input[aria-invalid="true"]{border-color:#B3261E}
 fieldset{border:0;padding:0;margin:26px 0 0}
 legend{font:600 .86rem/1.3 var(--sans);margin-bottom:10px;padding:0}
-.langue{display:flex;flex-wrap:wrap;gap:8px}
-.langue legend{width:100%}
-.langue label{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border:1px solid var(--trait-fort);border-radius:999px;cursor:pointer;font-weight:500}
-.langue label:has(input:checked){border-color:var(--a);background:rgba(91,92,246,.06)}
+/* La langue : trois boutons de même largeur. */
+.langue{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.langue legend{grid-column:1/-1}
+.langue label{display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 10px;border:1px solid var(--trait-fort);border-radius:12px;cursor:pointer;font-weight:500;transition:border-color .2s,background .2s,color .2s}
+.langue label:hover{border-color:var(--a)}
+.langue label:has(input:checked){border-color:var(--a);background:rgba(91,92,246,.07);color:var(--a-texte);box-shadow:inset 0 0 0 1px var(--a)}
 .accords label{display:flex;gap:11px;align-items:flex-start;margin-top:12px;font:400 .88rem/1.45 var(--sans);color:var(--encre);cursor:pointer}
 /* « Tout accepter » : un bouton, à droite du titre ; plein quand tout est coché. */
 /* Le titre à gauche, le bouton à droite, la liste dessous (un legend flotte : il redevient une boîte). */
@@ -349,33 +361,62 @@ legend{font:600 .86rem/1.3 var(--sans);margin-bottom:10px;padding:0}
 .accords .tout[aria-pressed="true"] .tout-coche::after{content:"";width:7px;height:4px;border:solid #fff;
   border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)}
 .accords .facultatif em{font-style:normal;font-size:.76rem;font-weight:600;color:var(--encre3);margin-left:4px;white-space:nowrap}
-.accords input,.langue input{accent-color:var(--a);width:17px;height:17px;flex:none;margin:2px 0 0}
-.langue input{margin:0}
+/* Cases et boutons radio dessinés : la coche « claque » quand on coche. */
+.accords input,.langue input{-webkit-appearance:none;appearance:none;flex:none;margin:1px 0 0;width:20px;height:20px;border:1.5px solid var(--trait-fort);background:#fff;cursor:pointer;
+  transition:background-color .18s,border-color .18s,box-shadow .18s}
+.accords input{border-radius:6px}
+.accords input:checked{border-color:var(--a);background:var(--a) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.6 6.3l2.3 2.3 4.6-4.9' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/13px no-repeat;animation:coche .3s ease-out}
+.accords input[aria-invalid="true"]{border-color:#B3261E;box-shadow:0 0 0 3px rgba(179,38,30,.12)}
+.langue input{width:16px;height:16px;margin:0;border-radius:50%}
+.langue input:checked{border-color:var(--a);background:var(--a);box-shadow:inset 0 0 0 3px #fff}
+.accords input:focus-visible,.langue input:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.accords label:has(input:not(:checked)) > span{color:var(--encre2)}
+@keyframes coche{0%{transform:scale(.75)}55%{transform:scale(1.15)}100%{transform:scale(1)}}
 .petit{margin-top:14px;font-size:.82rem;color:var(--encre2)}
 .erreur{margin-top:18px;padding:11px 14px;border-radius:10px;background:#FBEAE7;color:#8C1D18;font-size:.9rem}
-.form .btn{margin-top:26px;width:100%}
-.form .btn[disabled]{opacity:.6;cursor:wait}
-.merci h2{margin-bottom:12px}
-.merci p:not(.label){color:var(--encre2);margin-bottom:24px}
+.form .btn{margin-top:26px;width:100%;transition:transform .15s,background .2s}
+.form .btn:active{transform:scale(.98)}
+/* Pendant l'envoi : une roue dans le bouton. */
+.form .btn[disabled]{opacity:.85;cursor:wait}
+.form .btn[disabled]::before{content:"";width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;animation:tourne .8s linear infinite}
+@keyframes tourne{to{transform:rotate(360deg)}}
+/* C'est noté : la carte arrive, les deux anneaux se rejoignent. */
+.merci{text-align:center;padding-top:clamp(32px,4vw,48px);padding-bottom:clamp(32px,4vw,48px)}
+.merci:not([hidden]){animation:arrive .5s cubic-bezier(.2,.8,.2,1)}
+/* Sur ordi, la carte se pose au milieu, à hauteur du texte de gauche. */
+.merci{align-self:center}
+.merci-anneaux{display:block;width:84px;height:84px;margin:0 auto 14px;overflow:visible}
+.merci-anneaux circle{fill:none;stroke-width:5}
+.anneau-a{stroke:var(--a);animation:anneauA .9s cubic-bezier(.2,.8,.2,1) .1s both}
+.anneau-b{stroke:var(--b);animation:anneauB .9s cubic-bezier(.2,.8,.2,1) .1s both}
+@keyframes anneauA{from{transform:translateX(-14px);opacity:0}to{transform:none;opacity:1}}
+@keyframes anneauB{from{transform:translateX(14px);opacity:0}to{transform:none;opacity:1}}
+.merci h2{margin:6px auto 12px;max-width:none}
+.merci p:not(.label){color:var(--encre2);margin:0 auto 26px;max-width:26rem}
+.merci .btn{min-width:240px}
 .merci:focus{outline:none}
 
 /* ---- Questions ---- */
 details{border-bottom:1px solid var(--trait)}
 #faq h2{margin-bottom:28px}
-summary{list-style:none;cursor:pointer;padding:22px 40px 22px 0;position:relative;font:500 1.12rem/1.35 var(--titre);letter-spacing:-.01em}
+summary{list-style:none;cursor:pointer;padding:22px 40px 22px 0;position:relative;font:500 var(--h3)/1.35 var(--titre);letter-spacing:-.01em}
 summary::-webkit-details-marker{display:none}
 summary::after{content:"+";position:absolute;right:4px;top:17px;font:300 1.6rem/1 var(--sans);color:var(--a);transition:transform .25s}
 details[open] summary::after{transform:rotate(45deg)}
 details p{padding:0 0 24px;color:var(--encre2);max-width:44rem}
 
 /* ---- Pied ---- */
-.pied{border-top:1px solid var(--trait);color:var(--encre2);padding:40px 0;font-size:.86rem}
-.pied-in{display:flex;align-items:center;gap:28px;flex-wrap:wrap}
+/* Le pied : foncé, avec les deux halos de l'écran du film (indigo, orange). */
+.pied{color:rgba(255,255,255,.62);padding:40px 0;font-size:.86rem;
+  background:radial-gradient(60% 160% at 0% 0%,rgba(91,92,246,.28),transparent 60%),radial-gradient(60% 160% at 100% 100%,rgba(255,107,61,.2),transparent 60%),#15162A}
+.pied-in{display:flex;align-items:center;gap:24px;white-space:nowrap}
 .pied nav{display:flex;gap:22px;margin-left:auto}
-.pied a{color:var(--encre2);text-decoration:none}
-.pied a:hover{color:var(--encre)}
-.pied .logo{color:var(--encre)}
-.copy{color:var(--encre3)}
+.pied a{color:rgba(255,255,255,.82);text-decoration:none}
+.pied a:hover{color:#fff}
+.pied .logo{color:#fff}
+.copy{color:rgba(255,255,255,.45)}
+/* Le bouton du haut : le libellé court sur petit écran. */
+.cta-court{display:none}
 
 /* ---- Pages de texte (confidentialité) ---- */
 .page-texte .top-right{margin-left:auto}
@@ -394,13 +435,226 @@ details p{padding:0 0 24px;color:var(--encre2);max-width:44rem}
 .legal .retour a{text-decoration:none;font-weight:600}
 
 /* ============================================================
+   Le film : l'exemple joué, les légendes, l'écran qui dort
+   ============================================================ */
+/* L'histoire jouée, dite discrètement sous le fil. */
+.film-sujet{margin-top:10px;font:400 .8rem/1.4 var(--sans);color:var(--encre3)}
+.film-sujet b{font-weight:600;color:var(--encre2)}
+.film-autre{margin-left:4px;padding:0;border:0;background:none;font:inherit;color:var(--a-texte);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.film-autre:hover{color:var(--a)}
+.poste-qui{margin-top:16px;min-height:1.4em;font:400 .82rem/1.4 var(--sans);color:var(--encre2);text-align:center}
+.poste-qui b{font-weight:600;color:var(--encre)}
+
+/* L'appel d'onboarding, dans l'historique de la conversation. */
+.b-appel{display:flex;align-items:center;gap:9px;padding:7px 9px}
+.b-appel-icone{width:30px;height:30px;flex:none;border-radius:50%;
+  background:#E7F6EC url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231DAA61' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z'/%3E%3C/svg%3E") no-repeat center/14px}
+.b-appel-texte{display:flex;flex-direction:column;line-height:1.25}
+.b-appel-texte b{font-weight:600}
+.b-appel-texte small{font-size:10.5px;color:var(--wa-meta)}
+.b-appel .h{float:none;top:0;align-self:flex-end;margin-left:auto}
+/* Une fiche anonyme, dans une bulle. */
+.b-fiche small{display:block;margin-bottom:2px;font:600 9.5px/1.3 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--a-texte)}
+.b-fiche b{display:block;font-weight:600}
+
+/* L'écran verrouillé du téléphone de droite. */
+.ph-veille{position:absolute;inset:9px;z-index:3;border-radius:37px;overflow:hidden;display:flex;flex-direction:column;align-items:center;padding:62px 12px 0;
+  color:#fff;background:radial-gradient(120% 70% at 15% 5%,#2E3080 0%,transparent 60%),radial-gradient(110% 70% at 95% 100%,#7A3218 0%,transparent 60%),#0D0E1A;
+  opacity:0;visibility:hidden;transform:scale(1.04);transition:opacity .45s,transform .45s,visibility 0s .45s}
+.ph-veille::before{content:"";position:absolute;left:50%;top:9px;width:82px;height:23px;margin-left:-41px;border-radius:12px;background:#0B0B0C}
+.ph-veille::after{content:"";position:absolute;inset:0;background:#000;opacity:0;transition:opacity .7s}
+.phone[data-ecran="eteint"] .ph-veille,.phone[data-ecran="veille"] .ph-veille,.phone[data-ecran="notif"] .ph-veille{opacity:1;visibility:visible;transform:none;transition:opacity .45s,transform .45s}
+/* En veille : l'écran assombri, l'heure se devine (comme un écran toujours allumé). */
+.phone[data-ecran="eteint"] .ph-veille::after{opacity:.8}
+.veille-heure{display:flex;flex-direction:column;align-items:center}
+.veille-date{font:500 12.5px/1.2 var(--sans);opacity:.85}
+.veille-date::first-letter{text-transform:uppercase}
+.veille-h{margin-top:2px;font:600 66px/1 var(--titre);letter-spacing:-.02em}
+.notif{margin-top:30px;width:100%;display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:9px;align-items:start;padding:10px 11px 11px;border-radius:18px;
+  background:rgba(246,246,248,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#111;
+  opacity:0;transform:translateY(-16px) scale(.96);transition:opacity .4s,transform .55s cubic-bezier(.2,.8,.2,1),background .2s}
+.phone[data-ecran="notif"] .notif{opacity:1;transform:none}
+.phone[data-ecran="notif"] .notif.touche{transform:scale(.96);background:rgba(225,225,230,.92)}
+.notif-icone{width:30px;height:30px;border-radius:8px;background:#fff;padding:5px}
+.notif-corps{display:flex;flex-direction:column;min-width:0;font:400 11.5px/1.32 var(--sans)}
+.notif-app{font-size:9.5px;letter-spacing:.04em;text-transform:uppercase;color:#6B6B70}
+.notif-corps b{font-weight:600;font-size:12px}
+.notif-texte{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.notif-quand{font:400 10px/1.4 var(--sans);color:#6B6B70}
+
+/* ============================================================
+   Les sections de la page
+   Une seule échelle partout : --h2 pour les titres de section,
+   --h3 pour tous les titres d'élément, --chapeau sous un titre,
+   le texte courant à sa taille, et les sur-titres (.label,
+   .sur-titre) en petites capitales.
+   ============================================================ */
+.chapeau{margin-top:18px;max-width:46rem;color:var(--encre2);font-size:var(--chapeau)}
+.sur-titre{font:600 .72rem/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--encre3)}
+.sec-serre{padding:clamp(48px,6vw,80px) 0}
+
+/* Le problème : deux frises côte à côte, chacune de haut en bas. Sans BeRing,
+   quatre étapes et six mois ; avec, trois étapes et dix jours, puis ce qu'on y
+   gagne, au bout du fil. */
+.frises{display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,6vw,96px);margin-top:56px}
+.frise-avec .frise-titre{color:var(--a-texte)}
+.frise ol{position:relative;list-style:none;margin:22px 0 0;padding:0 0 0 36px;display:grid;gap:30px}
+.frise ol::before{content:"";position:absolute;left:7px;top:6px;bottom:6px;width:2px;background:repeating-linear-gradient(180deg,#CFCFD8 0 6px,transparent 6px 12px)}
+.frise-avec ol::before{background:linear-gradient(180deg,var(--a),#A764B3 45%,var(--b) 75%,transparent)}
+.frise li{position:relative}
+.frise li::before{content:"";position:absolute;left:-36px;top:0;width:16px;height:16px;border-radius:50%;background:var(--fond2);border:2px solid var(--encre3)}
+.frise-avec li::before{border-color:var(--a)}
+.frise-avec li:nth-child(2)::before{border-color:#A764B3}
+.frise-avec li:nth-child(3)::before{border-color:var(--b)}
+.frise-avec li.frise-gain::before{display:none}
+.frise .jour{display:block;margin-bottom:10px}
+.frise-avec .jour{color:var(--a-texte)}
+.frise p{margin-top:8px;color:var(--encre2)}
+.frise-sans li:last-child h3{color:var(--encre2)}
+.frise-gain{margin-top:22px}
+.frise-gain p{padding:4px 0 4px 20px;border-left:2px solid var(--b);font:500 var(--h3)/1.45 var(--titre);letter-spacing:-.01em;color:var(--encre)}
+
+/* Pourquoi : un panneau sombre, comme l'écran du film. */
+.panneau{position:relative;border-radius:clamp(22px,2.6vw,32px);padding:clamp(36px,6vw,80px);color:#fff;overflow:hidden;
+  background:radial-gradient(90% 120% at 10% 0%,#24255A 0%,transparent 60%),radial-gradient(80% 110% at 100% 100%,#4A2316 0%,transparent 55%),#0C0D10}
+.panneau::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+  background:linear-gradient(135deg,rgba(91,92,246,.8),rgba(255,255,255,.08) 40%,rgba(255,255,255,.08) 60%,rgba(255,107,61,.8));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.panneau .label{color:#B9BAFF}
+.panneau h2{max-width:34ch;text-wrap:balance}
+.panneau .chapeau,.duo-cote p{color:rgba(255,255,255,.72)}
+.duo{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-top:44px}
+.duo-cote{display:grid;grid-template-columns:auto 1fr;column-gap:14px;row-gap:4px;align-items:center;padding:22px 24px;border-radius:18px;
+  border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04)}
+.duo-cote b{font:600 var(--h3)/1.25 var(--titre);letter-spacing:-.015em}
+.duo-cote p{grid-column:2}
+.duo .noeud-a{background:var(--a)}
+.duo .noeud-b{background:var(--b)}
+.duo-fil{position:relative;width:clamp(56px,9vw,132px);height:2px;background:var(--lien);display:flex;align-items:center;justify-content:center}
+.duo-fil .noeud-c{flex:none}
+
+/* Comment ça marche : quatre étapes, chacune avec son bout de conversation. */
+.etapes-4{grid-template-columns:repeat(4,1fr);gap:28px}
+.etape-num{margin-bottom:10px}
+.mini{margin-top:18px;padding:12px 11px 14px;border-radius:18px;display:flex;flex-direction:column;min-height:236px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.05)}
+.mini .b,.mini .sep{animation:none}
+.mini .b{max-width:92%}
+.etapes .mini + p{margin-top:16px}
+.mini-appel{display:flex;align-items:center;gap:9px;margin-bottom:5px;padding:9px 10px;border-radius:12px;background:#fff;box-shadow:0 1px .5px rgba(11,20,26,.13)}
+.mini-appel img{width:30px;height:30px;padding:5px;border-radius:50%;background:#F4F4F7;flex:none}
+.mini-appel div{display:flex;flex-direction:column;line-height:1.25}
+.mini-appel b{font:600 12.5px/1.25 var(--sans);color:var(--wa-texte)}
+.mini-appel small{font:400 10.5px/1.25 var(--sans);color:var(--wa-meta)}
+.onde{margin-left:auto;display:flex;align-items:center;gap:2px;height:18px}
+.onde i{width:3px;height:100%;border-radius:2px;background:var(--wa-vert);animation:onde 1.1s ease-in-out infinite}
+.onde i:nth-child(2){animation-delay:-.2s}.onde i:nth-child(3){animation-delay:-.45s}.onde i:nth-child(4){animation-delay:-.7s}.onde i:nth-child(5){animation-delay:-.9s}
+@keyframes onde{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+
+/* Nos règles, sur trois colonnes. */
+.regles-3{grid-template-columns:repeat(3,1fr)}
+
+/* Pour qui : la liste des profils à gauche (des onglets), ce que le profil
+   choisi peut demander à droite. Sur téléphone, la liste devient une rangée
+   de pastilles qu'on fait glisser. */
+.profils{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(32px,6vw,88px);margin-top:52px;align-items:center}
+.profils-liste{list-style:none;margin:0;padding:0;border-top:1px solid var(--trait)}
+.profils-liste li{border-bottom:1px solid var(--trait)}
+.profils-liste button{width:100%;display:flex;align-items:center;gap:16px;padding:11px 4px;border:0;background:none;text-align:left;font:inherit;color:inherit;cursor:pointer;
+  opacity:.5;transition:opacity .25s}
+.profils-liste button:hover,.profils-liste button[aria-selected="true"]{opacity:1}
+.profil-qui{display:flex;flex-direction:column;gap:2px;min-width:0}
+.profil-qui b{font:600 var(--h3)/1.25 var(--titre);letter-spacing:-.015em}
+.profil-qui small{display:none;font-size:inherit;color:var(--encre2)}
+.profils-liste button[aria-selected="true"] .profil-qui small{display:block}
+.lettre{width:36px;height:36px;flex:none;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 .95rem/1 var(--titre)}
+.lettre-0{background:#5B5CF6}.lettre-1{background:#FF6B3D}.lettre-2{background:#0C0D10}.lettre-3{background:#4338CA}.lettre-4{background:#5E6470}
+.exemple-texte{margin-top:14px;min-height:4.4em;font:500 clamp(1.45rem,1.1rem + 1.1vw,2.1rem)/1.3 var(--titre);letter-spacing:-.025em}
+.exemple.arrive .exemple-texte,.exemple.arrive .exemple-paire{animation:arrive .5s cubic-bezier(.2,.8,.2,1) both}
+.exemple-genre{color:var(--a-texte)}
+.exemple-paire{display:flex;align-items:center;margin-top:18px;font:500 .9rem/1.2 var(--sans)}
+.pt{width:14px;height:14px;border-radius:50%;border:2px solid var(--fond);box-sizing:content-box;margin-right:-6px}
+.pt + .pt{margin-right:10px}
+.exemple-ctrl{display:flex;align-items:center;gap:8px;margin-top:26px}
+.rond{width:40px;height:40px;border-radius:50%;border:1px solid var(--trait-fort);background:#fff;cursor:pointer;display:grid;place-items:center}
+.rond:hover{border-color:var(--encre)}
+.fleche{width:8px;height:8px;border:solid var(--encre);border-width:2px 2px 0 0;transform:rotate(45deg);margin-left:-3px}
+.fleche-g{transform:rotate(-135deg);margin:0 -3px 0 0}
+.exemple-compte{margin-left:8px;font:500 .82rem/1 var(--sans);color:var(--encre3)}
+
+/* Le cercle : sur invitation, deux façons d'entrer. */
+.cercle-grille{display:grid;grid-template-columns:.9fr 1.1fr;gap:18px;margin-top:52px;align-items:start}
+.cercle-chiffre{background:#fff;border:1px solid var(--trait);border-radius:24px;padding:34px 36px}
+.chiffre-xl{font-size:clamp(4rem,3rem + 3vw,6rem);margin-bottom:8px}
+.cercle-unite{font:600 var(--h3)/1.3 var(--titre);letter-spacing:-.015em}
+.cercle-points{display:grid;gap:22px;margin-top:30px;padding-top:26px;border-top:1px solid var(--trait)}
+.cercle-points p{margin-top:6px;color:var(--encre2)}
+.voies{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:stretch}
+.voies-titre{grid-column:1/-1;margin:6px 0 4px}
+.voie{display:flex;flex-direction:column;background:#fff;border:1px solid var(--trait);border-radius:22px;padding:26px 26px 28px}
+.voie-a{box-shadow:inset 0 3px 0 var(--a)}
+.voie-b{box-shadow:inset 0 3px 0 var(--b)}
+.voie-a .voie-num{color:var(--a-texte)}
+.voie-b .voie-num{color:#C2410C}
+.voie h3{margin-top:10px}
+.voie ol{list-style:none;margin:18px 0 0;padding:0;counter-reset:v}
+.voie li{counter-increment:v;display:flex;gap:10px;margin-top:10px;color:var(--encre2)}
+.voie li::before{content:counter(v);flex:none;width:24px;height:24px;margin-top:1px;border-radius:50%;background:var(--fond2);display:grid;place-items:center;font:600 .74rem/1 var(--sans);color:var(--encre)}
+.voie .btn{margin-top:22px;align-self:flex-start}
+.voies-ou{align-self:center;font:500 .86rem/1 var(--sans);color:var(--encre3)}
+.etapes-points{display:none}
+.voies-fin{grid-column:1/-1;margin-top:4px;padding:16px 20px;border-radius:16px;border:1px dashed var(--trait-fort);color:var(--encre2)}
+
+/* Qui sommes-nous */
+.equipe{display:grid;grid-template-columns:repeat(2,minmax(0,280px));justify-content:center;gap:clamp(24px,5vw,64px);margin-top:52px;text-align:center}
+.portrait{display:block;width:100%;aspect-ratio:1;height:auto;margin-bottom:20px;border-radius:16px;object-fit:cover;background:var(--fond2)}
+.equipe p{margin-top:4px;color:var(--encre2)}
+
+/* L'Europe : une carte calme, des liens qui coulent lentement. */
+.in-europe{display:grid;grid-template-columns:1fr 1.05fr;gap:56px;align-items:center}
+.coches{list-style:none;margin:28px 0 0;padding:0;display:grid;gap:14px}
+.coches li{position:relative;padding-left:36px}
+.coches li::before{content:"";position:absolute;left:0;top:2px;width:22px;height:22px;border-radius:50%;background:var(--lien)}
+.coches li::after{content:"";position:absolute;left:7px;top:9px;width:8px;height:4px;border:solid #fff;border-width:0 0 2px 2px;transform:rotate(-45deg)}
+.carte{background:#ECECF3;border:1px solid var(--trait);border-radius:24px;padding:12px}
+.carte svg{display:block;width:100%;height:auto;font-family:var(--sans)}
+.carte g circle{opacity:.55}
+.bm-line{stroke-opacity:.38;animation:bmflux 7s linear infinite}
+@keyframes bmflux{from{stroke-dashoffset:0}to{stroke-dashoffset:-14}}
+.bm-reveal{animation:bmrevele 6s ease-out both}
+@keyframes bmrevele{from{r:0}to{r:330}}
+.bm-halo{transform-box:fill-box;transform-origin:center;animation:bmpouls 5s ease-out infinite}
+.bm-halo2{animation-delay:-2.5s}
+@keyframes bmpouls{from{transform:scale(1);opacity:.16}to{transform:scale(2.6);opacity:0}}
+
+/* Le rappel, en bas de page : la trame et les halos du haut, et le chemin
+   vers la page d'inscription. */
+.sec-fin{position:relative;text-align:center;overflow:hidden;isolation:isolate}
+.sec-fin::before{content:"";position:absolute;inset:0;z-index:-1;
+  background-image:radial-gradient(#D6D6DF 1.1px,transparent 1.3px);background-size:22px 22px;
+  -webkit-mask-image:radial-gradient(ellipse 60% 70% at 50% 50%,#000 10%,transparent 75%);mask-image:radial-gradient(ellipse 60% 70% at 50% 50%,#000 10%,transparent 75%)}
+.sec-fin::after{content:"";position:absolute;inset:0;z-index:-2;
+  background:radial-gradient(34% 60% at 18% 50%,rgba(91,92,246,.12),transparent 70%),radial-gradient(34% 60% at 82% 50%,rgba(255,107,61,.12),transparent 70%)}
+.sec-fin h2{margin:0 auto;max-width:22ch}
+.sec-fin .chapeau{margin:18px auto 0}
+.sec-fin .btn{display:flex;width:fit-content;margin:26px auto 0}
+
+/* La page d'inscription (rejoindre.html) */
+.sec-page{min-height:100vh;padding-top:clamp(108px,12vw,150px)}
+.rej-texte h1{font-size:var(--h2);line-height:1.06;letter-spacing:-.035em}
+.retour{display:flex;width:fit-content;align-items:center;gap:10px;margin-bottom:34px;color:var(--encre2);text-decoration:none;font:500 .9rem/1 var(--sans)}
+.retour:hover{color:var(--encre)}
+.retour .fleche{width:7px;height:7px;border-color:currentColor}
+
+/* ============================================================
    Écrans plus étroits
    ============================================================ */
-@media (max-width:1240px){ .scene{--s:.9;--ecart:40px} }
+@media (max-width:1240px){ .scene{--s:.9;--ecart:40px} .nav a[href="#equipe"]{display:none} }
 @media (max-width:1080px){
   .scene{--s:.8;--ecart:28px}
   .nav{gap:20px}
-  .nav a[href="#regles"]{display:none}
+  .nav a[href="#cercle"]{display:none}
+  .etapes-4{grid-template-columns:repeat(2,1fr);row-gap:48px}
+  .etapes-4::before{display:none}
 }
 /* Le texte en haut, les deux téléphones côte à côte dessous. */
 @media (max-width:920px){
@@ -410,37 +664,122 @@ details p{padding:0 0 24px;color:var(--encre2);max-width:44rem}
   .scene{--s:.8;--rallonge:0px;grid-template-columns:1fr 1fr;grid-template-areas:"centre centre" "a b";column-gap:24px;row-gap:44px}
   .poste-a{justify-self:end}
   .poste-b{justify-self:start}
-  .hero-centre{max-width:620px;margin:0 auto}
-  .etapes,.cartes{grid-template-columns:1fr}
+  .hero-centre{max-width:620px;margin:0 auto;display:flex;flex-direction:column;align-items:center}
+  .hero h1{margin-top:8px}
+  /* La pastille « Bêta » sous les boutons, plus en haut de page. */
+  .hero-centre .pastille{order:1;margin-top:22px}
+  .fil,.film-etapes,.film-fin,.film-sujet{order:2;align-self:stretch}
+  .etapes{grid-template-columns:1fr}
   .etapes{gap:8px}
   .etapes::before{top:0;bottom:0;left:17px;right:auto;width:2px;height:auto;background:linear-gradient(180deg,var(--a),#A764B3 50%,var(--b))}
   .etapes li{padding-left:64px;padding-bottom:28px}
   .etapes .noeud{position:absolute;left:0;top:0;margin:0}
   .etapes .noeud-a,.etapes .noeud-b{left:11px;top:4px}
-  .regles{grid-template-columns:1fr}
-  .in-form{grid-template-columns:1fr;gap:32px}
+  /* Règles : trois colonnes serrées, sans cadres. */
+  .regles,.regles-3{gap:24px;margin-top:36px}
+  .regles article{background:none;border:0;border-radius:0;padding:0 0 0 16px;border-left:2px solid var(--trait-fort)}
+  .in-form{grid-template-columns:minmax(0,1fr);grid-template-areas:"retour" "texte" "form" "suite";grid-template-rows:none;row-gap:32px}
+  .suite{margin-top:16px}
+  /* Comment : les quatre étapes défilent de côté (deux à l'écran sur iPad,
+     une sur téléphone), avec leurs numéros dessous. */
+  .etapes-4{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:var(--gouttiere);margin:36px calc(-1 * var(--gouttiere)) 0;padding:0 var(--gouttiere) 8px;scrollbar-width:none}
+  .etapes-4::-webkit-scrollbar{display:none}
+  .etapes-4::before{display:none}
+  .etapes-4 li{padding:0;flex:0 0 44%;scroll-snap-align:start}
+  .etapes-points{display:flex;justify-content:center;gap:8px;margin-top:18px}
+  .etapes-points span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1px solid var(--trait-fort);font:600 .78rem/1 var(--sans);color:var(--encre3);cursor:pointer;transition:background .25s,color .25s,border-color .25s}
+  .etapes-points span.actif{background:var(--encre);border-color:var(--encre);color:#fff}
+  .etapes-4 .noeud,.etapes-4 .noeud-a,.etapes-4 .noeud-b{position:relative;left:auto;top:auto;margin:0 0 14px}
+  .mini{min-height:0}
+  /* Le cercle : le chiffre et son unité sur une ligne, les deux points côte à côte. */
+  .cercle-grille{grid-template-columns:1fr;gap:28px;margin-top:36px}
+  .cercle-chiffre{display:grid;grid-template-columns:auto 1fr;column-gap:18px;align-items:center;padding:24px 26px}
+  .cercle-points{grid-column:1/-1;grid-template-columns:1fr 1fr;gap:24px;margin-top:20px;padding-top:20px}
+  /* L'Europe : le texte seul, la carte ne passe pas dessous. */
+  .in-europe{grid-template-columns:1fr}
+  .carte{display:none}
+  .regles .chiffre{margin-bottom:12px;font-size:1.9rem}
+  .cercle-chiffre .chiffre-xl{margin:0;font-size:4rem}
+  /* Les frises l'une sous l'autre. */
+  .frises{grid-template-columns:1fr;gap:44px;margin-top:44px}
+  /* Pour qui : les pastilles des profils, puis l'exemple. */
+  .profils{grid-template-columns:1fr;gap:24px;margin-top:32px}
+  /* Les cinq pastilles passent à la ligne : rien ne sort de l'écran. */
+  .profils-liste{display:flex;flex-wrap:wrap;gap:8px;border:0;margin:0;padding:2px 0}
+  .profils-liste li{border:0;flex:none}
+  .profils-liste button{gap:8px;padding:5px 14px 5px 5px;border:1px solid var(--trait-fort);border-radius:999px;opacity:1;background:#fff}
+  .profils-liste button[aria-selected="true"]{border-color:var(--encre);box-shadow:inset 0 0 0 1px var(--encre)}
+  .profils-liste .lettre{width:28px;height:28px;font-size:.78rem}
+  .profil-qui b{font:600 .9rem/1 var(--sans);letter-spacing:0}
+  .profil-qui small,.profils-liste button[aria-selected="true"] .profil-qui small{display:none}
+  .exemple-texte{min-height:3.9em}
+  .duo{grid-template-columns:1fr}
+  .duo-fil{width:2px;height:52px;margin:0 auto;background:linear-gradient(180deg,var(--a),var(--b))}
 }
 /* Un téléphone devant l'autre ; le film fait passer devant celui qui parle. */
 @media (max-width:640px){
   /* Le texte, puis les téléphones, puis le fil : le centre se défait en rangées. */
   .scene{--s:.84;grid-template-columns:1fr;grid-template-areas:none;row-gap:0}
   .hero-centre{display:contents}
-  .pastille{grid-row:1;justify-self:center}
-  .hero h1{grid-row:2}
-  .hero-sous{grid-row:3}
-  .hero-cta{grid-row:4}
-  .poste{grid-row:5;grid-column:1;justify-self:center;margin-top:44px}
+  .hero h1{grid-row:1}
+  .hero-sous{grid-row:2}
+  .hero-cta{grid-row:3}
+  .hero-centre .pastille{grid-row:4;justify-self:center}
+  .poste{grid-row:5;grid-column:1;justify-self:center;margin-top:36px}
   .fil{grid-row:6;margin-top:28px}
   .film-etapes{grid-row:7}
   .film-fin{grid-row:8}
+  .film-sujet{grid-row:9;text-align:center}
   .poste-a{z-index:2;transform:translateX(-12%)}
   .poste-b{z-index:1;transform:translateX(16%) scale(.9);opacity:.5}
   .scene.voir-b .poste-a{z-index:1;transform:translateX(-16%) scale(.9);opacity:.5}
   .scene.voir-b .poste-b{z-index:2;transform:translateX(12%);opacity:1}
-  .champs{grid-template-columns:1fr}
-  .top .btn{display:none}
+  /* Une seule légende : celle du téléphone qui est devant. */
+  .poste-qui{transition:opacity .4s}
+  .poste-b .poste-qui,.scene.voir-b .poste-a .poste-qui{opacity:0}
+  .scene.voir-b .poste-b .poste-qui{opacity:1}
+  .champs{gap:14px}
+  .champs label:not(.court){grid-column:1/-1}
+  /* Sur téléphone, le bouton entier dit le choix : le rond est caché (le clavier le voit toujours). */
+  .langue label{position:relative;padding:12px 4px;font-size:.92rem}
+  .langue input{position:absolute;opacity:0;pointer-events:none}
+  .langue label:has(input:focus-visible){outline:2px solid var(--a);outline-offset:2px}
+  .cta-long{display:none}
+  .cta-court{display:inline}
+  .pied-in{flex-direction:column;gap:14px;text-align:center}
+  .pied nav{margin-left:0}
   .film-etapes{font-size:.68rem}
   .ecran{aspect-ratio:4/5}
+  .voies{grid-template-columns:1fr;gap:10px}
+  .voies-ou{justify-self:center}
+  .sec{padding:64px 0}
+  .sec-page{padding-top:104px}
+  /* Le cercle : sur téléphone, les deux points gardent leur titre seul. */
+  .cercle-chiffre{padding:20px 20px}
+  .cercle-points{grid-template-columns:1fr;gap:10px;margin-top:16px;padding-top:16px}
+  .cercle-points p{display:none}
+  .in-form:not(.envoye) .suite{display:none}
+  .voies-fin{padding:0;border:0;font-size:.9rem;text-align:center}
+  /* Règles : une ligne par règle, le chiffre à gauche. */
+  .regles,.regles-3{grid-template-columns:1fr;gap:0}
+  .regles article{display:grid;grid-template-columns:48px 1fr;padding:18px 0;border-left:0;border-top:1px solid var(--trait-fort)}
+  .regles article > :not(:first-child){grid-column:2}
+  .regles article > :first-child{grid-row:1/span 2}
+  .regles .chiffre{margin:0;font-size:1.7rem}
+  /* Comment : les quatre étapes défilent de côté, une carte à la fois. */
+  .etapes-4{gap:14px;margin-top:32px}
+  .etapes-4 li{flex-basis:80%}
+  /* Voies : plus serrées. */
+  .voies-titre{display:none}
+  .voie{padding:16px 18px 18px}
+  .voie h3{margin-top:4px}
+  .voie ol{margin-top:10px}
+  .voie li{margin-top:6px;font-size:.92rem}
+  .voie li::before{width:20px;height:20px;font-size:.68rem}
+  .voie .btn{margin-top:14px}
+  .voies-ou{font-size:.78rem}
+  .equipe{grid-template-columns:1fr}
+  .exemple-texte{font-size:1.3rem}
   .ecran-titre{font-size:.85rem}
 }
 @media (max-width:380px){ .scene{--s:.76} }

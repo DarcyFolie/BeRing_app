@@ -1,14 +1,16 @@
 # Le site vitrine
 
-Une page (`index.html`) et sa page de confidentialité. Du HTML, du CSS et du JavaScript
+L'accueil (`index.html`), la page d'inscription (`rejoindre.html`, où mènent tous les boutons « Demander une invitation ») et la page de confidentialité. Du HTML, du CSS et du JavaScript
 sans construction ni dépendance : ce qui est dans ce dossier est ce qui est servi.
 
 | Fichier | Rôle |
 |---|---|
 | `index.html` | la page, en FRANÇAIS (la source) ; chaque texte traduit porte une clé `data-t`, `data-t-html` ou `data-t-aria` |
-| `i18n.js` | les mêmes clés en néerlandais et en anglais ; les messages du formulaire (`BERING_MSG`) et le script du film (`BERING_FILM`) dans les trois langues |
-| `film.js` | le haut de page : deux conversations WhatsApp (celle qui cherche, celle qui aide) et le fil qui les relie ; une demande, une proposition anonyme, le double oui |
-| `script.js` | la langue, l'en-tête, l'écran du film (le ciel animé, puis la vidéo si elle est déclarée), le formulaire |
+| `i18n.js` | les mêmes clés en néerlandais et en anglais ; les messages du formulaire (`BERING_MSG`), le script du film (`BERING_FILM`) et les exemples de « Pour qui » (`BERING_PROFILS`) dans les trois langues. Le site tutoie (« tu », « je » en néerlandais) |
+| `film.js` | le haut de page : deux conversations WhatsApp (celui qui cherche, celui qui aide) et le fil qui les relie ; quatre histoires (une ligne discrète nomme celle qui est jouée) ; le téléphone de droite dort jusqu'à la notification de BeRing ; une demande, une proposition anonyme, le double oui |
+| `rejoindre.html` | le formulaire d'inscription, sur sa propre page ; traduit et envoyé par `script.js` |
+| `profils.js` | « Pour qui » : les cinq profils (des onglets) et ce que chacun peut demander (`BERING_PROFILS` dans `i18n.js`) |
+| `script.js` | (accueil et inscription) la langue, l'en-tête, l'écran du film (le ciel animé, puis la vidéo si elle est déclarée), le formulaire |
 | `config.js` | ce qui change d'un hébergement à l'autre : adresse de l'API, version des accords, vidéo et affiche du film, email de contact |
 | `confidentialite.html`, `page.js` | la confidentialité, un `<article>` complet par langue |
 | `styles.css` | blanc et encre, l'indigo de celle qui cherche et l'orange de celle qui aide (le dégradé de l'une à l'autre : la mise en relation) ; Inter et Inter Tight ; les téléphones reproduisent WhatsApp en thème clair |

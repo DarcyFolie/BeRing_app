@@ -1,10 +1,16 @@
 /*
  * Le film du haut de page : deux conversations WhatsApp, et le fil entre elles.
- * À gauche, Camille demande ; BeRing lui propose quelqu'un sans le nommer ; elle
- * dit oui. À droite, Sophie reçoit à son tour un aperçu anonyme, et dit oui.
- * Le fil du milieu suit le message (Camille → BeRing → Camille → Sophie) et
- * s'allume d'un bout à l'autre au double oui. Ce n'est pas une vidéo : la scène
- * est jouée par le navigateur, nette à toutes les tailles, traduite, légère.
+ * À gauche, celui qui cherche décrit son problème ; BeRing lui propose quelqu'un
+ * sans le nommer ; il dit oui. À droite, le téléphone de celui qui peut aider
+ * est en veille (écran assombri, l'heure se devine) : il s'allume quand BeRing
+ * lui écrit (la notification sur l'écran verrouillé), s'ouvre sur la proposition anonyme, et il dit oui.
+ * Le fil du milieu suit le message et s'allume d'un bout à l'autre au double
+ * oui. Ce n'est pas une vidéo : la scène est jouée par le navigateur, nette à
+ * toutes les tailles, traduite, légère.
+ *
+ * Quatre histoires (`BERING_FILM[langue].scenarios`) passent l'une après
+ * l'autre ; sous le fil, une ligne discrète nomme celle qui est jouée et
+ * « Autre exemple » passe à la suivante.
  *
  * Le temps ne court que si la scène est visible (onglet ouvert, haut de page à
  * l'écran) ; une nouvelle langue relance le film. Avec « réduire les
@@ -22,8 +28,12 @@
   var B = scene.querySelector(".phone-b");
   var fin = scene.querySelector(".film-fin");
   var etapes = scene.querySelectorAll(".film-etapes li");
+  var sujetNom = scene.querySelector(".film-sujet-nom");
+  var autre = scene.querySelector(".film-autre");
   var calme = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var S = {};                       // les textes de la langue jouée
+  var langue = "fr";
+  var numero = 0;                   // l'histoire jouée
 
   // ── L'horloge : elle s'arrête quand le film n'est pas vu ────────────────
   var visible = true, onglet = !document.hidden, generation = 0;
@@ -75,6 +85,10 @@
     if (texte !== undefined) n.textContent = texte;
     return n;
   }
+  // « Merci {a} » : les prénoms de l'histoire jouée.
+  function remplir(texte, sc) {
+    return texte.replace("{a}", sc.a_nom).replace("{b}", sc.b_nom);
+  }
 
   // Qui a parlé en dernier dans ce fil : la bulle suivante n'a sa pointe que
   // si l'on change d'interlocuteur (ou après une date), comme dans WhatsApp.
@@ -103,11 +117,23 @@
   }
   function separateur(tel, texte) { return ajouter(tel, el("div", "sep", texte)); }
 
+  // L'appel d'onboarding, comme un appel dans l'historique de la conversation.
+  function appel(tel, duree, h) {
+    var c = el("div", "b recu queue b-appel");
+    c.appendChild(el("span", "b-appel-icone"));
+    var t = el("span", "b-appel-texte");
+    t.appendChild(el("b", "", S.appel));
+    t.appendChild(el("small", "", duree));
+    c.appendChild(t);
+    c.appendChild(el("span", "h", h));
+    return ajouter(tel, c);
+  }
+
   // La fiche de l'autre, comme un contact partagé.
   function contact(tel, nom, role, cote) {
     var c = el("div", "contact");
     var haut = el("div", "contact-haut");
-    var ini = el("span", "ini ini-" + cote, nom.split(" ").map(function (m) { return m[0]; }).join(""));
+    var ini = el("span", "ini ini-" + cote, nom.charAt(0));
     var qui = el("div", "contact-qui");
     qui.appendChild(el("b", "", nom));
     qui.appendChild(el("small", "", role));
@@ -151,135 +177,204 @@
     bulle(g.closest(".phone"), bouton.textContent, "envoye");
   }
 
+  // ── L'écran du téléphone de droite : noir, réveillé, ouvert ─────────────
+  // data-ecran : "eteint" (en veille, assombri), "veille" (écran verrouillé, allumé),
+  // "notif" (la notification est arrivée), "" (la conversation est ouverte).
+  function ecranB(e) { B.dataset.ecran = e; }
+  function dateDuJour() {
+    try {
+      return new Date().toLocaleDateString(langue, { weekday: "long", day: "numeric", month: "long" });
+    } catch (e) { return ""; }
+  }
+  // L'écran en veille montre déjà l'heure et la date, assombries.
+  function veille() {
+    B.querySelector(".veille-h").textContent = heure();
+    B.querySelector(".veille-date").textContent = dateDuJour();
+  }
+  async function reveiller(texte, gen) {
+    veille();
+    B.querySelector(".notif-texte").textContent = texte;
+    B.querySelector(".notif-quand").textContent = S.maintenant;
+    B.querySelector(".notif").classList.remove("touche");
+    ecranB("veille");
+    await attendre(450, gen);
+    ecranB("notif");
+  }
+  async function ouvrirNotif(gen) {
+    B.querySelector(".notif").classList.add("touche");
+    await attendre(320, gen);
+    ecranB("");
+  }
+
   function phase(p) { scene.dataset.phase = p; }
   function voirB(oui) { scene.classList.toggle("voir-b", oui); }   // petits écrans : qui est devant
   function etape(n) {
     etapes.forEach(function (li) { li.classList.toggle("actif", +li.dataset.etape === n); });
   }
-  function remettre() {
+  function legendes(sc) {
+    A.parentNode.querySelector(".poste-qui").innerHTML = "";
+    B.parentNode.querySelector(".poste-qui").innerHTML = "";
+    [[A, sc.a_nom, sc.a_role], [B, sc.b_nom, sc.b_role]].forEach(function (x) {
+      var f = x[0].parentNode.querySelector(".poste-qui");
+      f.appendChild(el("b", "", x[1]));
+      f.appendChild(document.createTextNode(" · " + x[2]));
+    });
+  }
+  function marquerSujet() { sujetNom.textContent = S.scenarios[numero].sujet; }
+  // Les deux téléphones à la même heure, la vraie, comme les bulles et l'écran
+  // en veille ; elle avance d'elle-même.
+  function horloges() {
+    var h = heure();
+    scene.querySelectorAll(".ph-statut b").forEach(function (b) { b.textContent = h; });
+  }
+  horloges();
+  setInterval(horloges, 15000);
+
+  function remettre(sc) {
     [A, B].forEach(function (tel) {
       fil(tel).innerHTML = "";
       tel.querySelector(".ph-tape").textContent = "";
       etat(tel, false);
     });
+    ecranB("eteint");
+    veille();
     voirB(false);
     phase("");
     etape(0);
     fin.classList.remove("vue");
+    legendes(sc);
+    marquerSujet();
   }
 
-  // Ce que chaque conversation montre déjà quand le film commence.
-  function decor() {
-    separateur(A, S.hier);
-    bulle(A, S.accueil_a, "recu", "18:42");
-    separateur(B, S.lundi);
-    bulle(B, S.accueil_b, "recu", "11:05");
+  // Ce que chaque conversation montre déjà quand le film commence : l'appel
+  // d'onboarding, puis le premier message de BeRing.
+  function decor(sc) {
+    separateur(A, S.lundi);
+    appel(A, S.appel_a, "9:05");
+    bulle(A, remplir(S.accueil_a, sc), "recu", "9:12");
+    separateur(B, S.il_y_a);
+    appel(B, S.appel_b, "17:58");
+    bulle(B, remplir(S.accueil_b, sc), "recu", "18:04");
   }
 
   // ── Le script ──────────────────────────────────────────────────────────
   async function film(gen) {
-    remettre();
-    decor();
+    var sc = S.scenarios[numero];
+    remettre(sc);
+    decor(sc);
     await attendre(900, gen);
 
-    // 1. Camille demande ; sa demande part vers BeRing.
+    // 1. Il décrit son problème ; sa demande part vers BeRing.
     etape(1);
     phase("demande");
-    await taper(A, S.demande1, gen);
-    await attendre(250, gen);
-    await taper(A, S.demande2, gen);
+    await taper(A, sc.demande, gen);
     await attendre(450, gen);
+
+    // 2. BeRing cherche dans le cercle.
+    etape(2);
     phase("recherche");
     await ecrit(A, 1300, gen);
     bulle(A, S.recherche, "recu");
     await attendre(1500, gen);
 
-    // 2. Le lendemain, une proposition anonyme ; Camille dit oui.
-    etape(2);
+    // 3. Une proposition anonyme ; il dit oui.
+    etape(3);
     separateur(A, S.aujourdhui);
     await attendre(600, gen);
     phase("vers-a");
     await ecrit(A, 1200, gen);
     bulle(A, S.proposition_a, "recu");
     await attendre(350, gen);
-    var choixA = groupe(A, S.profil_a, [S.a_oui, S.a_non]);
+    var choixA = groupe(A, sc.profil_a, [S.a_oui, S.a_non]);
     await attendre(3000, gen);
     await toucher(choixA, 0, gen);
     phase("a-oui");
     await attendre(500, gen);
     await ecrit(A, 900, gen);
     bulle(A, S.a_accepte, "recu");
-    await attendre(1200, gen);
+    await attendre(1000, gen);
 
-    // 3. À Sophie, sans nommer Camille ; Sophie dit oui.
+    // À l'autre, sans le nommer : son téléphone s'allume sur la notification.
     voirB(true);
     phase("vers-b");
-    await attendre(900, gen);
+    await attendre(1100, gen);
     separateur(B, S.aujourdhui);
-    await ecrit(B, 1100, gen);
-    bulle(B, S.proposition_b, "recu");
-    await attendre(300, gen);
-    var choixB = groupe(B, S.profil_b, [S.b_oui, S.b_non]);
-    await attendre(2900, gen);
-    etape(3);
+    var choixB = groupe(B, sc.profil_b, [sc.b_oui, S.b_non]);
+    await reveiller(sc.profil_b, gen);
+    await attendre(1900, gen);
+    await ouvrirNotif(gen);
+    defiler(B);
+    await attendre(2600, gen);
+
+    // 4. Le double oui : le fil s'allume, chacun reçoit la fiche de l'autre.
+    etape(4);
     await toucher(choixB, 0, gen);
     await attendre(500, gen);
-
-    // Le double oui : le fil s'allume, chacun reçoit la fiche de l'autre.
     phase("relie");
     await Promise.all([ecrit(A, 900, gen), ecrit(B, 900, gen)]);
-    bulle(A, S.presentation, "recu");
-    bulle(B, S.presentation, "recu");
+    bulle(A, remplir(S.final_a, sc), "recu");
+    bulle(B, remplir(S.final_b, sc), "recu");
     await attendre(450, gen);
-    contact(A, "Sophie Lambert", S.contact_b, "b");
-    contact(B, "Camille Durand", S.contact_a, "a");
-    await attendre(300, gen);
-    bulle(A, S.suite, "recu");
-    bulle(B, S.suite, "recu");
+    contact(A, sc.b_nom, sc.b_role, "b");
+    contact(B, sc.a_nom, sc.a_role, "a");
     fin.textContent = S.fin;
     fin.classList.add("vue");
     await attendre(1700, gen);
     voirB(false);
     await attendre(600, gen);
     await taper(A, S.merci_a, gen);
-    await attendre(4500, gen);
+    await attendre(4000, gen);
   }
 
   // La scène finale, immobile (« réduire les animations »).
   function tableau() {
-    remettre();
-    decor();
-    bulle(A, S.demande1, "envoye");
-    bulle(A, S.demande2, "envoye");
+    var sc = S.scenarios[numero];
+    remettre(sc);
+    decor(sc);
+    ecranB("");
+    bulle(A, sc.demande, "envoye");
     separateur(A, S.aujourdhui);
-    bulle(A, S.presentation, "recu");
-    contact(A, "Sophie Lambert", S.contact_b, "b");
-    bulle(A, S.merci_a, "envoye");
+    bulle(A, remplir(S.final_a, sc), "recu");
+    contact(A, sc.b_nom, sc.b_role, "b");
     separateur(B, S.aujourdhui);
-    bulle(B, S.proposition_b, "recu");
-    bulle(B, S.b_oui, "envoye");
-    bulle(B, S.presentation, "recu");
-    contact(B, "Camille Durand", S.contact_a, "a");
+    bulle(B, sc.profil_b, "recu");
+    bulle(B, sc.b_oui, "envoye");
+    bulle(B, remplir(S.final_b, sc), "recu");
+    contact(B, sc.a_nom, sc.a_role, "a");
     phase("relie");
-    etape(3);
+    etape(4);
     fin.textContent = S.fin;
     fin.classList.add("vue");
   }
 
   async function boucle(gen) {
     try {
-      while (gen === generation) await film(gen);
+      while (gen === generation) {
+        await film(gen);
+        numero = (numero + 1) % S.scenarios.length;
+      }
     } catch (e) {
       if (!(e instanceof Arret)) throw e;
     }
   }
 
+  function lancer() {
+    generation += 1;
+    if (calme) return tableau();
+    boucle(generation);
+  }
+
+  // « Autre exemple » : l'histoire suivante, depuis le début.
+  autre.addEventListener("click", function () {
+    numero = (numero + 1) % S.scenarios.length;
+    lancer();
+  });
+
   window.BeringFilm = {
-    jouer: function (langue) {
-      S = (window.BERING_FILM || {})[langue] || window.BERING_FILM.fr;
-      generation += 1;
-      if (calme) return tableau();
-      boucle(generation);
+    jouer: function (l) {
+      langue = l;
+      S = (window.BERING_FILM || {})[l] || window.BERING_FILM.fr;
+      lancer();
     }
   };
 })();

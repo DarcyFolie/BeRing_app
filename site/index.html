@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-t="meta.titre">BeRing</title>
-<meta name="description" content="BeRing est un superconnecteur : une IA à qui l'on parle sur WhatsApp, qui vous présente les dirigeants, experts et investisseurs belges qui peuvent vraiment vous aider. Toujours avec l'accord des deux.">
+<meta name="description" content="BeRing est un superconnecteur sur WhatsApp : tu décris ton problème du moment, BeRing cherche dans le cercle la personne qui l'a déjà réglé, et vous présente si vous dites oui tous les deux.">
 <meta name="theme-color" content="#FFFFFF">
 <meta property="og:title" content="BeRing">
-<meta property="og:description" content="Vous cherchez quelqu'un. BeRing connaît quelqu'un. Sur WhatsApp, toujours avec l'accord des deux.">
+<meta property="og:description" content="Rencontre les bonnes personnes, au bon moment. Un superconnecteur sur WhatsApp, toujours avec le oui des deux.">
 <meta property="og:type" content="website">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <!-- Polices : Google Fonts pour l'instant ; à héberger ici avant la mise en ligne (README). -->
@@ -18,7 +18,7 @@
 </head>
 <body>
 
-<a class="skip" href="#rejoindre" data-t="nav.passer">Aller au formulaire</a>
+<a class="skip" href="#contenu" data-t="nav.passer">Aller au contenu</a>
 
 <header class="top" id="top">
   <a class="logo" href="#top" aria-label="BeRing">
@@ -26,10 +26,11 @@
     <span>BeRing</span>
   </a>
   <nav class="nav" aria-label="Sections">
-    <a href="#film" data-t="nav.film">Le film</a>
     <a href="#comment" data-t="nav.comment">Comment ça marche</a>
-    <a href="#regles" data-t="nav.regles">Nos règles</a>
-    <a href="#faq" data-t="nav.faq">Questions</a>
+    <a href="#qui" data-t="nav.qui">Pour qui</a>
+    <a href="#cercle" data-t="nav.cercle">Le cercle</a>
+    <a href="#equipe" data-t="nav.equipe">Qui sommes-nous</a>
+    <a href="#faq" data-t="nav.faq">FAQ</a>
   </nav>
   <div class="top-right">
     <div class="langs" role="group" aria-label="Langue" data-t-aria="nav.langue">
@@ -37,15 +38,16 @@
       <button type="button" data-lang="nl" aria-pressed="false">NL</button>
       <button type="button" data-lang="en" aria-pressed="false">EN</button>
     </div>
-    <a class="btn btn-encre btn-sm" href="#rejoindre" data-t="nav.rejoindre">Rejoindre</a>
+    <a class="btn btn-encre btn-sm btn-haut" href="rejoindre.html"><span class="cta-long" data-t="nav.rejoindre">Demander une invitation</span><span class="cta-court" data-t="nav.court">Rejoindre</span></a>
   </div>
 </header>
 
-<main>
+<main id="contenu">
 
 <!-- ── Le haut de page : deux personnes, et BeRing entre elles ─────────────
-     À gauche, celle qui cherche ; à droite, celle qui peut aider ; au milieu,
-     le fil qui s'allume à mesure que la conversation avance (film.js). -->
+     À gauche, celui qui cherche ; à droite, celui qui peut aider ; au milieu,
+     le fil qui s'allume à mesure que la conversation avance (film.js). Le
+     téléphone de droite reste éteint jusqu'à ce que BeRing lui écrive. -->
 <section class="hero" aria-labelledby="hero-titre">
   <div class="scene" data-phase="">
 
@@ -61,14 +63,15 @@
         <div class="ph-corps"><div class="ph-fil"></div></div>
         <div class="ph-saisie"><span class="ph-plus"></span><span class="ph-champ"><span class="ph-tape"></span><span class="ph-vide" data-t="film.message">Message</span></span><span class="ph-envoi"></span></div>
       </div>
+      <figcaption class="poste-qui"></figcaption>
     </figure>
 
     <div class="hero-centre">
-      <p class="pastille pastille-vide" aria-hidden="true"><span>&nbsp;</span></p>
-      <h1 id="hero-titre" data-t-html="hero.titre">Vous cherchez quelqu'un.<br><span class="degrade">Je connais quelqu'un.</span></h1>
-      <p class="hero-sous" data-t="hero.sous">BeRing est un superconnecteur : une IA à qui l'on parle sur WhatsApp, qui apprend à vous connaître et vous présente les dirigeants, experts et investisseurs qui peuvent vraiment vous aider. Toujours avec l'accord des deux.</p>
+      <p class="pastille"><span class="pouls" aria-hidden="true"></span><span data-t="hero.pastille">Bêta : 50 places, ouverture en janvier</span></p>
+      <h1 id="hero-titre" data-t-html="hero.titre">Rencontre les bonnes personnes, <span class="degrade">au bon moment.</span></h1>
+      <p class="hero-sous" data-t="hero.sous">Tu décris ton problème du moment. BeRing cherche dans le cercle la personne qui l'a déjà réglé, et vous présente si vous dites oui tous les deux.</p>
       <div class="hero-cta">
-        <a class="btn btn-encre" href="#rejoindre" data-t="hero.cta">Rejoindre le cercle</a>
+        <a class="btn btn-encre" href="rejoindre.html" data-t="hero.cta">Demander une invitation</a>
         <a class="btn btn-ligne" href="#film"><span class="mini-play" aria-hidden="true"></span><span data-t="hero.film">Voir le film</span></a>
       </div>
 
@@ -80,15 +83,17 @@
         <span class="fil-point"></span>
       </div>
       <ol class="film-etapes" aria-hidden="true">
-        <li data-etape="1" data-t="film.etape1">Vous demandez</li>
+        <li data-etape="1" data-t="film.etape1">Tu demandes</li>
         <li data-etape="2" data-t="film.etape2">BeRing cherche</li>
-        <li data-etape="3" data-t="film.etape3">Les deux disent oui</li>
+        <li data-etape="3" data-t="film.etape3">Proposition anonyme</li>
+        <li data-etape="4" data-t="film.etape4">Double oui</li>
       </ol>
       <p class="film-fin" aria-hidden="true"></p>
+      <p class="film-sujet"><span data-t="film.exemple">Exemple :</span> <b class="film-sujet-nom"></b> <button type="button" class="film-autre" data-t="film.autre">Autre exemple</button></p>
     </div>
 
     <figure class="poste poste-b" aria-hidden="true">
-      <div class="phone phone-b">
+      <div class="phone phone-b" data-ecran="eteint">
         <div class="ph-statut"><b>9:41</b><i class="ph-icones"></i></div>
         <div class="ph-head">
           <span class="ph-retour"></span>
@@ -98,10 +103,20 @@
         </div>
         <div class="ph-corps"><div class="ph-fil"></div></div>
         <div class="ph-saisie"><span class="ph-plus"></span><span class="ph-champ"><span class="ph-tape"></span><span class="ph-vide" data-t="film.message">Message</span></span><span class="ph-envoi"></span></div>
+        <!-- L'écran verrouillé : noir tant que rien n'arrive, puis la notification. -->
+        <div class="ph-veille">
+          <div class="veille-heure"><small class="veille-date"></small><b class="veille-h">9:41</b></div>
+          <div class="notif">
+            <img class="notif-icone" src="assets/logo.svg" alt="">
+            <div class="notif-corps"><span class="notif-app">WhatsApp</span><b>BeRing</b><span class="notif-texte"></span></div>
+            <small class="notif-quand"></small>
+          </div>
+        </div>
       </div>
+      <figcaption class="poste-qui"></figcaption>
     </figure>
 
-    <p class="sr" data-t="film.alt">Démonstration : une dirigeante demande un CFO à temps partiel sur WhatsApp ; BeRing lui propose un profil anonyme ; elle accepte ; la CFO reçoit à son tour un aperçu anonyme et accepte ; BeRing les présente l'une à l'autre.</p>
+    <p class="sr" data-t="film.alt">Démonstration : un dirigeant décrit son besoin à BeRing sur WhatsApp ; BeRing lui propose un profil anonyme ; il accepte ; l'autre personne reçoit à son tour une proposition anonyme et accepte ; BeRing les présente l'un à l'autre.</p>
   </div>
   <p class="soutien"><span data-t="hero.soutien">Accompagnés par</span><img src="assets/logo-start-it-kbc.png" alt="Start it @KBC" width="776" height="158" loading="lazy" decoding="async"></p>
 </section>
@@ -111,7 +126,7 @@
   <div class="in">
     <div class="film-tete">
       <p class="label" data-t="lefilm.label">Le film</p>
-      <h2 id="film-titre" data-t="lefilm.titre">De la première question au premier café.</h2>
+      <h2 id="film-titre" data-t="lefilm.titre">Quand rencontrer la bonne personne au bon moment change tout.</h2>
     </div>
     <figure class="ecran" data-etat="bientot">
       <canvas class="ecran-ciel" aria-hidden="true"></canvas>
@@ -125,29 +140,109 @@
   </div>
 </section>
 
-<!-- ── Comment ça marche ──────────────────────────────────────────────── -->
+<!-- ── Le problème : la même histoire, sans et avec BeRing ───────────────── -->
+<section class="sec sec-gris" id="probleme" aria-labelledby="probleme-titre">
+  <div class="in">
+    <p class="label" data-t="pb.label">Le problème</p>
+    <h2 id="probleme-titre" data-t="pb.titre">La bonne personne existe. Tu la croises trop tard, ou jamais.</h2>
+    <p class="chapeau" data-t="pb.chapeau">Ce n'est pas qu'une question de réseau, mais aussi une question de timing.</p>
+    <div class="frises">
+      <div class="frise frise-sans">
+        <p class="sur-titre frise-titre" data-t="pb.sans">Sans BeRing</p>
+        <ol>
+          <li><span class="sur-titre jour" data-t="pb.s1.jour">Jour 1</span><h3 data-t="pb.s1.titre">Un problème arrive. Tu ne sais pas qui peut t'aider, maintenant.</h3><p data-t="pb.s1.texte">Ton carnet d'adresses ne dit pas qui a déjà vécu la même chose.</p></li>
+          <li><span class="sur-titre jour" data-t="pb.s2.jour">Jour 60</span><h3 data-t="pb.s2.titre">Tu enchaînes les rencontres au hasard</h3><p data-t="pb.s2.texte">Événements, cafés, LinkedIn : beaucoup de mains serrées, peu de réponses.</p></li>
+          <li><span class="sur-titre jour" data-t="pb.s3.jour">Jour 120</span><h3 data-t="pb.s3.titre">Tu restes seul avec ton problème</h3><p data-t="pb.s3.texte">Personne autour de toi n'est passé par là. Tu décides seul.</p></li>
+          <li><span class="sur-titre jour" data-t="pb.s4.jour">Jour 180</span><h3 data-t="pb.s4.titre">Tu croises enfin la bonne personne. Trop tard.</h3></li>
+        </ol>
+      </div>
+      <div class="frise frise-avec">
+        <p class="sur-titre frise-titre" data-t="pb.avec">Avec BeRing</p>
+        <ol>
+          <li><span class="sur-titre jour" data-t="pb.a1.jour">Jour 1</span><h3 data-t="pb.a1.titre">Tu l'écris à BeRing</h3><p data-t="pb.a1.texte">Un message WhatsApp. Profil anonyme d'abord, les noms seulement après le double oui.</p></li>
+          <li><span class="sur-titre jour" data-t="pb.a2.jour">Jour 3</span><h3 data-t="pb.a2.titre">Tu prends un café avec la bonne personne</h3><p data-t="pb.a2.texte">Quelqu'un qui a déjà réglé ton problème.</p></li>
+          <li><span class="sur-titre jour" data-t="pb.a3.jour">Jour 10</span><h3 data-t="pb.a3.titre">BeRing prend de tes nouvelles</h3><p data-t="pb.a3.texte">Ça t'a aidé ? Un nouveau besoin ? Le cercle t'accompagne au fil de tes problèmes.</p></li>
+          <li class="frise-gain"><p data-t="pb.note">Une seule bonne rencontre peut te faire gagner des mois d'avancement.</p></li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Pourquoi : l'IA pour que les humains se rencontrent ──────────────── -->
+<section class="sec sec-serre" id="pourquoi" aria-labelledby="pourquoi-titre">
+  <div class="in">
+    <div class="panneau">
+      <p class="label" data-t="pq.label">Pourquoi BeRing</p>
+      <h2 id="pourquoi-titre" data-t="pq.titre">Utiliser l'intelligence artificielle pour reconnecter l'intelligence humaine.</h2>
+      <p class="chapeau" data-t="pq.texte">Partout, l'IA éloigne les humains les uns des autres. On fait l'inverse : on utilise sa vraie force pour que la rencontre, elle, reste un vrai café entre deux personnes.</p>
+      <div class="duo">
+        <div class="duo-cote duo-a"><span class="noeud noeud-a" aria-hidden="true"></span><b data-t="pq.ia">L'IA</b><p data-t="pq.ia.texte">écoute, cherche, prépare le brief, relance</p></div>
+        <span class="duo-fil" aria-hidden="true"><span class="noeud noeud-c"><img src="assets/logo.svg" alt=""></span></span>
+        <div class="duo-cote duo-b"><span class="noeud noeud-b" aria-hidden="true"></span><b data-t="pq.humain">L'humain</b><p data-t="pq.humain.texte">dit oui, prend le café, partage son vécu, transmet</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Comment ça marche : quatre étapes, quatre bouts de conversation ───── -->
 <section class="sec" id="comment" aria-labelledby="comment-titre">
   <div class="in">
     <p class="label" data-t="comment.label">Comment ça marche</p>
-    <h2 id="comment-titre" data-t="comment.titre">Une conversation, pas un annuaire.</h2>
-    <ol class="etapes">
+    <h2 id="comment-titre" data-t="comment.titre">Via une simple conversation.</h2>
+    <p class="chapeau" data-t="comment.chapeau">Peu de matchs, mais les bons, au bon moment : une mise en relation tous les trois jours, au plus. Tout se passe dans WhatsApp.</p>
+    <ol class="etapes etapes-4">
       <li>
         <span class="noeud noeud-a" aria-hidden="true"></span>
-        <h3 data-t="comment.e1.titre">Vous me parlez</h3>
-        <p data-t="comment.e1.texte">Sur WhatsApp, comme à quelqu'un qui connaît tout le monde : ce que vous faites, ce qui vous bloque, qui vous aiderait.</p>
+        <p class="sur-titre etape-num" data-t="comment.e1.num">Étape 1</p>
+        <h3 data-t="comment.e1.titre">5 minutes au téléphone</h3>
+        <div class="mini wa-fond" aria-hidden="true">
+          <div class="mini-appel"><img src="assets/logo.svg" alt=""><div><b>BeRing</b><small data-t="comment.e1.appel">Appel WhatsApp · 03:42</small></div><span class="onde"><i></i><i></i><i></i><i></i><i></i></span></div>
+          <div class="b recu queue"><span data-t="comment.e1.q1">« Raconte-moi ton parcours. »</span></div>
+          <div class="b recu"><span data-t="comment.e1.q2">« Sur quoi tu bloques en ce moment ? »</span></div>
+          <div class="b recu"><span data-t="comment.e1.q3">« Et toi, sur quoi pourrais-tu aider ? »</span></div>
+        </div>
+        <p data-t="comment.e1.texte">BeRing t'appelle pour faire connaissance : ton parcours, tes compétences, ce que tu cherches, ce que tu peux apporter. Pas de formulaire à remplir.</p>
       </li>
       <li>
         <span class="noeud noeud-c" aria-hidden="true"><img src="assets/logo.svg" alt=""></span>
+        <p class="sur-titre etape-num" data-t="comment.e2.num">Étape 2</p>
         <h3 data-t="comment.e2.titre">Je cherche dans le cercle</h3>
-        <p data-t="comment.e2.texte">Je regarde qui peut vraiment vous aider, et si l'échange vaut aussi la peine pour l'autre. Personne de pertinent ? Je vous le dis franchement.</p>
+        <div class="mini wa-fond" aria-hidden="true">
+          <div class="b recu queue"><span data-t="comment.e2.m1">Je regarde qui a déjà monté une équipe de vente B2B en Belgique.</span><span class="h">9:05</span></div>
+          <div class="b recu"><span data-t="comment.e2.m2">J'ai 2 profils. Je garde le plus pertinent, et je vérifie que l'échange vaut aussi la peine pour lui.</span><span class="h">9:06</span></div>
+        </div>
+        <p data-t="comment.e2.texte">Un match basé sur ton problème du moment. Personne de pertinent ? Je te le dis franchement.</p>
       </li>
       <li>
         <span class="noeud noeud-b" aria-hidden="true"></span>
-        <h3 data-t="comment.e3.titre">Les deux disent oui, je vous présente</h3>
-        <p data-t="comment.e3.texte">Chacun voit d'abord l'autre de façon anonyme. Les noms et les numéros ne s'échangent qu'après le oui des deux.</p>
+        <p class="sur-titre etape-num" data-t="comment.e3.num">Étape 3</p>
+        <h3 data-t="comment.e3.titre">Double oui, je vous présente</h3>
+        <div class="mini wa-fond" aria-hidden="true">
+          <div class="b recu queue b-fiche"><small data-t="comment.e3.anonyme">Profil anonyme</small><b data-t="comment.e3.profil">Directeur commercial, 15 ans SaaS B2B</b><span data-t="comment.e3.detail">A recruté 12 commerciaux en 3 ans.</span><span class="h">10:14</span></div>
+          <div class="b envoye queue"><span data-t="comment.e3.oui">Oui, parfait.</span><span class="h">10:15</span></div>
+          <div class="b recu queue"><span data-t="comment.e3.final">Il a dit oui aussi. Voici Marc, et ton brief.</span><span class="h">11:30</span></div>
+        </div>
+        <p data-t="comment.e3.texte">Anonyme d'abord. Les noms et les numéros arrivent seulement après le oui des deux.</p>
+      </li>
+      <li>
+        <span class="noeud noeud-c" aria-hidden="true"><img src="assets/logo.svg" alt=""></span>
+        <p class="sur-titre etape-num" data-t="comment.e4.num">Étape 4</p>
+        <h3 data-t="comment.e4.titre">Je reviens vers toi</h3>
+        <div class="mini wa-fond" aria-hidden="true">
+          <div class="sep" data-t="comment.e4.sep">Une semaine plus tard</div>
+          <div class="b recu queue"><span data-t="comment.e4.m1">Ton café avec Marc, utile ?</span><span class="h">9:00</span></div>
+          <div class="b envoye queue"><span data-t="comment.e4.m2">Oui, fiche de poste bouclée.</span><span class="h">9:12</span></div>
+          <div class="b recu queue"><span data-t="comment.e4.m3">Top. Ton prochain besoin ?</span><span class="h">9:12</span></div>
+          <div class="b envoye queue"><span data-t="comment.e4.m4">Un avocat pour mes contrats.</span><span class="h">9:13</span></div>
+        </div>
+        <p data-t="comment.e4.texte">Chaque semaine : ta rencontre a aidé ? Toujours bloqué ? Quelqu'un d'autre à rencontrer ? Et si je repère quelqu'un d'évident pour toi, je te le propose.</p>
       </li>
     </ol>
-    <p class="note" data-t="comment.proactif">Et sans que vous ayez rien demandé : quand je repère quelqu'un d'évident pour vous, je vous le propose.</p>
+    <!-- Sur iPad et téléphone, les étapes défilent de côté : ces numéros disent où l'on est. -->
+    <div class="etapes-points" aria-hidden="true">
+      <span>1</span><span>2</span><span>3</span><span>4</span>
+    </div>
   </div>
 </section>
 
@@ -156,143 +251,260 @@
   <div class="in">
     <p class="label" data-t="regles.label">Nos règles</p>
     <h2 id="regles-titre" data-t="regles.titre">Rare, mais juste.</h2>
-    <div class="regles">
+    <div class="regles regles-3">
       <article>
         <span class="chiffre" aria-hidden="true">3</span>
         <h3 data-t="regles.r1.titre">Une mise en relation tous les trois jours, au plus.</h3>
-        <p data-t="regles.r1.texte">Vous n'êtes pas sollicité sans cesse : chaque proposition compte.</p>
+        <p data-t="regles.r1.texte">Tu n'es pas sollicité sans cesse : chaque proposition compte.</p>
       </article>
       <article>
         <span class="chiffre" aria-hidden="true">2×</span>
         <h3 data-t="regles.r2.titre">Personne n'est nommé avant le double oui.</h3>
-        <p data-t="regles.r2.texte">Ni nom, ni entreprise, ni numéro tant que les deux n'ont pas accepté.</p>
+        <p data-t="regles.r2.texte">Ni nom, ni entreprise, ni numéro tant que vous n'avez pas accepté tous les deux.</p>
       </article>
       <article>
         <span class="chiffre" aria-hidden="true">0</span>
         <h3 data-t="regles.r3.titre">Pas de bon profil, pas de proposition.</h3>
-        <p data-t="regles.r3.texte">Je préfère vous dire que je n'ai personne plutôt que de vous présenter n'importe qui.</p>
-      </article>
-      <article>
-        <span class="chiffre" aria-hidden="true">EU</span>
-        <h3 data-t="regles.r4.titre">Vos données restent en Europe.</h3>
-        <p data-t="regles.r4.texte">Stockées en Suisse, analysées dans l'Union européenne. Jamais revendues, jamais utilisées pour de la prospection.</p>
+        <p data-t="regles.r3.texte">Je préfère te dire que je n'ai personne plutôt que de te présenter n'importe qui.</p>
       </article>
     </div>
   </div>
 </section>
 
-<!-- ── Pour qui ───────────────────────────────────────────────────────── -->
+<!-- ── Pour qui : cinq profils, et ce que chacun peut demander (profils.js) ─ -->
 <section class="sec" id="qui" aria-labelledby="qui-titre">
   <div class="in">
     <p class="label" data-t="qui.label">Pour qui</p>
-    <h2 id="qui-titre" data-t="qui.titre">Pour les dirigeants, et pour ceux qui les aident.</h2>
-    <div class="cartes">
-      <article class="carte-a">
-        <h3 data-t="qui.c1.titre">Fondateurs et dirigeants de PME</h3>
-        <p data-t="qui.c1.texte">Un investisseur, un premier client, un associé, un expert : dites ce qu'il vous faut.</p>
+    <h2 id="qui-titre" class="h2-large" data-t="qui.titre">Cinq profils. Toutes les connexions possibles.</h2>
+    <div class="profils">
+      <ul class="profils-liste" role="tablist" aria-label="Profils" data-t-aria="qui.profils">
+        <li><button type="button" role="tab" data-profil="0"><span class="lettre lettre-0" aria-hidden="true">C</span><span class="profil-qui"><b data-t="qui.p0.titre">CEO de PME</b><small data-t="qui.p0.texte">Décide seul, cherche des pairs qui sont passés par là.</small></span></button></li>
+        <li><button type="button" role="tab" data-profil="1"><span class="lettre lettre-1" aria-hidden="true">S</span><span class="profil-qui"><b data-t="qui.p1.titre">Entrepreneur</b><small data-t="qui.p1.texte">Avance vite, a besoin du bon contact au bon moment.</small></span></button></li>
+        <li><button type="button" role="tab" data-profil="2"><span class="lettre lettre-2" aria-hidden="true">M</span><span class="profil-qui"><b data-t="qui.p2.titre">Mentor</b><small data-t="qui.p2.texte">Dirigeant expérimenté qui a envie de transmettre.</small></span></button></li>
+        <li><button type="button" role="tab" data-profil="3"><span class="lettre lettre-3" aria-hidden="true">E</span><span class="profil-qui"><b data-t="qui.p3.titre">Expert</b><small data-t="qui.p3.texte">Salarié ou indépendant : une compétence pointue à partager.</small></span></button></li>
+        <li><button type="button" role="tab" data-profil="4"><span class="lettre lettre-4" aria-hidden="true">I</span><span class="profil-qui"><b data-t="qui.p4.titre">Investisseur</b><small data-t="qui.p4.texte">Découvre des projets tôt, au-delà de son réseau.</small></span></button></li>
+      </ul>
+      <div class="exemple" role="tabpanel" aria-live="polite">
+        <p class="sur-titre exemple-genre"></p>
+        <p class="exemple-texte"></p>
+        <p class="exemple-paire"></p>
+        <div class="exemple-ctrl">
+          <button type="button" class="rond" data-pas="-1" aria-label="Exemple précédent" data-t-aria="qui.precedent"><span class="fleche fleche-g"></span></button>
+          <button type="button" class="rond" data-pas="1" aria-label="Exemple suivant" data-t-aria="qui.suivant"><span class="fleche"></span></button>
+          <span class="exemple-compte"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Le cercle : sur invitation ─────────────────────────────────────── -->
+<section class="sec sec-gris" id="cercle" aria-labelledby="cercle-titre">
+  <div class="in">
+    <p class="label" data-t="cercle.label">Le cercle</p>
+    <h2 id="cercle-titre" data-t="cercle.titre">Comment intégrer le cercle ?</h2>
+    <p class="chapeau" data-t="cercle.chapeau">BeRing est sur invitation, pour garder un réseau de qualité. Ce n'est pas nous qui décidons qui entre : ce sont les membres. Chaque membre reçoit une invitation par mois, à offrir à quelqu'un qu'il recommande.</p>
+    <div class="cercle-grille">
+      <article class="cercle-chiffre">
+        <span class="chiffre chiffre-xl" aria-hidden="true">1</span>
+        <p class="cercle-unite" data-t-html="cercle.unite">invitation par mois,<br>par membre</p>
+        <div class="cercle-points">
+          <div><h3 data-t="cercle.p1.titre">Des profils triés sur le volet</h3><p data-t="cercle.p1.texte">Chaque membre est choisi pour la pertinence de son parcours et de son expertise. C'est ce qui rend chaque match utile.</p></div>
+          <div><h3 data-t="cercle.p2.titre">Les membres font grandir le réseau</h3><p data-t="cercle.p2.texte">Chaque invitation engage celui qui la donne. Le cercle reste dense et fiable.</p></div>
+        </div>
       </article>
-      <article class="carte-c">
-        <h3 data-t="qui.c2.titre">Investisseurs et dirigeants expérimentés</h3>
-        <p data-t="qui.c2.texte">Vous cherchez autant que vous apportez : des projets, des partenaires, des talents.</p>
+      <div class="voies">
+        <p class="sur-titre voies-titre" data-t="cercle.voies">Deux façons d'entrer</p>
+        <article class="voie voie-a">
+          <p class="sur-titre voie-num" data-t="cercle.v1.num">Voie 1</p>
+          <h3 data-t="cercle.v1.titre">Un membre t'invite</h3>
+          <ol>
+            <li data-t="cercle.v1.e1">Il utilise son invitation du mois.</li>
+            <li data-t="cercle.v1.e2">Tu reçois un lien sur WhatsApp.</li>
+          </ol>
+        </article>
+        <span class="voies-ou" data-t="cercle.ou">ou</span>
+        <article class="voie voie-b">
+          <p class="sur-titre voie-num" data-t="cercle.v2.num">Voie 2</p>
+          <h3 data-t="cercle.v2.titre">Tu demandes une invitation</h3>
+          <ol>
+            <li data-t="cercle.v2.e1">Tu remplis le formulaire.</li>
+            <li data-t="cercle.v2.e2">Tu réserves un appel de 20 minutes avec l'équipe.</li>
+          </ol>
+          <a class="btn btn-encre btn-sm" href="rejoindre.html" data-t="cercle.v2.cta">Demander une invitation</a>
+        </article>
+        <p class="voies-fin" data-t="cercle.fin">Les deux voies mènent au même appel d'onboarding de 5 minutes avec BeRing.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Qui sommes-nous ─────────────────────────────────────────────────── -->
+<section class="sec" id="equipe" aria-labelledby="equipe-titre">
+  <div class="in">
+    <p class="label" data-t="equipe.label">Qui sommes-nous</p>
+    <h2 id="equipe-titre" data-t="equipe.titre">Deux fondateurs qui ont vécu le problème.</h2>
+    <div class="equipe">
+      <article>
+        <img class="portrait" src="assets/equipe-lheo.jpg" alt="" width="640" height="640" loading="lazy" decoding="async">
+        <h3>Lhéo Rary</h3>
+        <p data-t="equipe.lheo">Partenariats et communauté</p>
       </article>
-      <article class="carte-b">
-        <h3 data-t="qui.c3.titre">Experts, mentors, conseillers</h3>
-        <p data-t="qui.c3.texte">Vous avez de l'expérience à transmettre. Je ne vous sollicite que pour ce qui compte vraiment.</p>
+      <article>
+        <img class="portrait" src="assets/equipe-alexandre.jpg" alt="" width="640" height="640" loading="lazy" decoding="async">
+        <h3>Alexandre Lemaigre</h3>
+        <p data-t="equipe.alexandre">Produit, tech et sécurité</p>
       </article>
     </div>
   </div>
 </section>
 
-<!-- ── Rejoindre ──────────────────────────────────────────────────────── -->
-<section class="sec sec-gris" id="rejoindre" aria-labelledby="rejoindre-titre">
-  <div class="in in-form">
-    <div class="rej-texte">
-      <p class="label" data-t="rej.label">Rejoindre</p>
-      <h2 id="rejoindre-titre" data-t="rej.titre">Entrez dans le cercle.</h2>
-      <p data-t="rej.texte">Laissez vos coordonnées : on se retrouve sur WhatsApp, dans votre langue. Vous pouvez faire une pause quand vous voulez.</p>
-      <p class="gratuit"><span class="gratuit-pt" aria-hidden="true"></span><span data-t="rej.gratuit">Gratuit pendant le lancement</span></p>
+<!-- ── L'Europe ───────────────────────────────────────────────────────── -->
+<section class="sec sec-gris" id="europe" aria-labelledby="europe-titre">
+  <div class="in in-europe">
+    <div>
+      <p class="label" data-t="europe.label">Bruxelles, puis l'Europe</p>
+      <h2 id="europe-titre" data-t="europe.titre">Né à Bruxelles. Pensé pour l'Europe.</h2>
+      <p class="chapeau" data-t="europe.chapeau">On commence en Belgique, là où le cercle est le plus dense, pour ouvrir ensuite aux entrepreneurs de toute l'Europe.</p>
+      <ul class="coches">
+        <li data-t="europe.c1">Données stockées en Suisse, analysées dans l'Union européenne. Jamais revendues.</li>
+        <li data-t="europe.c2">Des rencontres au-delà des frontières : ton prochain pair est peut-être à Amsterdam ou à Berlin.</li>
+        <li data-t="europe.c3">Le marché unique, sans tâtonner : rencontre quelqu'un qui a déjà ouvert le pays que tu vises, avant de t'y lancer.</li>
+      </ul>
     </div>
-
-    <form class="form" id="formulaire" novalidate>
-      <div class="champs">
-        <label><span data-t="form.prenom">Prénom</span>
-          <input name="prenom" autocomplete="given-name" required maxlength="80"></label>
-        <label><span data-t="form.nom">Nom</span>
-          <input name="nom" autocomplete="family-name" maxlength="80"></label>
-        <label><span data-t="form.email">E-mail</span>
-          <input name="email" type="email" autocomplete="email" required maxlength="254"></label>
-        <label><span data-t="form.tel">Téléphone (WhatsApp)</span>
-          <input name="telephone" type="tel" autocomplete="tel" required maxlength="40" placeholder="+32 470 12 34 56"></label>
-      </div>
-
-      <fieldset class="langue">
-        <legend data-t="form.langue">Votre langue</legend>
-        <label><input type="radio" name="langue" value="fr" checked> Français</label>
-        <label><input type="radio" name="langue" value="nl"> Nederlands</label>
-        <label><input type="radio" name="langue" value="en"> English</label>
-      </fieldset>
-
-      <fieldset class="accords">
-        <legend data-t="form.accords">Vos accords</legend>
-        <button type="button" class="tout" id="tout-accepter" aria-pressed="false"><span class="tout-coche" aria-hidden="true"></span><span data-t="form.tout">Tout accepter</span></button>
-        <div class="accords-liste">
-          <label><input type="checkbox" name="accord" value="contact_whatsapp" required>
-            <span data-t="form.a1">BeRing peut me contacter sur WhatsApp.</span></label>
-          <label><input type="checkbox" name="accord" value="profil_et_appels" required>
-            <span data-t="form.a2">BeRing garde mon profil et nos échanges (messages, transcription des appels ; jamais le son) pour m'accompagner.</span></label>
-          <label><input type="checkbox" name="accord" value="partage_anonymise" required>
-            <span data-t="form.a3">BeRing peut montrer un aperçu anonyme de mon profil aux membres qu'il me propose. Mon nom n'est donné qu'après nos deux oui.</span></label>
-          <label class="facultatif"><input type="checkbox" name="accord" value="retours_agreges">
-            <span><span data-t="form.a4">Mes notes après une rencontre comptent dans les moyennes, sans jamais être citées.</span> <em data-t="form.facultatif">Facultatif</em></span></label>
-        </div>
-        <p class="petit"><span data-t="form.detail">Le détail est dans notre</span> <a href="confidentialite.html" data-t="form.politique">politique de confidentialité</a>.</p>
-      </fieldset>
-
-      <!-- Le champ piège : invisible pour un humain, rempli par un robot. -->
-      <label class="piege" aria-hidden="true">Site web <input name="site_web" tabindex="-1" autocomplete="off"></label>
-
-      <p class="erreur" role="alert" hidden></p>
-      <button class="btn btn-encre btn-large" type="submit" data-t="form.envoyer">Rejoindre le cercle</button>
-    </form>
-
-    <div class="merci" id="merci" hidden tabindex="-1">
-      <p class="label" data-t="merci.label">C'est noté</p>
-      <h2 class="merci-titre"></h2>
-      <p class="merci-lien" data-t="merci.lien">Pour commencer, envoyez un premier message à BeRing sur WhatsApp.</p>
-      <p class="merci-sans" data-t="merci.sans" hidden>BeRing vous écrit très vite sur WhatsApp.</p>
-      <a class="btn btn-wa btn-large" id="ouvrir-wa" href="#" target="_blank" rel="noopener" hidden data-t="merci.ouvrir">Ouvrir WhatsApp</a>
+    <div class="carte">
+<svg viewBox="272 328 420 378" role="img" data-t-aria="europe.carte" aria-label="Carte de l'Europe : BeRing part de Bruxelles et relie les dirigeants des grandes capitales européennes">
+<defs><clipPath id="bm-reveal"><circle class="bm-reveal" cx="443" cy="486" r="330"></circle></clipPath></defs>
+<path d="M715 92l-18 11-8 3 5-21-13-11-16 10-5 21-10 13-11-7-13 1-12-15-6 8-6 1-1 18-20-4-2 15-10 0-7 19-10 29-16 34 4 8-4 10-10-1-6 22 0 29 7 11-4 24-8 14-5 12-6-13-20 23-14 5-14-10-4-22-3-48 9-14 27-19 20-24 19-33 24-50 18-21 27-36 23-13 17 1 15-25 19 1 18-6 32 23-13 8zM461 510l5 4 15 3-5 10-2 11-3 3-4-2 0 4-7 8-1 7 5-2 4 6-1 4 3 6-3 4 3 11 5 2-1 6-9 8-20-4-15 5-1 8-12 2-12-6-3 3-19-6-4-6 5-8 2-29-10-16-8-7-16-6-1-11 14-4 17 4-4-17 10 7 24-13 3-13 9-3 1 6 5 0 5 6 7 8 5-1 9 7 2 1zM487 610l7-5 2 12-4 10-4-2-3-10zM495 767l-5-22-6-4 0-3-8-8-1-9 6-7 2-10-1-12 2-6 11-6 7 2 0 6 8-4 1 2-5 6 0 6 4 3-2 11-6 6 1 7 6 0 2 6 4 2 0 9-5 4-4 3-7 5 2 5-1 5zM510 346l5-12 8-14 4-24-7-11 0-29 6-22 10 1 4-10-4-8 16-34 10-29 7-19 10 0 2-15 20 4 1-18 6-1 14 13 16 19 0 41 4 9-18 7-10 17 2 15-16 19-20 19-8 31 8 15 9 11-9 23-10 4-4 32-6 18-12-2-6 14-12 1-3-17-9-21zM685 396l11 5 1 5 6-3 10 5 1 8-3 5 7 11 4 4-1 3 7 3 3 4-4 4-8-1-2 2 2 6 3 10-9 1-3 4-1 8-4-1-9 0-3-4-3 3-4-2-8 0-12-4-10-2-8 1-5 4-5 1 0-7-4-8 6-4 1-6-3-7-1-7 10 0 11-7 3-10 8-5-1-8 6-4zM722 467l4 1 2-4 3 1 11-2 6 10-2 3 1 5 8 1 3 7 0 3 13 6 8-3 6 8 6-1 15 6 0 4-4 8 2 9-1 5-10 1-5 4-1 7-8 1-7 5-9 1-9 5 1 8-2 0-1-3-3-1-8-3-2 4-2-2-16-4 0-5-10 2-4 8-7 10-5-2-5 2-4-2 2-2 2-5 3-5-1-2 2-1 1 2 6 0 3-1-2-2 1-2-4-4-1-6-4-2 1-5-5-4-4-1-8-5-6 2-3 2-4 0-3 4-7 1-4 2-4-3-7 0-6-2-5 3 0-4-6-4 2-6 3-4 2 1-3-7 10-14 5-1 1-5-5-14 5-1 5-4 8-1 10 2 12 4 8 0 4 2 3-3 3 4 9 0 4 1 1-8 3-4zM637 437l1 7 3 7-1 6-6 4 4 8 0 7 5 14-1 5-5 1-10 14 3 7-2-1-10-6-7 2-5-2-6 4-5-6-4 2-1-1-5-8-7-1-1-4-7-2-2 4-5-3 1-5-8-1-5-5-4-11 1-6-3-9-4-5 3-5-2-9 7-5 16-8 13-6 10 3 1 4 9 1 13 2 19-1 5 2zM571 530l-1 7-5 0 2 3-4 10-2 2-9 0-5 4-8-1-15-4-2-5-10 2-1 3-7-2-5 0-4-3 1-4 0-2 3-1 5 4 2-4 9 1 7-3 5 0 3 3 1-2-2-10 4-2 4-7 7 5 6-7 3-1 8 5 5-1 5 3-1 2zM623 526l6 4 0 4-6 3-5 10-6 11-8 2-6 0-8 3-4 3-8-3-8-6-3-2-2-5-2 0 4-10-2-3 5 0 1-7 5 4 4 2 9-2 0-3 4 0 5-3 1 1 5-2 3-3 3-1 11 4zM669 529l3-2 6-2 8 5 4 1 5 4-1 5 4 2 1 6 4 4-1 2 2 2-3 1-6 0-1-2-2 1 1 2-3 5-2 5-2 2-2-7 1-6 0-7-6-9-4-6-3-5zM686 570l4 2 5-2 5 2 0 4-5 3-3-1-3 17-6-1-7-6-12 4-5 3-15 0-8-3-4 1-3-5-2-3 2-2-2-2-3 3-6-4-1-6-6-3-1-5-6-6 8-2 6-11 5-10 6-3 5-3 6 2 7 0 4 3 4-2 7-1 3-4 4 0 3 1 3 5 4 6 6 9 0 7-1 6zM668 407l1 8-8 5-3 10-11 7-10 0-2-6-5-2-1-4 1-5-5-3-10-3-2-15 11-6 17 2 10-2 2 4 5 1zM676 372l5 5 1 9 3 10-11 7-6 4-10-9-5-1-2-4-10 2-17-2-11 6 0-14 5-12 9-6 9 14 8 0 2-15 8-3 5 2 9 7zM683 333l2 4-8 11 3 18-4 6-8 0-9-7-5-2-8 3 1-11-4 2-6-7-1-11 13-6 13-2 11 3zM542 439l2 9-3 5 4 5 3 9-1 6 4 11-4 1-3-2-3 3-7 4-4 4-7 3 2 5 1 6 5 4 6 7-4 7-4 2 2 10-1 2-3-3-5 0-7 3-9-1-2 4-5-4-3 1-11-5-2 3-9 0 2-11 5-10-15-3-5-4 1-7-2-4 1-11-2-17 6 0 3-6 2-15-1-6 1-4 9-1 2 4 7-8-3-7 0-10 8 3 6-3 0 7 11 4 0 6 10-3 6-5 11 7zM629 588l3 5 4-1 8 3 15 0 5-3 12-4 7 6 6 1-5 6-4 10 3 8-9-2-10 4 0 7-9 1-7-4-9 3-7 0-1-9-5-5 2-2-1-1 1-5 4-4-5-6-1-5zM666 706l-1 4-15 1 0-2-12-2 1-6 6 4 8 0 8 1-1 2zM632 628l7 0 9-3 7 4 9-1 0-7 5 4-3 8-3 2-6-1-5-1-12 4 7 7-6 2-5 0-6-7-1 3 2 8 5 6-4 3 6 6 5 4 0 7-9-3 3 7-7 1 4 11-7 0-8-5-4-10-2-9-4-6-5-7-1-4 5-7 1-4 3-2 0-3 7-2 4-3 5 1 2-3zM612 635l0 3-3 2-1 4-5 7-1-1-1-3-5-5-1-6 1-9 1-4-2-3 0-4 4-7 1 3 3-1 2 3 2 2 1 5-1 4 1 6zM567 555l3 2 8 6 8 3 4-3 2 6 4 4-4 6-5-3-7 0-9-3-4 1-3 3-3-4-2 6 5 7 2 4 4 6 4 3 4 6 9 5-1 2-10-5-5-5-10-4-8-10 2-2-5-6 0-4-7-3-3 7-3-5 0-5 1-1 7 1 2-3 3 3 4 0 0-4 4-1 1-6zM496 540l0 2-1 4 4 3 5 0 0 6-5 3-7-2-3 6-4 0-2-2-6 5-5 0-4-3-4-6-5 2 1-7 7-8 0-4 4 2 3-3 9 0 2-3zM460 499l2 4-1 7-3 0-2-1 1-9zM461 488l-1 11-3 1-1 9-9-7-5 1-7-8-5-6-5 0-1-6 8-3 7 1 10-3 6 7zM469 444l1 6-2 15-3 6-6 0 2 17-6-3-6-7-10 3-7-1 5-5 9-24 14-8zM306 620l4-3 4-2 3 7 6 0 1-2 6 0 3 7-5 4 0 10-1 2-1 7-4 1 4 8-3 8 4 4-2 4-4 4 1 5-4 3-5-2-5 1 1-10-1-7-4-2-3-5 1-8 4-5 1-5 2-8 0-6-2-5zM322 684l-1-5 4-4 2-4-4-4 3-8-4-8 4-1 1-7 1-2 0-10 5-4-3-7-6 0-1 2-6 0-3-7-4 2-4 3 1-9-4-6 14-10 12 2 14 0 11 2 8 0 17 0 4 6 19 6 3-3 12 6 12-2 0 8-9 9-14 3 0 5-7 7-4 11 4 7-6 6-2 9-7 2-8 10-13 0-9 0-7 4-4 5-5-1-3-4-3-7zM335 437l2 13-8 15-18 9-14-2 8-18-5-17 13-14 8-8 2 10-2 9 6 0zM504 549l7 2 1-3 10-2 2 5 15 4-1 7 2 6-8-2-8 5 0 7-1 4 3 8 10 7 5 11 11 11 8 0 3 3-3 3 9 5 8 4 8 7 1 3-2 4-5-6-9-2-4 9 7 4-1 7-4 1-6 11-4 1 0-4 2-7 2-3-4-7-3-7-4-2-3-5-7-3-4-5-8-1-8-6-9-9-7-8-3-14-5-2-8-4-5 2-6 6-4 1 1-6-5-2-3-11 3-4-3-6 1-4 4 3 5 0 6-5 2 2 4 0 3-6 7 2 5-3zM548 670l8-1-3 10 1 4-2 7-8-5-5-2-14-6 1-7 12 2zM487 634l5-4 6 9-1 18-5-1-4 4-4-3 0-16-3-8zM499 418l-6 3-8-3-4-10 0-18 1-5 3-6 9-1 4-5 8-6 0 10-3 6 1 5 5 3-2 7-3-2-8 13zM524 398l3 9-6 14-10-10-2-7zM335 437l-8-3-6 0 2-9-2-10 9-1 11 11zM367 445l1-10-7-10 0-1-12-3-3-5 4-8-3-5-6 9 0-17-5-10 3-19 8-16 8 1 13-1-11 21 10-3 11 0-2 16-10 16 11 1 1 2 9 21 7 3 6 20 3 6 12 4-1 10-5 5 4 9-9 8-14 0-17 4-5-3-7 8-9-2-7 6-6-3 15-17 9-4-16-2-2-7 10-5-5-9 2-11zM539 555l8 1 5-4 9 0 2-2 2 0 2 5-8 4-1 6-4 1 0 4-4 0-3-3-2 3-7-1 2-1-2-6zM628 516l-3 4-2 6-2 1-11-4-3 1-3 3-5 2-1-1-5 3-4 0 0 3-9 2-4-2-5-4-1-5 1-2 1-3 5 0 3-2 1-1 2-1 0-3 3-1 1-3 3 0 1 1 4-2 5 6 6-4 5 2 7-2zM551 484l5 5 8 1-1 5 5 3 2-4 7 2 1 4 7 1 5 8-3 0-1 3-3 1 0 3-2 1-1 1-3 2-5 0-1 3-5-3-5 1-8-5-3 1-6 7-7-5-6-7-5-4-1-6-2-5 7-3 4-4 7-4 3-3 3 2zM587 610l-9-5-4-6-4-3-4-6-2-4-5-7 2-6 3 4 3-3 4-1 9 3 7 0 5 3 3 0-2 6 5 5-2 7-2 1-2 1-3 3zM626 614l5 5 1 9-2 0-2 3-5-1-4 3-7 2-4-4-1-6 1-4 1 0 1-3 6-2 2-1 3 0zM590 563l8-3 6 0 6 6 1 5 6 3 1 6 6 4 3-3 2 2-2 2 2 3-3 3 1 5 5 6-4 4-1 5 1 1-2 2-5 1-3 0 0-1 1-1 1-4-2 0-2-2-1-1-2-2-1-1-2-2-2 1-1 5-3 1 1-2-4-2-3-2-1-2-3-2 2-1 2-7-5-5 2-6-3 0 4-6-4-4zM603 611l-3 1-1-3-4 7 0 4-2-1-3-4-4-3 1-2 2-8 3-3 2-1 3 2 1 2 3 2 4 2-1 2zM608 621l-1-5-2-2-2-3 1-3 3-1 1-5 2-1 2 2 1 1 2 2 1 1 2 2 2 0-1 4-1 1 0 1-2 1-6 2-1 3z" fill="#FFFFFF" stroke="#D9D9FB" stroke-width="0.8" stroke-linejoin="round"></path>
+<g clip-path="url(#bm-reveal)">
+<line class="bm-line" x1="443" y1="486" x2="509" y2="332" stroke="#5B5CF6" stroke-width="1" stroke-dasharray="3 4"></line>
+<line class="bm-line" x1="443" y1="486" x2="582" y2="339" stroke="#FF6B3D" stroke-width="1" stroke-dasharray="3 4"></line>
+<line class="bm-line" x1="443" y1="486" x2="650" y2="337" stroke="#5B5CF6" stroke-width="1" stroke-dasharray="3 4"></line>
+<line class="bm-line" x1="443" y1="486" x2="644" y2="383" stroke="#FF6B3D" stroke-width="1" stroke-dasharray="3 4"></line>
+<line class="bm-line" x1="443" y1="486" x2="656" y2="423" stroke="#5B5CF6" stroke-width="1" stroke-dasharray="3 4"></line>
+<line class="bm-line" x1="443" y1="486" x2="527" y2="406" stroke="#FF6B3D" stroke-width="1" stroke-dasharray="3 4"></line>
+<line class="bm-line" x1="443" y1="486" x2="334" y2="446" stroke="#5B5CF6" stroke-width="1" stroke-dasharray="3 4"></line>
+<line class="bm-line" x1="443" y1="486" x2="397" y2="477" stroke="#FF6B3D" stroke-width="1" stroke-dasharray="3 4"></line>
+<line class="bm-line" x1="443" y1="486" x2="448" y2="464" stroke="#5B5CF6" stroke-width="1" stroke-dasharray="3 4"></line>
+<line class="bm-line" x1="443" y1="486" x2="535" y2="460" stroke="#FF6B3D" stroke-width="1" stroke-dasharray="3 4"></line>
+<line class="bm-line" x1="443" y1="486" x2="612" y2="465" stroke="#5B5CF6" stroke-width="1" stroke-dasharray="3 4"></line>
+<line class="bm-line" x1="443" y1="486" x2="422" y2="519" stroke="#FF6B3D" stroke-width="1" stroke-dasharray="3 4"></line>
+<line class="bm-line" x1="443" y1="486" x2="461" y2="504" stroke="#5B5CF6" stroke-width="1" stroke-dasharray="3 4"></line>
+<line class="bm-line" x1="443" y1="486" x2="476" y2="544" stroke="#FF6B3D" stroke-width="1" stroke-dasharray="3 4"></line>
+<line class="bm-line" x1="443" y1="486" x2="545" y2="498" stroke="#5B5CF6" stroke-width="1" stroke-dasharray="3 4"></line>
+<line class="bm-line" x1="443" y1="486" x2="565" y2="525" stroke="#FF6B3D" stroke-width="1" stroke-dasharray="3 4"></line>
+<line class="bm-line" x1="443" y1="486" x2="573" y2="525" stroke="#5B5CF6" stroke-width="1" stroke-dasharray="3 4"></line>
+<line class="bm-line" x1="443" y1="486" x2="593" y2="535" stroke="#FF6B3D" stroke-width="1" stroke-dasharray="3 4"></line>
+<line class="bm-line" x1="443" y1="486" x2="546" y2="556" stroke="#5B5CF6" stroke-width="1" stroke-dasharray="3 4"></line>
+<line class="bm-line" x1="443" y1="486" x2="561" y2="559" stroke="#FF6B3D" stroke-width="1" stroke-dasharray="3 4"></line>
+<line class="bm-line" x1="443" y1="486" x2="526" y2="616" stroke="#5B5CF6" stroke-width="1" stroke-dasharray="3 4"></line>
+<line class="bm-line" x1="443" y1="486" x2="361" y2="640" stroke="#FF6B3D" stroke-width="1" stroke-dasharray="3 4"></line>
+<line class="bm-line" x1="443" y1="486" x2="305" y2="663" stroke="#5B5CF6" stroke-width="1" stroke-dasharray="3 4"></line>
+<line class="bm-line" x1="443" y1="486" x2="640" y2="672" stroke="#FF6B3D" stroke-width="1" stroke-dasharray="3 4"></line>
+<line class="bm-line" x1="443" y1="486" x2="548" y2="699" stroke="#5B5CF6" stroke-width="1" stroke-dasharray="3 4"></line>
+<circle cx="509" cy="332" r="2.6" fill="#5B5CF6"></circle>
+<circle cx="582" cy="339" r="2.6" fill="#FF6B3D"></circle>
+<circle cx="650" cy="337" r="2.6" fill="#5B5CF6"></circle>
+<circle cx="644" cy="383" r="2.6" fill="#FF6B3D"></circle>
+<circle cx="656" cy="423" r="2.6" fill="#5B5CF6"></circle>
+<circle cx="527" cy="406" r="2.6" fill="#FF6B3D"></circle>
+<circle cx="334" cy="446" r="2.6" fill="#5B5CF6"></circle>
+<circle cx="397" cy="477" r="2.6" fill="#FF6B3D"></circle>
+<circle cx="448" cy="464" r="2.6" fill="#5B5CF6"></circle>
+<circle cx="535" cy="460" r="2.6" fill="#FF6B3D"></circle>
+<circle cx="612" cy="465" r="2.6" fill="#5B5CF6"></circle>
+<circle cx="422" cy="519" r="2.6" fill="#FF6B3D"></circle>
+<circle cx="461" cy="504" r="2.6" fill="#5B5CF6"></circle>
+<circle cx="476" cy="544" r="2.6" fill="#FF6B3D"></circle>
+<circle cx="545" cy="498" r="2.6" fill="#5B5CF6"></circle>
+<circle cx="565" cy="525" r="2.6" fill="#FF6B3D"></circle>
+<circle cx="573" cy="525" r="2.6" fill="#5B5CF6"></circle>
+<circle cx="593" cy="535" r="2.6" fill="#FF6B3D"></circle>
+<circle cx="546" cy="556" r="2.6" fill="#5B5CF6"></circle>
+<circle cx="561" cy="559" r="2.6" fill="#FF6B3D"></circle>
+<circle cx="526" cy="616" r="2.6" fill="#5B5CF6"></circle>
+<circle cx="361" cy="640" r="2.6" fill="#FF6B3D"></circle>
+<circle cx="305" cy="663" r="2.6" fill="#5B5CF6"></circle>
+<circle cx="640" cy="672" r="2.6" fill="#FF6B3D"></circle>
+<circle cx="548" cy="699" r="2.6" fill="#5B5CF6"></circle>
+</g>
+<text x="509" y="345" text-anchor="middle" font-size="8.5" font-weight="500" fill="#5E6470">Oslo</text>
+<text x="582" y="352" text-anchor="middle" font-size="8.5" font-weight="500" fill="#5E6470">Stockholm</text>
+<text x="658" y="341" text-anchor="start" font-size="8.5" font-weight="500" fill="#5E6470">Tallinn</text>
+<text x="652" y="387" text-anchor="start" font-size="8.5" font-weight="500" fill="#5E6470">Riga</text>
+<text x="656" y="437" text-anchor="middle" font-size="8.5" font-weight="500" fill="#5E6470">Vilnius</text>
+<text x="527" y="398" text-anchor="middle" font-size="8.5" font-weight="500" fill="#5E6470" data-t="ville.copenhague">Copenhague</text>
+<text x="334" y="438" text-anchor="middle" font-size="8.5" font-weight="500" fill="#5E6470">Dublin</text>
+<text x="388" y="471" text-anchor="end" font-size="8.5" font-weight="500" fill="#5E6470" data-t="ville.londres">Londres</text>
+<text x="448" y="455" text-anchor="middle" font-size="8.5" font-weight="500" fill="#5E6470">Amsterdam</text>
+<text x="544" y="456" text-anchor="start" font-size="8.5" font-weight="500" fill="#5E6470">Berlin</text>
+<text x="621" y="461" text-anchor="start" font-size="8.5" font-weight="500" fill="#5E6470" data-t="ville.varsovie">Varsovie</text>
+<text x="422" y="533" text-anchor="middle" font-size="8.5" font-weight="500" fill="#5E6470">Paris</text>
+<text x="461" y="518" text-anchor="middle" font-size="8.5" font-weight="500" fill="#5E6470" data-t="ville.luxembourg">Luxembourg</text>
+<text x="476" y="557" text-anchor="middle" font-size="8.5" font-weight="500" fill="#5E6470" data-t="ville.berne">Berne</text>
+<text x="553" y="495" text-anchor="start" font-size="8.5" font-weight="500" fill="#5E6470" data-t="ville.prague">Prague</text>
+<text x="558" y="539" text-anchor="end" font-size="8.5" font-weight="500" fill="#5E6470" data-t="ville.vienne">Vienne</text>
+<text x="582" y="522" text-anchor="start" font-size="8.5" font-weight="500" fill="#5E6470">Bratislava</text>
+<text x="599" y="548" text-anchor="start" font-size="8.5" font-weight="500" fill="#5E6470">Budapest</text>
+<text x="540" y="559" text-anchor="end" font-size="8.5" font-weight="500" fill="#5E6470">Ljubljana</text>
+<text x="568" y="563" text-anchor="start" font-size="8.5" font-weight="500" fill="#5E6470">Zagreb</text>
+<text x="526" y="630" text-anchor="middle" font-size="8.5" font-weight="500" fill="#5E6470">Rome</text>
+<text x="361" y="655" text-anchor="middle" font-size="8.5" font-weight="500" fill="#5E6470">Madrid</text>
+<text x="300" y="678" text-anchor="middle" font-size="8.5" font-weight="500" fill="#5E6470" data-t="ville.lisbonne">Lisbonne</text>
+<text x="640" y="687" text-anchor="middle" font-size="8.5" font-weight="500" fill="#5E6470" data-t="ville.athenes">Athènes</text>
+<text x="548" y="691" text-anchor="middle" font-size="8.5" font-weight="500" fill="#5E6470" data-t="ville.valette">La Valette</text>
+<circle class="bm-halo" cx="443" cy="486" r="7" fill="#5B5CF6" opacity="0.25"></circle>
+<circle class="bm-halo bm-halo2" cx="443" cy="486" r="7" fill="#FF6B3D" opacity="0.2"></circle>
+<circle cx="443" cy="486" r="4.2" fill="#FFFFFF" stroke="#5B5CF6" stroke-width="1.6"></circle>
+<circle cx="443" cy="486" r="1.8" fill="#FF6B3D"></circle>
+<text x="451" y="483" font-size="11" font-weight="700" fill="#0C0D10" data-t="ville.bruxelles">Bruxelles</text>
+</svg>
     </div>
+  </div>
+</section>
+
+<!-- ── Le rappel ──────────────────────────────────────────────────────── -->
+<section class="sec sec-fin" aria-labelledby="fin-titre">
+  <div class="in">
+    <h2 id="fin-titre" data-t="fin.titre">Ta prochaine bonne rencontre est peut-être déjà dans le cercle.</h2>
+    <p class="chapeau" data-t="fin.texte">Bêta : 50 places, ouverture en janvier. Demande ton invitation, on en parle 20 minutes.</p>
+    <p class="gratuit"><span class="gratuit-pt" aria-hidden="true"></span><span data-t="fin.gratuit">Gratuit pendant la bêta · 50 places</span></p>
+    <a class="btn btn-encre btn-large" href="rejoindre.html" data-t="fin.cta">Demander une invitation</a>
   </div>
 </section>
 
 <!-- ── Questions ──────────────────────────────────────────────────────── -->
-<section class="sec" id="faq" aria-labelledby="faq-titre">
+<section class="sec sec-gris" id="faq" aria-labelledby="faq-titre">
   <div class="in in-etroit">
     <p class="label" data-t="faq.label">Questions</p>
-    <h2 id="faq-titre" data-t="faq.titre">Ce qu'on nous demande.</h2>
+    <h2 id="faq-titre" data-t="faq.titre">Les questions qu'on nous pose.</h2>
     <details>
       <summary data-t="faq.q1">Combien ça coûte ?</summary>
-      <p data-t="faq.r1">Rien : BeRing est gratuit pour ses membres pendant son lancement.</p>
+      <p data-t="faq.r1">Rien pendant la bêta. Elle compte 50 places et ouvre en janvier.</p>
     </details>
     <details>
       <summary data-t="faq.q2">Pourquoi WhatsApp ?</summary>
-      <p data-t="faq.r2">Parce que vous y êtes déjà. Pas d'application à installer, pas de compte à créer, pas de mot de passe.</p>
+      <p data-t="faq.r2">Parce que tu l'as déjà. Pas d'application en plus, pas de compte à créer, pas de mot de passe.</p>
     </details>
     <details>
       <summary data-t="faq.q3">Qui voit mes informations ?</summary>
-      <p data-t="faq.r3">Avant une mise en relation, l'autre personne ne voit qu'un aperçu anonyme. Votre nom et votre numéro ne lui sont transmis qu'après votre oui et le sien. L'équipe de BeRing peut lire votre profil, pour vérifier les propositions.</p>
+      <p data-t="faq.r3">Personne n'est nommé avant le double oui. Avant, l'autre membre ne voit qu'un aperçu anonyme de ton profil. L'équipe de BeRing peut lire ton profil, pour vérifier les propositions.</p>
     </details>
     <details>
-      <summary data-t="faq.q4">Combien de mises en relation vais-je recevoir ?</summary>
-      <p data-t="faq.r4">Au plus une tous les trois jours, et souvent moins : je ne propose que ce qui vaut vraiment la peine, pour vous comme pour l'autre.</p>
+      <summary data-t="faq.q4">Combien d'introductions vais-je recevoir ?</summary>
+      <p data-t="faq.r4">Une tous les trois jours au maximum, et seulement si le match est bon : pas de bon profil, pas de proposition.</p>
     </details>
     <details>
-      <summary data-t="faq.q5">En quelles langues ?</summary>
-      <p data-t="faq.r5">Français, néerlandais et anglais. Je vous réponds dans la vôtre.</p>
+      <summary data-t="faq.q5">BeRing peut-il me proposer quelqu'un sans que je demande ?</summary>
+      <p data-t="faq.r5">Oui. Si BeRing repère quelqu'un d'évident pour toi, il te le propose. Toujours en anonyme d'abord, et seulement avec un double oui.</p>
     </details>
     <details>
-      <summary data-t="faq.q6">Comment faire une pause, ou partir ?</summary>
-      <p data-t="faq.r6">Écrivez « pause » à BeRing : vous ne recevez plus de propositions. Pour effacer vos données, dites-le-lui : l'équipe s'en charge.</p>
+      <summary data-t="faq.q6">Comment est-on invité ?</summary>
+      <p data-t="faq.r6">Par un membre, qui dispose d'une invitation par mois, ou par une demande suivie d'un appel de 20 minutes avec l'équipe.</p>
+    </details>
+    <details>
+      <summary data-t="faq.q7">Comment faire une pause ou partir ?</summary>
+      <p data-t="faq.r7">Un message à BeRing suffit : écris « pause » et tu ne reçois plus de propositions. Pour effacer tes données, dis-le-lui : l'équipe s'en charge.</p>
     </details>
   </div>
 </section>
@@ -302,10 +514,10 @@
 <footer class="pied">
   <div class="in pied-in">
     <a class="logo" href="#top" aria-label="BeRing"><img src="assets/logo.svg" alt="" width="24" height="24"><span>BeRing</span></a>
-    <p data-t="pied.belgique">Fait en Belgique.</p>
+    <p data-t="pied.ville">Fait à Bruxelles</p>
     <nav aria-label="Liens">
       <a href="confidentialite.html" data-t="pied.confidentialite">Confidentialité</a>
-      <a href="#rejoindre" data-t="nav.rejoindre">Rejoindre</a>
+      <a href="rejoindre.html" data-t="nav.rejoindre">Demander une invitation</a>
     </nav>
     <p class="copy">© 2026 BeRing</p>
   </div>
@@ -314,6 +526,7 @@
 <script src="config.js"></script>
 <script src="i18n.js"></script>
 <script src="film.js"></script>
+<script src="profils.js"></script>
 <script src="script.js"></script>
 </body>
 </html>
