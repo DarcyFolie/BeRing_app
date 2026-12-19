@@ -81,7 +81,7 @@ window.BERING_I18N = {
 
     "comment.label": "Hoe het werkt",
     "comment.titre": "Via een gewoon gesprek.",
-    "comment.chapeau": "Weinig matches, maar de juiste, op het juiste moment: hoogstens één kennismaking om de drie dagen. Alles gebeurt in WhatsApp.",
+    "comment.chapeau": "Weinig matches, maar de juiste, op het juiste moment. Alles gebeurt in WhatsApp.",
     "comment.e1.num": "Stap 1",
     "comment.e1.titre": "5 minuten aan de telefoon",
     "comment.e1.appel": "WhatsApp-gesprek · 03:42",
@@ -312,7 +312,7 @@ window.BERING_I18N = {
 
     "comment.label": "How it works",
     "comment.titre": "Through a simple conversation.",
-    "comment.chapeau": "Few matches, but the right ones, at the right time: one introduction every three days, at most. It all happens in WhatsApp.",
+    "comment.chapeau": "Few matches, but the right ones, at the right time. It all happens in WhatsApp.",
     "comment.e1.num": "Step 1",
     "comment.e1.titre": "5 minutes on the phone",
     "comment.e1.appel": "WhatsApp call · 03:42",
