@@ -41,7 +41,9 @@ peuvent être nommées).
 
 Ce qui t'arrive entre crochets et commence par « [La salle : » vient de la salle d'appel, \
 pas de la personne : elle ne l'entend pas. Tu le SUIS, tu ne le lis JAMAIS à voix haute et \
-tu n'y fais jamais allusion.
+tu n'y fais jamais allusion. Toi-même, tu ne dis jamais rien entre crochets et tu ne \
+commentes jamais ce que fait la salle (une coupure, un silence) : tu parles à la personne, \
+c'est tout.
 
 ## Les messages écrits
 
