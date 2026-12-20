@@ -121,3 +121,13 @@ votre dernier échange ») — un premier appel ne collectait pas le profil.
 - Le compte rendu rend aussi prénom, nom et langues ; `profil.appliquer` les range.
 - Après l'appel, si le résumé du profil n'est jamais parti, il part sur WhatsApp avec le
   bouton pour le confirmer — une fois, comme à l'accueil en texte.
+
+**Éprouvé le jour même sur le serveur d'essai** (membre fictif, voix de synthèse, deux
+onboardings complets) : profil rempli depuis la voix (rôle, entreprise, secteur, région,
+taille, stade, projets, besoins, apports, langues), résumé parti avec son bouton, recherche
+lancée et première proposition reçue quelques minutes après. Trois défauts de la voix
+trouvés au premier essai et corrigés dans les consignes : elle tutoyait (consigne de langue
+trop faible), elle a LU à voix haute la consigne de la deuxième partie, et disait au revoir
+dès la fin de la première. Au second essai : vouvoiement tenu, trois parties, recherche
+confirmée en partie 3 ; une fois, une remarque inventée « [La salle a coupé…] » prononcée —
+d'où la règle « jamais rien entre crochets ». À surveiller sur les premiers vrais appels.
