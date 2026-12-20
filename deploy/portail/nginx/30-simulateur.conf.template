@@ -3,7 +3,7 @@
 # laisse écrire à BeRing au nom de n'importe quel numéro, et chaque message
 # dépense des appels au modèle.
 #
-# Il n'ouvre que les quatre portes de la console ; la fausse Graph API
+# Il n'ouvre que les cinq portes de la console ; la fausse Graph API
 # (/dev/wa/graph) ne sert qu'à BeRing, de l'intérieur du conteneur.
 
 server {
@@ -30,9 +30,11 @@ server {
         return 302 /dev/wa/console;
     }
 
-    location ~ ^/dev/wa/(console|thread|members|inbound)$ {
+    location ~ ^/dev/wa/(console|thread|members|inbound|moi)$ {
         proxy_pass $amont_bering;
         proxy_set_header Host $host;
+        # Qui est connecté : posé ICI, jamais repris du navigateur (/dev/wa/moi).
+        proxy_set_header X-Testeur $remote_user;
         proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Forwarded-Proto $scheme;
         # Un message part au webhook, puis la file joue le tour : rien de long ici.

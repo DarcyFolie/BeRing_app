@@ -160,6 +160,9 @@ la discussion du simulateur.
    ssh -t serveur-pilote /root/BeRing_app/deploy/portail/ajouter-testeur.sh alex
    ssh -t serveur-pilote /root/BeRing_app/deploy/portail/ajouter-testeur.sh leo
    ```
+   Son compte membre se déclare dans `.env.prod` (`SIMULATOR_TESTERS=leo:+32499000300:Léo`,
+   un numéro fictif) : à sa première connexion, la console l'ouvre sur ce numéro, inscrit
+   comme par le site, et le modèle d'accueil l'y attend.
    (Pas de `docker run -i … htpasswd -nB` à travers ssh : sans terminal propre, la touche
    Entrée n'arrête pas la saisie et `htpasswd` lit au-delà de 256 caractères.)
 3. **Le certificat des sous-domaines**, pendant que `bloom-nginx` tient encore le port 80

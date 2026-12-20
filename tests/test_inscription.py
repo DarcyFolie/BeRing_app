@@ -145,3 +145,23 @@ async def test_cors_limite_aux_origines_du_site():
                                 headers={"Origin": "https://ailleurs.example", **entetes})
     assert ok.headers.get("access-control-allow-origin") == "https://bering.be"
     assert "access-control-allow-origin" not in autre.headers
+
+
+async def test_un_testeur_du_portail_a_son_compte_et_recoit_le_premier_message(
+        ctx, client, monkeypatch):
+    monkeypatch.setattr(ctx.settings, "whatsapp_template_welcome", "bering_bienvenue")
+    monkeypatch.setattr(ctx.settings, "simulator_testers", f"lheo:+{NUMERO}:Lhéo")
+    assert (await client.get("/dev/wa/moi")).json() is None                 # pas connecté
+    assert (await client.get("/dev/wa/moi", headers={"X-Testeur": "autre"})).json() is None
+    for _ in range(2):                                         # revenir ne réinscrit pas
+        r = await client.get("/dev/wa/moi", headers={"X-Testeur": "lheo"})
+        assert r.json() == {"prenom": "Lhéo", "numero": f"+{NUMERO}", "compte": "lheo"}
+        await ctx.travailleur.vider()
+    [m] = await _membres(ctx)
+    assert (m.phone, m.status, m.first_name) == (NUMERO, MemberStatus.PROSPECT, "Lhéo")
+    async with ctx.sessions() as session:
+        accords = {a.kind for a in (await session.execute(
+            select(Consent).where(Consent.member_id == m.id, Consent.granted))).scalars()}
+    assert set(inscription.ACCORDS) <= accords
+    [accueil] = await sortants(client)
+    assert accueil["body"].startswith("[modèle d'accueil] Bonjour Lhéo, merci")

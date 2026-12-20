@@ -34,7 +34,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel
 from sqlalchemy import select
 
-from bering.config import secret
+from bering.config import Settings, secret
 from bering.core import telephone
 from bering.db.models import Member, Message
 from bering.whatsapp.client import HORS_FENETRE, JETON_INVALIDE, signer
@@ -201,6 +201,39 @@ async def liste_membres(request: Request) -> list[dict[str, Any]]:
         return [{"phone": m.phone, "name": " ".join(x for x in (m.first_name, m.last_name) if x)
                  or m.wa_profile_name or "", "admin": m.is_admin, "status": m.status.value}
                 for m in lignes]
+
+
+def comptes_testeurs(settings: Settings) -> dict[str, tuple[str, str]]:
+    """`simulator_testers` lu : identifiant → (numéro normalisé, prénom)."""
+    comptes = {}
+    for bloc in settings.simulator_testers.split(","):
+        identifiant, _, reste = bloc.strip().partition(":")
+        numero, _, prenom = reste.partition(":")
+        if identifiant and numero and prenom:
+            comptes[identifiant.strip()] = (telephone.normaliser(numero.strip()), prenom.strip())
+    return comptes
+
+
+@router.get("/moi")
+async def moi(request: Request) -> dict[str, str] | None:
+    """
+    Le compte du testeur connecté au portail (`X-Testeur`, posé par Nginx d'après
+    sa connexion). À son premier passage, il est inscrit comme par le site :
+    le modèle d'accueil part, c'est le premier message qu'il voit.
+    """
+    from bering.services import inscription  # import circulaire sinon
+    ctx = request.app.state.ctx
+    compte = comptes_testeurs(ctx.settings).get(request.headers.get("X-Testeur", ""))
+    if compte is None:
+        return None
+    numero, prenom = compte
+    async with ctx.sessions() as session:
+        connu = (await session.execute(select(Member.id).where(Member.phone == numero))
+                 ).scalar_one_or_none()
+    if connu is None:
+        await inscription.inscrire(ctx, inscription.Inscrit(
+            prenom=prenom, nom="", email="", numero=numero, langue="fr", version="essai"))
+    return {"prenom": prenom, "numero": "+" + numero, "compte": request.headers["X-Testeur"]}
 
 
 @router.get("/console", response_class=HTMLResponse)
@@ -473,6 +506,19 @@ $('menu').onclick = ouvrirMoi;
 
 setInterval(rafraichir, 1500);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) rafraichir(true); });
-if (moi) rafraichir(true); else ouvrirMoi();
+// Un testeur du portail a SON compte : appliqué une fois par navigateur, il peut
+// ensuite passer à un autre membre par le menu.
+(async () => {
+  try {
+    const r = await fetch('/dev/wa/moi', {cache: 'no-store'});
+    const c = r.ok ? await r.json() : null;
+    if (c && localStorage.getItem('bering-compte') !== c.compte) {
+      moi = {prenom: c.prenom, numero: c.numero};
+      localStorage.setItem('bering-sim', JSON.stringify(moi));
+      localStorage.setItem('bering-compte', c.compte);
+    }
+  } catch (e) {}
+  if (moi) rafraichir(true); else ouvrirMoi();
+})();
 </script></body></html>
 """

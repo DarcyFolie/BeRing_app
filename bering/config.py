@@ -167,6 +167,10 @@ class Settings(BaseSettings):
     # Où le simulateur poste les notifications qu'il fabrique : le webhook de
     # CE processus.
     whatsapp_simulator_webhook_url: str = "http://127.0.0.1:8000/whatsapp/webhook"
+    # Serveur d'essai : le compte de chaque testeur du portail (identifiant Nginx),
+    # « identifiant:numéro:prénom », séparés par des virgules. À sa première
+    # connexion, il est inscrit comme par le site et reçoit le modèle d'accueil.
+    simulator_testers: str = ""
     # Le modèle de message (approuvé par Meta) qui rouvre la fenêtre de 24 h :
     # « BeRing a du nouveau pour vous ». Vide : les messages attendent que le
     # membre écrive (boîte aux lettres, services/envoi.notifier).
