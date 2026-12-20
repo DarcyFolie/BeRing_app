@@ -5,7 +5,9 @@ Un appel est COURT et suit trois parties, une session Gemini Live chacune :
 l'accueil (informel), les nouvelles (ce qui s'est passé récemment), ses
 questions et recommandations. Chaque partie a sa durée ; une minute avant la
 fin, la salle glisse une consigne à la voix (« termine ton idée ») ; la partie
-change au tour suivant, ou de force peu après.
+change au tour suivant, ou de force peu après. Si la personne dit au revoir, la
+salle raccroche dès que BeRing lui a répondu (`dit_au_revoir`) : sinon BeRing la
+saluait, puis la partie suivante relançait la conversation (essai du 2026-12-20).
 
 La MÉMOIRE est la même partout : le dossier qu'entend la voix rassemble le
 profil, la mémoire résumée des conversations WhatsApp, les comptes rendus des
@@ -21,6 +23,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import logging
+import re
 import secrets
 import time
 import uuid
@@ -45,6 +48,7 @@ from bering.db.models import (
     MatchStatus,
     Member,
     MemberStatus,
+    MemberType,
     Message,
     ProfileSource,
     RequestStatus,
@@ -72,6 +76,10 @@ DELAI_CLOTURE = timedelta(minutes=20)
 PARTIES = 3
 PREAVIS = 25          # secondes : la consigne « termine ton idée » avant la fin d'une partie
 GRACE = 20            # secondes après la fin prévue : la partie change de force
+# Une ligne vocale refusée à l'ouverture se retente (Google refuse parfois une
+# ouverture rapprochée : InvalidMessage, ConnectionResetError), après une pause.
+ESSAIS_OUVERTURE = 3
+PAUSE_OUVERTURE = 1.5  # secondes
 # Les trames du navigateur (leçon de Bhoa : une page modifiée peut tout envoyer).
 MAX_TRAME_OCTETS = 128 * 1024
 MAX_TRAMES_PAR_SEC = 40
@@ -80,6 +88,26 @@ MAX_ECRIT = 500       # caractères d'un message écrit pendant l'appel
 RENCONTRE_APRES = timedelta(days=3)
 RENCONTRE_AVANT = timedelta(days=90)
 APPELS_LUS = 2        # comptes rendus des appels précédents dans le dossier
+MAX_DEMANDES_APPEL = 2  # demandes ouvertes par un appel, au plus
+
+# Un au revoir du membre, dans ses trois langues. Volontairement étroit : une
+# formule de congé, pas un « merci » qui peut ouvrir une autre question.
+# (Les outils de Gemini Live — `raccrocher`, `partie_suivante` — ont été essayés
+# le 2026-12-20 et écartés : appelés trop tôt, en boucle, et la ligne tombait.)
+ADIEUX = re.compile(
+    r"\b(au revoir|bonne (journée|soirée|nuit|fin de journée|semaine|fin de semaine|"
+    r"continuation)|à (bientôt|la prochaine|plus tard)|je dois (y aller|vous laisser|filer|"
+    r"raccrocher|partir)|je vais (vous laisser|devoir y aller)|"
+    r"tot (ziens|straks|later|de volgende keer)|(fijne|prettige|goede) (dag|avond|"
+    r"namiddag|week|weekend)|ik moet (gaan|ophangen|ervandoor|weg)|"
+    r"good ?bye|bye|have a (nice|good|great|lovely) (day|evening|weekend|one)|"
+    r"talk (to you )?soon|see you|i (have|need) to go|i've got to go|gotta go)\b",
+    re.IGNORECASE)
+
+
+def dit_au_revoir(texte: str) -> bool:
+    """La phrase du membre prend-elle congé ? (la salle raccroche après la réponse de BeRing)"""
+    return bool(ADIEUX.search(texte or ""))
 MESSAGES_LUS = 10
 
 # Les appels en ligne dans CE processus : une seule page à la fois par appel.
@@ -460,23 +488,31 @@ class Seance:
         demande = VoixDemande(system=systeme, purpose=f"appel_partie_{n}",
                               member_id=self.membre_id)
         duree = min(self.durees[min(n, len(self.durees)) - 1], reste)
-        try:
-            async with self.ouvrir(demande) as ligne:
-                await ligne.texte(consignes.REPRENDRE if reprise else consignes.LANCER[n])
-                etat = _Partie()
-                taches_ = [asyncio.create_task(self._du_navigateur(ligne)),
-                           asyncio.create_task(self._de_la_ligne(ligne, etat)),
-                           asyncio.create_task(self._minuteur(ligne, etat, duree))]
-                faites, restantes = await asyncio.wait(taches_,
-                                                       return_when=asyncio.FIRST_COMPLETED)
-                for tache in restantes:
-                    tache.cancel()
-                await asyncio.gather(*restantes, return_exceptions=True)
-                issues = [x.result() for x in taches_ if x in faites]
-        except VoixIndisponible:
-            return "indisponible"
+        # Une ouverture refusée se retente (ESSAIS_OUVERTURE, essai du 2026-12-20).
+        for essai in range(ESSAIS_OUVERTURE):
+            try:
+                async with self.ouvrir(demande) as ligne:
+                    if reprise:
+                        await ligne.texte(consignes.REPRENDRE)
+                    elif not self._question_en_suspens():
+                        await ligne.texte(consignes.LANCER[n])
+                    etat = _Partie()
+                    taches_ = [asyncio.create_task(self._du_navigateur(ligne)),
+                               asyncio.create_task(self._de_la_ligne(ligne, etat)),
+                               asyncio.create_task(self._minuteur(ligne, etat, duree))]
+                    faites, restantes = await asyncio.wait(taches_,
+                                                           return_when=asyncio.FIRST_COMPLETED)
+                    for tache in restantes:
+                        tache.cancel()
+                    await asyncio.gather(*restantes, return_exceptions=True)
+                    issues = [x.result() for x in taches_ if x in faites]
+                break
+            except VoixIndisponible:
+                if essai + 1 >= ESSAIS_OUVERTURE:
+                    return "indisponible"
+                await asyncio.sleep(PAUSE_OUVERTURE)
         # La page d'abord : un raccroché l'emporte sur une partie qui finissait.
-        for priorite in ("raccroche", "ferme", "coupee", "suite"):
+        for priorite in ("raccroche", "ferme", "coupee", "termine", "suite"):
             if priorite in issues:
                 return priorite
         return issues[0]
@@ -538,11 +574,29 @@ class Seance:
                     await self.nav.json({"t": "interrompu"})
                 elif ev.genre == "fin_tour":
                     self._vider()
+                    if self._adieu_repondu():
+                        return "termine"
                     if etat.fin_demandee and etat.a_parle_depuis:
                         return "suite"
         except PageFermee:
             return "ferme"
         return "coupee"
+
+    def _question_en_suspens(self) -> bool:
+        """
+        BeRing vient de poser une question (sa transition de fin de partie) : la
+        partie suivante ÉCOUTE la réponse au lieu de relancer. Sinon elle reposait
+        la même question (« qu'est-ce qui s'est passé récemment ? », deux fois :
+        essai du 2026-12-20).
+        """
+        t = self.transcription
+        return bool(t) and t[-1]["qui"] == "bering" and t[-1]["texte"].rstrip().endswith("?")
+
+    def _adieu_repondu(self) -> bool:
+        """Elle a pris congé, et BeRing vient de lui répondre : l'appel est fini."""
+        t = self.transcription
+        return (len(t) >= 2 and t[-1]["qui"] == "bering" and t[-2]["qui"] == "membre"
+                and dit_au_revoir(t[-2]["texte"]))
 
     async def _minuteur(self, ligne: Ligne, etat: _Partie, duree: float) -> str:
         await asyncio.sleep(max(duree - PREAVIS, 0))
@@ -642,7 +696,41 @@ async def clore(ctx: Contexte, payload: dict[str, Any]) -> None:
             await taches.plonger(session, membre_id)
         for rencontre in r.data.get("rencontres") or []:
             await _ranger_retour(session, d, membre_id, rencontre)
+        await _ouvrir_demandes(ctx, session, m, r.data.get("demandes") or [])
         await session.commit()
+
+
+async def _ouvrir_demandes(ctx: Contexte, session: AsyncSession, m: Member,
+                           textes: list[Any]) -> None:
+    """
+    Ce que la personne a demandé de vive voix devient une demande OUVERTE, et
+    sa recherche part, comme sur WhatsApp : la voix promet « je regarde dans
+    le cercle et je reviens vers vous » (essai du 2026-12-20 : sans cela, le
+    besoin n'allait qu'au profil, et rien ne revenait). Mêmes limites que
+    sur WhatsApp : pas pour un expert, pas au-delà des demandes en cours.
+    """
+    from bering.services.orchestrateur import MAX_DEMANDES  # import circulaire sinon
+
+    if m.status != MemberStatus.ACTIVE or m.member_type == MemberType.EXPERT:
+        return
+    en_cours = list((await session.execute(select(MatchRequest).where(
+        MatchRequest.member_id == m.id, MatchRequest.status.in_(
+            [RequestStatus.DRAFT, RequestStatus.OPEN, RequestStatus.MATCHING])))).scalars().all())
+    deja = {x.body.strip().lower() for x in en_cours}      # chiffré : comparé ici, pas en SQL
+    ttl = timedelta(days=ctx.settings.request_ttl_days)
+    for brut in textes[:MAX_DEMANDES_APPEL]:
+        texte = str(brut or "").strip()[:1500]
+        if not texte or texte.lower() in deja or len(en_cours) >= MAX_DEMANDES:
+            continue
+        demande = MatchRequest(id=uuid.uuid4(), member_id=m.id, status=RequestStatus.OPEN,
+                               body=texte, clarifications=0, source="appel",
+                               expires_at=maintenant() + ttl)
+        session.add(demande)
+        await session.flush()
+        await taches.chercher(session, demande.id, premiere=True)
+        await taches.expirer_demande(session, demande.id, ttl)
+        en_cours.append(demande)
+        deja.add(texte.lower())
 
 
 async def _ranger_retour(session: AsyncSession, d: Dossier, membre_id: uuid.UUID,

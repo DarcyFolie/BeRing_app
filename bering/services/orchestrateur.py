@@ -571,9 +571,7 @@ async def _agir(ctx: Contexte, session: AsyncSession, m: Member, p: MemberProfil
     if "appel" in intentions and m.status == MemberStatus.ACTIVE:
         # Le lien part en texte fixe, après la réponse ; la voix fera le reste.
         code = await appels.creer(ctx, session, m.id)
-        prenom = m.first_name or m.wa_profile_name
-        plan.apres.append((t("appel_invitation", langue, nom=f" {prenom}" if prenom else "",
-                             lien=appels.lien(ctx, code),
+        plan.apres.append((t("appel_lien", langue, lien=appels.lien(ctx, code),
                              jours=str(ctx.settings.call_link_days)), None))
         plan.notes.append("Il veut un appel : le lien de la salle d'appel part juste après ton "
                           "message. Dis-lui seulement, en une phrase, que tu lui envoies le lien.")

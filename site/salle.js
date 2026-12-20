@@ -120,6 +120,7 @@
 
   // ── La voix de BeRing ─────────────────────────────────────────────────────
   function jouer(octets) {
+    if (audio.state === "suspended") audio.resume();
     const pcm = new Int16Array(octets);
     if (!pcm.length) return;
     const morceau = audio.createBuffer(1, pcm.length, 24000);
@@ -186,6 +187,10 @@
   // ── L'appel ───────────────────────────────────────────────────────────────
   async function commencer() {
     entrer.disabled = true;
+    // Le son se crée DANS le clic, avant toute attente : Safari (iPhone, Mac)
+    // laisse sinon le contexte « suspendu », et l'on n'entend jamais BeRing.
+    if (!audio || audio.state === "closed") audio = new (window.AudioContext || window.webkitAudioContext)();
+    const reveil = audio.resume();
     try {
       fluxMicro = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
@@ -195,7 +200,7 @@
       $("etat").textContent = T.micro;
       return;
     }
-    audio = new (window.AudioContext || window.webkitAudioContext)();
+    try { await reveil; } catch (e) { /* relancé plus bas, au premier son */ }
     await audio.audioWorklet.addModule("/salle-micro.js");
     const source = audio.createMediaStreamSource(fluxMicro);
     analyseA = audio.createAnalyser();

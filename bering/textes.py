@@ -382,6 +382,18 @@ TEXTES: dict[str, dict[str, str]] = {
               "up and see who could help you. Click when you're ready (the link is valid for "
               "{jours} days): {lien}",
     },
+    # Le membre a DEMANDÉ l'appel : pas de « quand cela vous arrange ? », le lien tout de suite.
+    "appel_lien": {
+        "fr": "Voici votre lien pour l'appel : {lien}\n\nCliquez dessus quand vous êtes prêt(e), "
+              "puis « Commencer l'appel » et autorisez le micro. Une dizaine de minutes ; le lien "
+              "reste valable {jours} jours.",
+        "nl": "Hier is uw link voor het gesprek: {lien}\n\nKlik erop wanneer u klaar bent, dan op "
+              "« Gesprek starten », en sta de microfoon toe. Een tiental minuten; de link blijft "
+              "{jours} dagen geldig.",
+        "en": "Here is your link for the call: {lien}\n\nOpen it when you're ready, tap \"Start "
+              "the call\" and allow the microphone. About ten minutes; the link stays valid for "
+              "{jours} days.",
+    },
     "retours_agreges": {
         "fr": "{n} rencontres via BeRing, jugées utiles ({moyenne}/5)",
         "nl": "{n} ontmoetingen via BeRing, nuttig bevonden ({moyenne}/5)",

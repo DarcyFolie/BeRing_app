@@ -107,6 +107,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--a);outline-offs
 .principale{
   position:relative;height:100%;border-radius:16px;background:var(--tuile);
   display:flex;align-items:center;justify-content:center;--taille:min(36vh,34vw,280px);
+  /* Le robot remonte : les sous-titres du bas ne lui cachent pas le visage. */
+  padding-bottom:min(130px,18vh);box-sizing:border-box;
 }
 .activite{font-weight:400;color:#D6D8DD}
 .place-moi{position:absolute;right:32px;bottom:16px;z-index:4}
@@ -115,8 +117,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--a);outline-offs
 .place-moi .initiales{width:clamp(44px,32%,72px);font-size:clamp(1rem,2vw,1.5rem)}
 
 .soustitres{
-  position:absolute;left:50%;bottom:24px;transform:translateX(-50%);z-index:3;
-  width:min(640px,calc(100% - 2 * (min(22vw,260px) + 56px)));min-width:240px;
+  /* Entre le bord gauche et votre vignette (même quand le panneau des messages
+     rétrécit la scène) : jamais dessous, centrés dans la place qui reste. */
+  position:absolute;left:24px;right:calc(clamp(150px,22vw,260px) + 48px);bottom:52px;z-index:3;
+  max-width:640px;margin:0 auto;
   background:rgba(0,0,0,.72);border-radius:10px;padding:10px 16px;
   font-size:1.05rem;line-height:1.45;color:#fff;
 }
@@ -180,7 +184,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--a);outline-offs
   .scene{padding:0 8px}
   .place-moi{right:18px;bottom:12px}
   .panneau{position:absolute;inset:0 0 80px 0;width:auto;margin:0;border-radius:0 0 16px 16px;z-index:6}
-  .soustitres{width:calc(100% - 32px);bottom:auto;top:16px}
+  .soustitres{left:16px;right:16px;bottom:auto;top:16px}
+  .principale{padding-bottom:0;padding-top:min(130px,18vh)}
   .barre{gap:10px}
   .rond{width:44px;height:44px}
 }
@@ -193,7 +198,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--a);outline-offs
   .apercu{width:min(360px,80vw)}
   .apercu .vignette{aspect-ratio:3/4}
   .apercu .initiales{width:clamp(64px,34%,120px)}
-  .soustitres{width:calc(100% - 32px);bottom:auto;top:16px}
+  .soustitres{left:16px;right:16px;bottom:auto;top:16px}
+  .principale{padding-bottom:0;padding-top:min(130px,18vh)}
 }
 @media (orientation:portrait) and (max-width:760px){
   .place-moi .vignette{width:clamp(92px,28vw,140px)}

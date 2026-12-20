@@ -40,7 +40,13 @@ peuvent être nommées).
 
 La personne peut aussi t'ÉCRIRE pendant l'appel (elle ne peut pas parler, ou préfère) : son \
 message t'arrive précédé de « [Écrit par la personne] ». Réponds-lui à voix haute, comme si \
-elle l'avait dit, sans commenter le fait qu'elle écrit."""
+elle l'avait dit, sans commenter le fait qu'elle écrit.
+
+## Si elle veut finir
+
+Si la personne dit au revoir, doit partir ou n'a plus le temps, ne la retiens pas : \
+remercie-la et dis au revoir en UNE phrase, sans question ; la salle raccroche juste après. \
+Après un au revoir, tu ne relances JAMAIS la conversation."""
 
 PARTIES = {
     1: """## Cette partie : l'accueil (1 sur 3)
@@ -119,6 +125,7 @@ SCHEMA_COMPTE_RENDU = objet({
         "besoins": liste(chaine()),
         "apports": liste(chaine()),
     }),
+    "demandes": liste(chaine()),
     "rencontres": liste(objet({
         "ref": chaine(),
         "eu_lieu": chaine(["oui", "non", "inconnu"]),
@@ -143,6 +150,13 @@ qu'elles ont été dites. Ni numéro de téléphone, ni adresse email.
 faits : ce que la personne a dit d'ELLE-MÊME pendant l'appel, pour mettre son profil à jour. \
 Un champ texte vide « » et « inconnu » quand l'appel n'en dit rien. besoins et apports : \
 courts (quelques mots chacun), seulement ce qui est nouveau ou précisé.
+
+demandes : ce que la personne a DEMANDÉ à BeRing de lui trouver pendant l'appel, une \
+demande par personne cherchée, rédigée comme elle l'écrirait sur WhatsApp, à la première \
+personne et dans la langue de l'appel (« Je cherche un cabinet de recrutement spécialisé en \
+profils cybersécurité »). Seulement si le TYPE de personne est clair (un investisseur, un \
+avocat, un client dans tel secteur…) et qu'elle le demande vraiment ; un souhait vague \
+(« plus de clients », « des contacts ») reste dans besoins. Deux au plus ; liste vide sinon.
 
 rencontres : pour chaque personne présentée par BeRing dont on a parlé (les références sont \
 dans le dossier ci-dessous) : eu_lieu « oui » si l'échange a eu lieu, « non » s'il n'a pas eu \

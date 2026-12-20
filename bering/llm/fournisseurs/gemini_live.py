@@ -63,7 +63,10 @@ class LigneGemini:
                 if not recu:
                     break
         except Exception as exc:   # connexion tombée : la salle rouvre ou termine
-            logger.warning("[voix] Ligne tombée (%s).", type(exc).__name__)
+            # Le message de Google est un code (« 1006 … abnormal closure [internal] »),
+            # jamais une parole : il dit si la coupure vient de chez eux.
+            logger.warning("[voix] Ligne tombée (%s : %s).", type(exc).__name__,
+                           str(exc).replace("\n", " ")[:160])
         self.coupee = True
 
     def _lire(self, message: Any) -> list[VoixEvenement]:
@@ -137,7 +140,8 @@ class GeminiLive:
                                                      config=self._config(demande))
             session = await connexion.__aenter__()
         except Exception as exc:
-            logger.warning("[voix] Ouverture refusée (%s).", type(exc).__name__)
+            logger.warning("[voix] Ouverture refusée (%s : %s).", type(exc).__name__,
+                           str(exc).replace("\n", " ")[:160])
             raise VoixIndisponible("ouverture") from None
         ligne = LigneGemini(session)
         try:

@@ -110,3 +110,17 @@ réservé ni sollicité, aucune carte n'est grillée. `matches.score` garde le v
 accélérateur, grands acheteurs, agence export, banque), noms inventés.
 **Tests** : `tests/test_matching.py`, `tests/test_proactif.py`, banc `test_classement`,
 `test_classement_proactif`, `test_demande_vague_puis_une_piste_creusee`.
+
+## 2026-12-20 — Ce que la personne sollicitée y gagne, éprouvé sur le cas réel
+
+**Constat** (essai du 15 déc.) : Olivier (B) recevait « Pourquoi vous : … développer votre
+réseau professionnel auprès de pairs de l'écosystème tech » : rien sur son gain, rien sur ce
+qu'on attendait de lui. Le correctif du 15 (commit 18db6f2 : « Ce que vous y gagnez », gains
+creux interdits) n'avait pas été rejoué sur ce cas. Rejoué le 20 sur le serveur (trois
+tirages) : le gain devient concret (« une visibilité directe pour présenter vos audits de
+sécurité et vos offres NIS2 à des dirigeants »), l'attente aussi (« solliciter vos
+interventions et retours d'expérience en sécurité »). Défaut restant : « cette personne est
+directrice technique, cofondatrice » — l'accord avec « cette personne » devine un genre.
+**Décision** : en français, jamais de métier accordé avec « cette personne » ; un verbe
+(« dirige la technique de… ») ou un titre invariable (CTO).
+**Tests** : banc `test_classement` (gains creux).

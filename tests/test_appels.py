@@ -21,17 +21,21 @@ from bering.db.models import (
     Call,
     CallStatus,
     Feedback,
+    Job,
     LlmCall,
     Match,
+    MatchRequest,
     MatchStatus,
     Member,
     MemberStatus,
+    MemberType,
+    RequestStatus,
 )
 from bering.llm.service import LLMService
 from bering.llm.types import Usage, VoixDemande, VoixEvenement, VoixIndisponible
 from bering.prompts import appel as consignes
 from bering.routers.appel import meme_origine
-from bering.services import appels, effacement, profil, retours
+from bering.services import appels, effacement, profil, retours, taches
 from tests.conftest import adherent, echu, taches_en_attente
 from tests.faux import brancher
 
@@ -271,6 +275,107 @@ async def test_raccrocher_termine_tout_de_suite(ctx):
     assert (await _charger(ctx, appel_id)).status == CallStatus.DONE
 
 
+class LigneQuiPrendConge(FausseLigne):
+    """La personne dit au revoir dès l'accueil ; BeRing la salue."""
+
+    adieu = "Parfait, merci beaucoup pour cet échange. Bonne journée !"
+
+    async def audio(self, pcm: bytes) -> None:
+        self.audios += 1
+        if self.audios == 1:
+            for ev in (VoixEvenement("membre", texte=self.adieu),
+                       VoixEvenement("audio", audio=b"\x00\x01"),
+                       VoixEvenement("bering", texte="Bonne journée à vous !"),
+                       VoixEvenement("fin_tour")):
+                self.file.put_nowait(ev)
+
+
+class LignesQuiPrennentConge(Lignes):
+    def __init__(self, adieu: str):
+        super().__init__()
+        self.adieu = adieu
+
+    @asynccontextmanager
+    async def __call__(self, demande: VoixDemande):
+        ligne = LigneQuiPrendConge(demande)
+        ligne.adieu = self.adieu
+        self.ouvertes.append(ligne)
+        yield ligne
+
+
+async def test_elle_dit_au_revoir_la_salle_raccroche_sans_relancer(ctx):
+    m = await adherent(ctx)
+    appel_id, _ = await _appel(ctx, m.id)
+    nav = FauxNavigateur()
+    seance = appels.Seance(ctx, appel_id, nav,
+                           ouvrir=LignesQuiPrennentConge(LigneQuiPrendConge.adieu))
+    seance.durees = [60, 60, 60]          # le minuteur n'y est pour rien
+    assert await asyncio.wait_for(seance.jouer(), timeout=5) == "termine"
+    # BeRing l'a saluée, puis plus rien : pas de partie 2 qui relance.
+    assert nav.parties() == [1] and nav.fin() == "termine"
+    appel = await _charger(ctx, appel_id)
+    assert appel.status == CallStatus.DONE
+    assert appel.transcript[-1] == {"partie": 1, "qui": "bering", "texte": "Bonne journée à vous !"}
+    assert (appels.TACHE_CLORE, {"call_id": str(appel_id)}) in await taches_en_attente(ctx)
+
+
+class LigneQuiQuestionne(FausseLigne):
+    """À la fin d'une partie, BeRing fait sa transition par une QUESTION."""
+
+    async def texte(self, texte: str) -> None:
+        self.textes.append(texte)
+        self._dit("Et côté entreprise, quoi de neuf ?" if texte == consignes.BIENTOT
+                  else "Bonjour Camille !")
+
+
+class LignesQuiQuestionnent(Lignes):
+    @asynccontextmanager
+    async def __call__(self, demande: VoixDemande):
+        ligne = LigneQuiQuestionne(demande)
+        self.ouvertes.append(ligne)
+        yield ligne
+
+
+async def test_la_partie_suivante_ecoute_la_reponse_a_la_question_de_transition(ctx):
+    m = await adherent(ctx)
+    appel_id, _ = await _appel(ctx, m.id)
+    lignes = LignesQuiQuestionnent()
+    assert await _jouer(ctx, appel_id, FauxNavigateur(), lignes) == "termine"
+    # La partie 1 a fini sur une question : la partie 2 ne relance pas, elle écoute.
+    assert consignes.LANCER[1] in lignes.ouvertes[0].textes
+    assert consignes.LANCER[2] not in lignes.ouvertes[1].textes
+    assert "Et côté entreprise, quoi de neuf ?" in lignes.ouvertes[1].demande.system
+
+
+async def test_un_merci_n_est_pas_un_au_revoir(ctx):
+    m = await adherent(ctx)
+    appel_id, _ = await _appel(ctx, m.id)
+    nav = FauxNavigateur()
+    seance = appels.Seance(ctx, appel_id, nav,
+                           ouvrir=LignesQuiPrennentConge("Oui, ça me va. Merci pour tout."))
+    seance.durees = [0.05, 0.05, 0.05]
+    assert await asyncio.wait_for(seance.jouer(), timeout=10) == "termine"
+    assert nav.parties() == [1, 2, 3]
+
+
+@pytest.mark.parametrize(("texte", "adieu"), [
+    ("Parfait, merci beaucoup. Bonne journée.", True),
+    ("Je dois y aller, désolé.", True),
+    ("Au revoir !", True),
+    ("Allez, à bientôt", True),
+    ("Bedankt, tot ziens!", True),
+    ("Ik moet ophangen, fijne dag nog.", True),
+    ("Thanks, have a nice day!", True),
+    ("Okay, bye", True),
+    ("Oui, ça me va. Merci pour tout.", False),
+    ("Je cherche un avocat d'affaires.", False),
+    ("On a signé deux nouveaux clients.", False),
+    ("Byebye ne compte pas, by the way", False),
+])
+def test_les_formules_d_au_revoir(texte, adieu):
+    assert appels.dit_au_revoir(texte) is adieu
+
+
 class NavigateurQuiEcrit(FauxNavigateur):
     """La page : à la partie 1, la personne ÉCRIT (trop longuement, puis trop vite)."""
 
@@ -321,6 +426,29 @@ async def test_sans_voix_le_lien_resservira(ctx):
     assert await _jouer(ctx, appel_id, nav, Lignes(panne=True)) == "indisponible"
     assert nav.fin() == "indisponible"
     assert (await _charger(ctx, appel_id)).status == CallStatus.PLANNED
+
+
+class LignesQuiCalent(Lignes):
+    """Google refuse UNE fois l'ouverture de la partie 2 (ConnectionResetError, essai réel)."""
+
+    @asynccontextmanager
+    async def __call__(self, demande: VoixDemande):
+        if demande.purpose == "appel_partie_2" and not getattr(self, "deja", False):
+            self.deja = True
+            raise VoixIndisponible("ouverture")
+        async with super().__call__(demande) as ligne:
+            yield ligne
+
+
+async def test_une_ouverture_refusee_se_retente(ctx, monkeypatch):
+    monkeypatch.setattr(appels, "PAUSE_OUVERTURE", 0.01)
+    m = await adherent(ctx)
+    appel_id, _ = await _appel(ctx, m.id)
+    nav, lignes = FauxNavigateur(), LignesQuiCalent()
+    assert await _jouer(ctx, appel_id, nav, lignes) == "termine"
+    assert nav.parties() == [1, 2, 3]
+    assert [x.demande.purpose for x in lignes.ouvertes] == [
+        "appel_partie_1", "appel_partie_2", "appel_partie_3"]
 
 
 async def test_une_seule_page_a_la_fois(ctx):
@@ -423,6 +551,9 @@ async def test_le_compte_rendu_nourrit_le_profil_les_retours_et_whatsapp(ctx, cl
         "faits": {"role": "CEO", "entreprise": "Verdure", "secteur": "inconnu",
                   "taille": "inconnu", "region": "inconnu", "stade": "inconnu", "projets": "",
                   "besoins": ["un DAF à temps partiel"], "apports": []},
+        # Demandé de vive voix : deux fois la même, puis une troisième (au-delà du plafond).
+        "demandes": ["Je cherche un DAF à temps partiel", "je cherche un DAF à temps partiel ",
+                     "Je cherche un avocat"],
         "rencontres": [{"ref": "K7Q2", "eu_lieu": "oui", "note": 5,
                         "commentaire": "Très utile pour la levée."},
                        {"ref": "INVENTE", "eu_lieu": "oui", "note": 1, "commentaire": ""}],
@@ -440,6 +571,16 @@ async def test_le_compte_rendu_nourrit_le_profil_les_retours_et_whatsapp(ctx, cl
         assert "un DAF à temps partiel" in p.needs
         [f] = (await session.execute(select(Feedback))).scalars().all()
     assert (f.member_id, f.happened, f.rating, f.source) == (camille.id, True, 5, "appel")
+    # Ce qu'elle a demandé pendant l'appel devient une demande ouverte, et la recherche part :
+    # la voix lui a promis de chercher.
+    async with ctx.sessions() as session:
+        [d] = (await session.execute(select(MatchRequest))).scalars().all()
+    assert (d.body, d.status, d.source) == ("Je cherche un DAF à temps partiel",
+                                            RequestStatus.OPEN, "appel")
+    async with ctx.sessions() as session:
+        recherches = [j.payload for j in (await session.execute(
+            select(Job).where(Job.kind == taches.CHERCHER))).scalars()]
+    assert recherches == [{"request_id": str(d.id), "premiere": True}]
 
     # Le lien de retour, plus tard, ne redemande pas à Camille ce qu'elle a déjà dit.
     await retours.demander(ctx, {"match_id": str(m.id)})
@@ -456,6 +597,21 @@ async def test_le_compte_rendu_nourrit_le_profil_les_retours_et_whatsapp(ctx, cl
 
     await echu(ctx, appels.TACHE_CLORE)            # rejouée : rien de plus
     assert len(scenario.appels("compte_rendu_appel")) == 1
+
+
+async def test_un_expert_n_ouvre_pas_de_demande_par_un_appel(ctx):
+    scenario = brancher(ctx)
+    scenario.regle("compte_rendu_appel", {"resume": "- Ok.", "faits": {}, "rencontres": [],
+                                          "demandes": ["Je cherche un investisseur"]})
+    m = await adherent(ctx)
+    async with ctx.sessions() as session:
+        (await session.get(Member, m.id)).member_type = MemberType.EXPERT
+        await session.commit()
+    appel_id, _ = await _appel(ctx, m.id)
+    await _jouer(ctx, appel_id, FauxNavigateur(), Lignes())
+    await echu(ctx, appels.TACHE_CLORE)
+    async with ctx.sessions() as session:
+        assert (await session.execute(select(MatchRequest))).scalars().all() == []
 
 
 async def test_un_appel_quitte_est_clos_apres_le_delai(ctx):
@@ -551,8 +707,10 @@ async def test_sur_whatsapp_il_demande_un_appel_et_recoit_le_lien(ctx, client):
     await ctx.travailleur.vider()
     textes = [x["body"] for x in await sortants(client)]
     assert textes[-2] == "Avec plaisir, je vous envoie le lien."
-    assert textes[-1].startswith("Bonjour Camille ! Un petit appel avec moi")
-    code = textes[-1].rsplit("/appel/", 1)[1]
+    # Il l'a demandé : le lien tout de suite, sans « quand cela vous arrange ? ».
+    assert textes[-1].startswith("Voici votre lien pour l'appel : http")
+    assert "autorisez le micro" in textes[-1]
+    code = textes[-1].split("/appel/", 1)[1].split()[0]
     async with ctx.sessions() as session:
         appel = await appels.par_code(session, code)
     assert appel is not None and appel.member_id == m.id

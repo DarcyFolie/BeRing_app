@@ -49,3 +49,56 @@ seul indice (« on ») était anglais, et BeRing répondait en anglais.
   rangés dans la transcription et donnés à la voix, qui répond à voix haute (`consignes.ECRIT`).
 - La caméra ne sert que l'aperçu : rien n'en part (`Permissions-Policy: camera=(self)`).
 - Le robot est cadré tête et épaules (l'image s'arrête sous le torse) en attendant une image en pied.
+
+## 2026-12-20 — Premier appel de bout en bout sur le serveur d'essai
+
+**Mesure** : lien demandé sur WhatsApp (« On peut s'appeler ? ») → reçu (2 min : quota 429
+de Gemini, bascule sur le modèle de secours) ; salle ouverte dans Chrome : son, sous-titres,
+message écrit, raccrocher, écran de fin. Puis un appel ENTIER à la voix (huit répliques de
+synthèse envoyées comme un micro, par l'adresse publique) : chaque réplique est comprise et
+transcrite (« NIS2 » devient « nid 2 ») ; en partie 2, la voix demande des nouvelles de la
+rencontre présentée cinq jours plus tôt.
+**Défaut** : le membre dit au revoir en partie 1 ; BeRing répond « Bonne journée à vous et à
+bientôt ! », puis la partie 2 s'ouvre et relance la conversation. Seul le minuteur faisait
+avancer l'appel.
+**Essayé puis écarté** : donner à la voix deux outils (appel de fonction de Gemini Live),
+`partie_suivante` et `raccrocher`. Éprouvé avec la vraie voix : elle les appelle TROP TÔT (dès
+l'ouverture d'une partie, après une seule réponse), en boucle après un refus, se tait après
+une réponse silencieuse, et la ligne tombe (`1006 abnormal closure [internal]` en mode non
+bloquant). Les parties restent menées par le minuteur, qui a tenu un appel de 9 min sans
+coupure sur le serveur.
+**Décision** : la salle reconnaît un AU REVOIR du membre (`appels.dit_au_revoir` : formules
+de congé en fr, nl, en, volontairement étroites — « merci » n'en est pas une) et raccroche
+dès que BeRing lui a répondu. Éprouvé avec la vraie voix : « Bonne journée. » → « Merci à
+vous, Olivier, et belle journée ! » → fin de l'appel.
+Au même essai, la transition de fin de partie (« qu'est-ce qui s'est passé pour vous
+récemment ? ») était REPOSÉE par la partie suivante, ouverte par sa consigne de lancement :
+quand BeRing vient de poser une question, la partie suivante ne relance plus, elle écoute.
+**Tests** : `test_elle_dit_au_revoir_la_salle_raccroche_sans_relancer`,
+`test_un_merci_n_est_pas_un_au_revoir`, `test_les_formules_d_au_revoir`,
+`test_la_partie_suivante_ecoute_la_reponse_a_la_question_de_transition`.
+
+## 2026-12-20 — La salle sur Safari, les sous-titres, le lien demandé
+
+- Le contexte audio se crée DANS le clic « Commencer l'appel », avant d'attendre le micro :
+  créé après, Safari (iPhone, Mac) le laisse suspendu et l'on n'entend pas BeRing.
+- Les sous-titres restent entre le bord et votre vignette, même panneau des messages ouvert,
+  et le robot remonte pour qu'ils ne lui cachent pas le visage.
+- Quand le membre DEMANDE un appel, le lien part tout de suite (`appel_lien` : « Voici votre
+  lien… autorisez le micro ») au lieu de « Un petit appel avec moi, quand cela vous arrange ? ».
+
+## 2026-12-20 — Ce qui est demandé de vive voix est cherché ; une ouverture refusée se retente
+
+**Constat** : pendant l'appel d'essai, Olivier demande « quelqu'un qui recrute des profils
+techniques » ; la voix promet de chercher et de revenir sur WhatsApp. Le compte rendu ne
+mettait que le profil à jour : aucune demande, aucune recherche, la promesse restait lettre
+morte. Puis, en local, Google a refusé l'ouverture de la partie 2 (`ConnectionResetError`) :
+l'appel s'arrêtait net (« indisponible »).
+**Décision** : le compte rendu rend aussi `demandes` (deux au plus, le TYPE de personne
+clair) ; chacune devient une demande OUVERTE (`source = appel`) et sa recherche part, comme
+sur WhatsApp, avec les mêmes limites (pas pour un expert, trois demandes en cours au plus,
+pas deux fois la même). Une ligne vocale refusée à l'ouverture se retente (trois essais,
+1,5 s d'écart) ; le journal garde le code d'erreur de Google (jamais de contenu).
+**Tests** : `test_le_compte_rendu_nourrit_le_profil_les_retours_et_whatsapp`,
+`test_un_expert_n_ouvre_pas_de_demande_par_un_appel`,
+`test_une_ouverture_refusee_se_retente`.
