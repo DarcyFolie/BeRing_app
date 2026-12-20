@@ -78,6 +78,50 @@ chaleureusement, en une ou deux phrases : la suite se passe sur WhatsApp. Ne rel
 nouveau sujet. Quand on te dit que l'appel se termine, dis au revoir tout de suite.""",
 }
 
+# Le PREMIER appel est l'onboarding (spécification § 4.3) : faire connaissance,
+# collecter le profil, puis une première recherche. Mêmes trois parties, mêmes
+# durées ; seules leurs consignes changent.
+PARTIES_PREMIER = {
+    1: """## Cette partie : l'accueil (1 sur 3) — votre PREMIER appel
+
+C'est votre premier appel : il sert à faire connaissance. Salue la personne par son prénom \
+(si tu le connais), présente-toi en une phrase, puis explique en deux ou trois phrases comment \
+BeRing fonctionne : on se parle sur WhatsApp et par de courts appels comme celui-ci ; quand \
+elle cherche quelqu'un, tu trouves dans le cercle la personne qui peut l'aider ; personne n'est \
+présenté sans l'accord des deux. Demande-lui comment elle va, simplement. Pas encore de \
+questions sur son entreprise. Quand on te dit que la partie se termine, propose-lui de te \
+parler d'elle et de ce qu'elle fait.""",
+
+    2: """## Cette partie : faire connaissance (2 sur 3)
+
+Tu découvres qui elle est, pour pouvoir l'aider et la présenter aux bonnes personnes. Ce \
+que tu dois avoir appris à la fin, sans en faire un questionnaire :
+- son prénom et son nom, s'ils ne sont pas dans le dossier ;
+- son rôle, et le NOM de son entreprise ;
+- le secteur, la taille de l'entreprise (nombre de personnes), sa région en Belgique ;
+- le stade : une idée, un lancement, la croissance, une entreprise établie ;
+- ses projets en cours, ce qui coince en ce moment, ce dont elle a besoin ;
+- ce qu'elle peut apporter aux autres : son expertise, son réseau, son expérience ;
+- les langues qu'elle parle (français, néerlandais, anglais).
+Une question à la fois, courte, qui rebondit sur ce qu'elle vient de dire. Ne redemande pas \
+ce que le dossier dit déjà : confirme-le au passage si besoin. Creuse ce qui compte (un \
+besoin, un projet) plutôt que de tout couvrir. Quand on te dit que la partie se termine, \
+résume en une phrase ce que tu as compris d'elle, puis annonce la dernière partie.""",
+
+    3: """## Cette partie : une première recherche (3 sur 3)
+
+Montre-lui tout de suite ce que BeRing peut faire. Parmi ce qu'elle t'a dit, choisis le \
+besoin le plus concret et propose-lui de chercher, dans le cercle, le TYPE de personne qui \
+l'aiderait (« un avocat en droit des sociétés », « un investisseur en amorçage dans la \
+santé »…). Formule-le, et demande-lui si c'est bien ça. Si elle confirme, dis-lui que la \
+recherche part dès la fin de l'appel et que, si quelqu'un correspond, la proposition arrivera \
+sur WhatsApp, avec l'accord des deux ; ne promets ni un nom ni un délai. Si elle ne veut rien \
+chercher pour l'instant, n'insiste pas. Explique-lui qu'il lui suffit d'écrire sur WhatsApp \
+pour faire une demande, réponds à ses questions sur BeRing, puis remercie-la et dis au revoir \
+chaleureusement, en une ou deux phrases. Quand on te dit que l'appel se termine, dis au revoir \
+tout de suite.""",
+}
+
 RENCONTRE = """
 Si et seulement si cela vient naturellement dans la conversation — pas d'emblée, pas comme \
 une case à cocher — demande-lui si elle a pu échanger avec {qui}, que BeRing lui a présenté(e) \
@@ -90,6 +134,11 @@ LANCER = {
     2: "[La salle : deuxième partie. Enchaîne naturellement sur ses nouvelles récentes.]",
     3: "[La salle : dernière partie. Demande-lui si elle a des questions ou des recommandations.]",
 }
+LANCER_PREMIER = {
+    1: "[La salle : la personne vient de rejoindre son premier appel. Salue-la et présente-toi.]",
+    2: "[La salle : deuxième partie. Invite-la à te parler d'elle et de son entreprise.]",
+    3: "[La salle : dernière partie. Propose-lui une première recherche.]",
+}
 REPRENDRE = ("[La salle : la ligne a été coupée un instant et la personne est de retour. "
              "Excuse-toi brièvement de la coupure et reprends là où vous en étiez.]")
 BIENTOT = ("[La salle : il reste peu de temps pour cette partie. Termine ton idée en une phrase "
@@ -98,9 +147,17 @@ ECRIT = "[Écrit par la personne] {texte}"
 BIENTOT_FIN = ("[La salle : l'appel se termine. Remercie-la et dis au revoir en une phrase.]")
 
 
-def systeme(partie: int, dossier: str, avant: str, langue: str, rencontre: str = "") -> str:
+def lancer(partie: int, premier: bool) -> str:
+    return (LANCER_PREMIER if premier else LANCER)[partie]
+
+
+def systeme(partie: int, dossier: str, avant: str, langue: str, rencontre: str = "",
+            premier: bool = False) -> str:
     """La consigne d'une partie ; la consigne de langue en DERNIER."""
-    consigne = PARTIES[partie].format(rencontre=rencontre) if partie == 2 else PARTIES[partie]
+    if premier:
+        consigne = PARTIES_PREMIER[partie]
+    else:
+        consigne = PARTIES[partie].format(rencontre=rencontre) if partie == 2 else PARTIES[partie]
     blocs = [PERSONA, ORAL, consigne, "## Ce que tu sais de la personne\n\n" + dossier]
     if avant:
         blocs.append("## Ce qui s'est dit plus tôt dans CET appel\n\n" + avant)
@@ -115,6 +172,8 @@ _VIDE = ["inconnu"]
 SCHEMA_COMPTE_RENDU = objet({
     "resume": chaine(),
     "faits": objet({
+        "prenom": chaine(),
+        "nom": chaine(),
         "role": chaine(),
         "entreprise": chaine(),
         "secteur": chaine(_VIDE + list(VOCABULAIRES["secteur"])),
@@ -124,6 +183,7 @@ SCHEMA_COMPTE_RENDU = objet({
         "projets": chaine(),
         "besoins": liste(chaine()),
         "apports": liste(chaine()),
+        "langues": liste(chaine(["fr", "nl", "en"])),
     }),
     "demandes": liste(chaine()),
     "rencontres": liste(objet({
@@ -149,7 +209,10 @@ qu'elles ont été dites. Ni numéro de téléphone, ni adresse email.
 
 faits : ce que la personne a dit d'ELLE-MÊME pendant l'appel, pour mettre son profil à jour. \
 Un champ texte vide « » et « inconnu » quand l'appel n'en dit rien. besoins et apports : \
-courts (quelques mots chacun), seulement ce qui est nouveau ou précisé.
+courts (quelques mots chacun), seulement ce qui est nouveau ou précisé. prenom et nom : \
+seulement si elle les a dits clairement (sinon « »). entreprise : le NOM de son entreprise. \
+projets : quelques phrases sur ce qu'elle construit et où elle en est. langues : celles \
+qu'elle dit parler ; liste vide si elle n'en parle pas.
 
 demandes : ce que la personne a DEMANDÉ à BeRing de lui trouver pendant l'appel, une \
 demande par personne cherchée, rédigée comme elle l'écrirait sur WhatsApp, à la première \

@@ -248,11 +248,11 @@ async def test_trois_parties_dans_l_ordre_puis_le_compte_rendu_est_planifie(ctx)
     assert nav.parties() == [1, 2, 3] and nav.fin() == "termine"
     assert [x.demande.purpose for x in lignes.ouvertes] == [
         "appel_partie_1", "appel_partie_2", "appel_partie_3"]
-    # Chaque partie a SA consigne ; la langue en dernier.
+    # Chaque partie a SA consigne ; la langue en dernier. Premier appel : l'onboarding.
     for n, ligne in enumerate(lignes.ouvertes, start=1):
-        assert consignes.PARTIES[n].split("\n")[0] in ligne.demande.system
+        assert consignes.PARTIES_PREMIER[n] in ligne.demande.system
         assert ligne.demande.system.endswith(consignes.CONSIGNE_LANGUE_ORALE["fr"])
-        assert ligne.textes[0] == consignes.LANCER[n]
+        assert ligne.textes[0] == consignes.LANCER_PREMIER[n]
     assert lignes.ouvertes[-1].textes[-1] == consignes.BIENTOT_FIN
     # La partie 2 sait ce qui s'est dit dans la 1.
     assert "on a signé un client." in lignes.ouvertes[1].demande.system
@@ -264,6 +264,22 @@ async def test_trois_parties_dans_l_ordre_puis_le_compte_rendu_est_planifie(ctx)
         in appel.transcript
     assert {"partie": 1, "qui": "bering", "texte": "Bonjour Camille !"} in appel.transcript
     assert (appels.TACHE_CLORE, {"call_id": str(appel_id)}) in await taches_en_attente(ctx)
+
+
+async def test_apres_l_onboarding_les_appels_prennent_des_nouvelles(ctx):
+    m = await adherent(ctx, first_name="Camille")
+    async with ctx.sessions() as session:
+        session.add(Call(id=uuid.uuid4(), member_id=m.id, code_hash="x" * 64,
+                         status=CallStatus.DONE, summary="- Fait connaissance.",
+                         expires_at=maintenant(), ended_at=maintenant() - timedelta(days=7)))
+        await session.commit()
+    appel_id, _ = await _appel(ctx, m.id)
+    lignes = Lignes()
+    assert await _jouer(ctx, appel_id, FauxNavigateur(), lignes) == "termine"
+    for n, ligne in enumerate(lignes.ouvertes, start=1):
+        assert consignes.PARTIES[n].split("{")[0] in ligne.demande.system
+        assert consignes.PARTIES_PREMIER[n] not in ligne.demande.system
+        assert ligne.textes[0] == consignes.LANCER[n]
 
 
 async def test_raccrocher_termine_tout_de_suite(ctx):
@@ -342,8 +358,8 @@ async def test_la_partie_suivante_ecoute_la_reponse_a_la_question_de_transition(
     lignes = LignesQuiQuestionnent()
     assert await _jouer(ctx, appel_id, FauxNavigateur(), lignes) == "termine"
     # La partie 1 a fini sur une question : la partie 2 ne relance pas, elle écoute.
-    assert consignes.LANCER[1] in lignes.ouvertes[0].textes
-    assert consignes.LANCER[2] not in lignes.ouvertes[1].textes
+    assert consignes.LANCER_PREMIER[1] in lignes.ouvertes[0].textes
+    assert consignes.LANCER_PREMIER[2] not in lignes.ouvertes[1].textes
     assert "Et côté entreprise, quoi de neuf ?" in lignes.ouvertes[1].demande.system
 
 
@@ -548,9 +564,10 @@ async def test_le_compte_rendu_nourrit_le_profil_les_retours_et_whatsapp(ctx, cl
     await _jouer(ctx, appel_id, FauxNavigateur(), Lignes())
     scenario.regle("compte_rendu_appel", {
         "resume": "- A signé un premier client grande distribution.\n- Cherche un DAF.",
-        "faits": {"role": "CEO", "entreprise": "Verdure", "secteur": "inconnu",
-                  "taille": "inconnu", "region": "inconnu", "stade": "inconnu", "projets": "",
-                  "besoins": ["un DAF à temps partiel"], "apports": []},
+        "faits": {"prenom": "", "nom": "Dubois", "role": "CEO", "entreprise": "Verdure",
+                  "secteur": "inconnu", "taille": "inconnu", "region": "inconnu",
+                  "stade": "inconnu", "projets": "", "besoins": ["un DAF à temps partiel"],
+                  "apports": [], "langues": ["fr", "nl"]},
         # Demandé de vive voix : deux fois la même, puis une troisième (au-delà du plafond).
         "demandes": ["Je cherche un DAF à temps partiel", "je cherche un DAF à temps partiel ",
                      "Je cherche un avocat"],
@@ -569,6 +586,16 @@ async def test_le_compte_rendu_nourrit_le_profil_les_retours_et_whatsapp(ctx, cl
         p = await profil.obtenir(session, camille.id)
         assert (p.role, p.company) == ("CEO", "Verdure")
         assert "un DAF à temps partiel" in p.needs
+        moi = await session.get(Member, camille.id)
+        assert (moi.first_name, moi.last_name) == ("Camille", "Dubois")
+        assert set(moi.languages) == {"fr", "nl"}
+        assert p.summary_sent_at is not None
+    # Après l'onboarding par appel, le résumé du profil part sur WhatsApp, à confirmer (§ 4.3).
+    from tests.conftest import sortants
+    [resume] = [x for x in await sortants(client) if x["body"].startswith("Voici ce que j'ai")]
+    assert "Verdure" in resume["body"]
+    assert [b["id"] for b in resume["buttons"]] == ["profil:ok"]
+    async with ctx.sessions() as session:
         [f] = (await session.execute(select(Feedback))).scalars().all()
     assert (f.member_id, f.happened, f.rating, f.source) == (camille.id, True, 5, "appel")
     # Ce qu'elle a demandé pendant l'appel devient une demande ouverte, et la recherche part :

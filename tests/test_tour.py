@@ -23,7 +23,7 @@ from bering.db.models import (
     Message,
     MessageStatus,
 )
-from bering.services import tour
+from bering.services import appels, tour
 from bering.services.reception import TACHE_TOUR
 from bering.textes import t
 from bering.whatsapp import simulateur
@@ -65,8 +65,11 @@ async def test_accord_puis_reponse_redigee(ctx, client):
     await ecrire(client, "J'accepte", bouton="accord:oui")
     await ctx.travailleur.vider()
     await statuts_livres()
-    *_, sortant = await fil(client)
+    *_, sortant, invitation = await fil(client)
     assert sortant["body"] == "Merci Camille ! Parlez-moi de votre rôle."
+    # L'onboarding par appel (§ 4.2) est proposé ; le texte reste l'alternative.
+    assert invitation["body"].startswith("Pour faire connaissance, le plus simple est un appel")
+    code = invitation["body"].split("/appel/", 1)[1].split()[0]
 
     async with ctx.sessions() as session:
         m = (await session.execute(select(Member))).scalar_one()
@@ -81,6 +84,10 @@ async def test_accord_puis_reponse_redigee(ctx, client):
     [redaction] = scenario.appels("reponse_membre")
     assert redaction.system.rstrip().endswith("Réponds en français, en vouvoyant.")
     assert "Il vient d'accepter les conditions" in redaction.system
+    assert "appel d'accueil de dix minutes part juste après" in redaction.system
+    async with ctx.sessions() as session:
+        appel = await appels.par_code(session, code)
+    assert appel is not None and appel.member_id == m.id
 
 
 async def test_accord_ecrit_plutot_que_clique(ctx, client):

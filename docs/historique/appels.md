@@ -102,3 +102,22 @@ pas deux fois la même). Une ligne vocale refusée à l'ouverture se retente (tr
 **Tests** : `test_le_compte_rendu_nourrit_le_profil_les_retours_et_whatsapp`,
 `test_un_expert_n_ouvre_pas_de_demande_par_un_appel`,
 `test_une_ouverture_refusee_se_retente`.
+
+## 2026-12-20 — L'onboarding se fait par appel (§ 4.2, 4.3), le texte reste l'alternative
+
+**Constat.** L'accueil ne se faisait qu'en texte (six questions, une par tour) ; l'appel
+n'existait qu'à la demande, avec des consignes faites pour prendre des nouvelles (« depuis
+votre dernier échange ») — un premier appel ne collectait pas le profil.
+
+**Décision.**
+- Au premier contact (accord donné, sur WhatsApp ou par le site), le lien d'un appel
+  d'accueil part après la réponse (`appel_accueil`) ; la question d'accueil en texte part
+  quand même : qui préfère écrire n'a rien à faire de plus.
+- Le premier appel d'un membre (aucun appel mené avant) suit `PARTIES_PREMIER` : présenter
+  BeRing, faire connaissance (prénom, nom, rôle, entreprise, secteur, taille, région, stade,
+  projets, besoins, apports, langues ; une question à la fois, rien de ce que le dossier dit
+  déjà), puis une première recherche formulée avec la personne. Les appels suivants gardent
+  les consignes de nouvelles.
+- Le compte rendu rend aussi prénom, nom et langues ; `profil.appliquer` les range.
+- Après l'appel, si le résumé du profil n'est jamais parti, il part sur WhatsApp avec le
+  bouton pour le confirmer — une fois, comme à l'accueil en texte.

@@ -212,6 +212,8 @@ async def traiter(ctx: Contexte, membre: Member, messages: list[Message],
             plan.repli = plan.repli or t("bienvenue", langue)
         if not plan.exclusif:
             _accueil(plan, p, m, langue)
+            if vient_d_accepter and "appel" not in plan.intentions:
+                await _inviter_accueil(ctx, session, m, langue, plan)
         await _marquer(session, textes, MessageStatus.DONE)
         await memoire.planifier(session, m.id)
         await session.commit()
@@ -661,6 +663,22 @@ async def _annuler(session: AsyncSession, m: Member, situation: Situation, langu
     plan.notes.append(f"Sa demande « {cible.body} » est annulée, à sa demande.")
     plan.repli = t("demande_annulee", langue)
     return await mises_en_relation.annuler_demande(session, cible)
+
+
+async def _inviter_accueil(ctx: Contexte, session: AsyncSession, m: Member, langue: str,
+                           plan: Plan) -> None:
+    """
+    Au premier contact, l'invitation à l'appel d'onboarding (§ 4.2) ; l'accueil
+    en texte reste l'alternative : la question part quand même.
+    """
+    if m.status != MemberStatus.ACTIVE:
+        return
+    code = await appels.creer(ctx, session, m.id)
+    plan.apres.append((t("appel_accueil", langue, lien=appels.lien(ctx, code),
+                         jours=str(ctx.settings.call_link_days)), None))
+    plan.notes.append("Un lien pour un appel d'accueil de dix minutes part juste après ton "
+                      "message : dis-lui en une phrase qu'il peut faire connaissance par un appel "
+                      "avec toi, ou simplement en répondant ici.")
 
 
 def _accueil(plan: Plan, p: MemberProfile, m: Member, langue: str) -> None:

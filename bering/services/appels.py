@@ -47,6 +47,7 @@ from bering.db.models import (
     MatchRequest,
     MatchStatus,
     Member,
+    MemberProfile,
     MemberStatus,
     MemberType,
     Message,
@@ -181,6 +182,8 @@ class Dossier:
     # Les personnes présentées, par référence : pour le compte rendu.
     presentees: dict[str, uuid.UUID] = field(default_factory=dict)
     texte_presentees: str = ""
+    # Aucun appel mené avant : c'est l'onboarding (consignes `PARTIES_PREMIER`).
+    premier: bool = False
 
 
 def _date(moment) -> str:
@@ -267,7 +270,7 @@ async def dossier(session: AsyncSession, appel: Call) -> Dossier:
         lignes.append("Une proposition attend sa réponse sur WhatsApp : rappelle-le-lui "
                       "simplement si l'occasion se présente, sans en dire plus.")
 
-    d = Dossier(texte="", langue=langue, prenom=prenom)
+    d = Dossier(texte="", langue=langue, prenom=prenom, premier=not precedents)
     presentes = await _presentes(session, m.id)
     if presentes:
         blocs = []
@@ -484,7 +487,8 @@ class Seance:
         assert self.dossier is not None
         n = self.partie
         systeme = consignes.systeme(n, self.dossier.texte, self._avant(), self.dossier.langue,
-                                    self.dossier.rencontre if n == 2 else "")
+                                    self.dossier.rencontre if n == 2 else "",
+                                    premier=self.dossier.premier)
         demande = VoixDemande(system=systeme, purpose=f"appel_partie_{n}",
                               member_id=self.membre_id)
         duree = min(self.durees[min(n, len(self.durees)) - 1], reste)
@@ -495,7 +499,7 @@ class Seance:
                     if reprise:
                         await ligne.texte(consignes.REPRENDRE)
                     elif not self._question_en_suspens():
-                        await ligne.texte(consignes.LANCER[n])
+                        await ligne.texte(consignes.lancer(n, self.dossier.premier))
                     etat = _Partie()
                     taches_ = [asyncio.create_task(self._du_navigateur(ligne)),
                                asyncio.create_task(self._de_la_ligne(ligne, etat)),
@@ -697,7 +701,24 @@ async def clore(ctx: Contexte, payload: dict[str, Any]) -> None:
         for rencontre in r.data.get("rencontres") or []:
             await _ranger_retour(session, d, membre_id, rencontre)
         await _ouvrir_demandes(ctx, session, m, r.data.get("demandes") or [])
+        resume_envoye = _envoyer_resume(session, m, p)
         await session.commit()
+    if resume_envoye:
+        await envoi.expedier(ctx, membre_id)
+
+
+def _envoyer_resume(session: AsyncSession, m: Member, p: MemberProfile) -> bool:
+    """
+    Après l'appel d'onboarding (§ 4.3), le résumé du profil part sur WhatsApp,
+    avec le bouton pour le confirmer : une fois, comme à l'accueil en texte.
+    """
+    if p.summary_sent_at is not None or not p.role:
+        return False
+    langue = membres.langue(m)
+    p.summary_sent_at = maintenant()
+    envoi.deposer(session, m.id, t("resume_profil", langue, lignes=profil.resume(p, m, langue)),
+                  [("profil:ok", t("bouton_profil_ok", langue))])
+    return True
 
 
 async def _ouvrir_demandes(ctx: Contexte, session: AsyncSession, m: Member,
