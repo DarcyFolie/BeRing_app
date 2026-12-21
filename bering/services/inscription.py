@@ -137,7 +137,7 @@ async def accueillir(ctx: Contexte, payload: dict[str, Any]) -> None:
         await envoi.envoyer_modele(
             ctx, m.id, nom, envoi.LANGUE_MODELE.get(langue, "fr"),
             [{"type": "body", "parameters": [{"type": "text", "text": prenom or "👋"}]}],
-            resume=t("accueil_site_resume", langue, nom=f" {prenom}" if prenom else ""))
+            resume=t("modele_accueil", langue, prenom=prenom or "👋"))
     except ErreurWhatsApp as exc:
         if exc.passagere:
             raise                    # la file réessaie

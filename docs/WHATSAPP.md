@@ -119,13 +119,17 @@ catégorie). Ceux dont BeRing aura besoin, en **fr, nl et en** :
 
 | Modèle | Réglage | Corps proposé (fr) | Quand |
 |---|---|---|---|
-| accueil | `WHATSAPP_TEMPLATE_WELCOME` | « Bonjour {{1}}, merci pour votre inscription à BeRing ! Répondez à ce message pour commencer. » ({{1}} = prénom) | juste après le formulaire du site (une fois par 24 h au plus) |
-| nouvelles | `WHATSAPP_TEMPLATE_NEWS` | « J'ai du nouveau pour vous sur BeRing. Répondez à ce message pour le recevoir. » | un message attend hors de la fenêtre de 24 h (une proposition, une relance, le lien du retour…) |
+| accueil | `WHATSAPP_TEMPLATE_WELCOME` | le texte EXACT de `modele_accueil` (`bering/textes.py`) : bienvenue, ce qu'est BeRing, « Pour activer votre accès, répondez simplement à ce message. » ({{1}} = prénom) | juste après le formulaire du site (une fois par 24 h au plus) |
+| nouvelles | `WHATSAPP_TEMPLATE_NEWS` | le texte EXACT de `modele_nouvelles` : « J'ai du nouveau pour vous sur BeRing. Répondez à ce message pour le recevoir. » | un message attend hors de la fenêtre de 24 h (une proposition, une relance, le lien du retour…) |
 | `invitation_appel` | phase 3 | | bouton d'appel pour l'onboarding vocal |
 
 Le reste (propositions, relances, lien du retour) part en message LIBRE : dans la fenêtre de
 24 h, ou dès que le membre répond au modèle « nouvelles ». Catégorie à demander : « utilitaire »
 pour les deux (pas « marketing »). Les versions nl et en se soumettent sous le même nom.
+
+Le texte soumis à Meta et celui de `bering/textes.py` doivent rester IDENTIQUES : c'est ce
+dernier que le fil range et que le simulateur montre. Un modèle d'accueil qui explique le
+service peut être reclassé « marketing » par Meta : à voir à la soumission.
 
 Côté code, `services/envoi.envoyer_modele` refuse déjà tout modèle vers quelqu'un qui n'a ni
 donné son accord (`contact_whatsapp`) ni écrit le premier.

@@ -9,6 +9,7 @@ from bering.db.models import Consent, ConsentKind, Member, MemberStatus, MemberT
 from bering.main import create_app
 from bering.routers import inscription as page
 from bering.services import inscription
+from bering.textes import TEXTES, t
 from bering.whatsapp import simulateur
 from tests.conftest import ADMIN, NUMERO, adherent, ecrire, equipe, reglages, sortants
 from tests.faux import brancher
@@ -58,7 +59,9 @@ async def test_le_modele_d_accueil_part_une_fois(ctx, client, monkeypatch):
         assert (await client.post("/inscription", json=FORMULAIRE)).status_code == 200
         await ctx.travailleur.vider()
     [accueil] = await sortants(client)
-    assert accueil["body"].startswith("[modèle d'accueil] Bonjour Camille, merci")
+    # Le fil range le texte EXACT du modèle, tel que le membre le lit.
+    assert accueil["body"] == t("modele_accueil", "fr", prenom="Camille")
+    assert "répondez simplement à ce message" in accueil["body"]
     [envoye] = [e for e in simulateur.ENVOYES if e["to"] == NUMERO]
     modele = envoye["corps"]["template"]
     assert (modele["name"], modele["components"][0]["parameters"][0]["text"]) == (
@@ -164,4 +167,17 @@ async def test_un_testeur_du_portail_a_son_compte_et_recoit_le_premier_message(
             select(Consent).where(Consent.member_id == m.id, Consent.granted))).scalars()}
     assert set(inscription.ACCORDS) <= accords
     [accueil] = await sortants(client)
-    assert accueil["body"].startswith("[modèle d'accueil] Bonjour Lhéo, merci")
+    assert accueil["body"].startswith("Bonjour Lhéo, bienvenue chez BeRing !")
+
+
+def test_aucun_texte_montre_au_membre_ne_porte_un_libelle_interne():
+    """« [modèle d'accueil] », « [welcome template] » : jamais dans ce qu'un membre lit."""
+    import re
+    from pathlib import Path
+    libelle = re.compile(r"\[[^\]{}]+\]")
+    for cle, langues in TEXTES.items():
+        for langue, texte in langues.items():
+            assert not libelle.search(texte), (cle, langue)
+    # Un modèle part avec son texte exact : aucun résumé fabriqué entre crochets.
+    for fichier in Path("bering/services").glob("*.py"):
+        assert 'resume=f"[' not in fichier.read_text(), fichier

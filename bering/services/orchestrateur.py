@@ -204,16 +204,21 @@ async def traiter(ctx: Contexte, membre: Member, messages: list[Message],
         else:
             boites |= await _agir(ctx, session, m, p, donnees, situation, langue, plan)
         if inscrit_site:
-            plan.notes.insert(0, "Il s'est inscrit sur le site de BeRing et t'écrit pour la "
-                                 "première fois : accueille-le en quelques mots chaleureux.")
+            plan.notes.insert(0, "Il s'est inscrit sur le site de BeRing et vient de répondre au "
+                                 "message d'accueil, qui lui a expliqué ce qu'est BeRing : son "
+                                 "accès est ACTIVÉ. Dis-le-lui chaleureusement en une phrase, sans "
+                                 "réexpliquer BeRing ; s'il a écrit quelque chose, reprends-le.")
         elif vient_d_accepter:
             plan.notes.insert(0, "Il vient d'accepter les conditions de BeRing : remercie-le en "
                                  "quelques mots ; s'il avait écrit quelque chose avant, reprends-le.")
             plan.repli = plan.repli or t("bienvenue", langue)
         if not plan.exclusif:
-            _accueil(plan, p, m, langue)
-            if vient_d_accepter and "appel" not in plan.intentions:
-                await _inviter_accueil(ctx, session, m, langue, plan)
+            # Au premier contact, l'appel d'accueil d'abord ; les questions en texte
+            # viennent au tour suivant, s'il préfère écrire.
+            invite = (vient_d_accepter and "appel" not in plan.intentions
+                      and await _inviter_accueil(ctx, session, m, langue, plan))
+            if not invite:
+                _accueil(plan, p, m, langue)
         await _marquer(session, textes, MessageStatus.DONE)
         await memoire.planifier(session, m.id)
         await session.commit()
@@ -666,19 +671,22 @@ async def _annuler(session: AsyncSession, m: Member, situation: Situation, langu
 
 
 async def _inviter_accueil(ctx: Contexte, session: AsyncSession, m: Member, langue: str,
-                           plan: Plan) -> None:
+                           plan: Plan) -> bool:
     """
     Au premier contact, l'invitation à l'appel d'onboarding (§ 4.2) ; l'accueil
-    en texte reste l'alternative : la question part quand même.
+    en texte reste l'alternative (s'il répond par écrit, les questions suivent).
     """
     if m.status != MemberStatus.ACTIVE:
-        return
+        return False
     code = await appels.creer(ctx, session, m.id)
     plan.apres.append((t("appel_accueil", langue, lien=appels.lien(ctx, code),
                          jours=str(ctx.settings.call_link_days)), None))
     plan.notes.append("Un lien pour un appel d'accueil de dix minutes part juste après ton "
-                      "message : dis-lui en une phrase qu'il peut faire connaissance par un appel "
-                      "avec toi, ou simplement en répondant ici.")
+                      "message : propose-lui en une phrase de faire connaissance par cet appel "
+                      "(ou, s'il préfère, en écrivant ici). Ne lui pose AUCUNE autre question.")
+    plan.repli = t("acces_active", langue) if plan.repli in (None, t("bienvenue", langue)) \
+        else plan.repli
+    return True
 
 
 def _accueil(plan: Plan, p: MemberProfile, m: Member, langue: str) -> None:

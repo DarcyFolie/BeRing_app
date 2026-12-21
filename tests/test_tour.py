@@ -23,7 +23,7 @@ from bering.db.models import (
     Message,
     MessageStatus,
 )
-from bering.services import appels, tour
+from bering.services import appels, profil, tour
 from bering.services.reception import TACHE_TOUR
 from bering.textes import t
 from bering.whatsapp import simulateur
@@ -85,6 +85,10 @@ async def test_accord_puis_reponse_redigee(ctx, client):
     assert redaction.system.rstrip().endswith("Réponds en français, en vouvoyant.")
     assert "Il vient d'accepter les conditions" in redaction.system
     assert "appel d'accueil de dix minutes part juste après" in redaction.system
+    # L'appel d'abord : aucune question de l'accueil en texte dans ce premier message.
+    assert "suivante de l'accueil" not in redaction.system
+    async with ctx.sessions() as session:
+        assert not (await profil.obtenir(session, m.id)).asked_fields
     async with ctx.sessions() as session:
         appel = await appels.par_code(session, code)
     assert appel is not None and appel.member_id == m.id

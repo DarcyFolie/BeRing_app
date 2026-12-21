@@ -131,3 +131,14 @@ trop faible), elle a LU à voix haute la consigne de la deuxième partie, et dis
 dès la fin de la première. Au second essai : vouvoiement tenu, trois parties, recherche
 confirmée en partie 3 ; une fois, une remarque inventée « [La salle a coupé…] » prononcée —
 d'où la règle « jamais rien entre crochets ». À surveiller sur les premiers vrais appels.
+
+## 2026-12-21 — Le premier message explique BeRing ; l'appel avant les questions
+
+**Défaut.** Le fil rangeait un RÉSUMÉ du modèle Meta, préfixé d'un libellé interne
+(« [modèle d'accueil] … ») : le simulateur le montrait tel quel au testeur. Le fil range
+désormais le texte EXACT du modèle (`modele_accueil`, `modele_nouvelles`), qui est aussi
+celui à soumettre à Meta ; un test refuse tout libellé entre crochets dans les textes.
+
+**Décision.** Le modèle d'accueil dit ce qu'est BeRing et demande de répondre pour activer
+l'accès. À la réponse : l'accès est confirmé et l'appel d'accueil proposé, SANS question en
+texte dans ce message ; s'il préfère écrire, les questions viennent au tour suivant.

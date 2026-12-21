@@ -32,6 +32,7 @@ from bering.core.temps import maintenant
 from bering.db.models import ConsentKind, Direction, Member, MemberStatus, Message, MessageStatus
 from bering.jobs import file
 from bering.services import membres
+from bering.textes import t
 from bering.whatsapp.client import HORS_FENETRE, LONGUEUR_MAX, LONGUEUR_MAX_BOUTONS, ErreurWhatsApp
 
 logger = logging.getLogger(__name__)
@@ -392,7 +393,7 @@ async def _inviter_a_repondre(ctx: Contexte, membre: Member) -> None:
     try:
         await envoyer_modele(ctx, membre.id, nom,
                              LANGUE_MODELE.get(membre.preferred_language or "fr", "fr"),
-                             resume=f"[modèle {nom}]")
+                             resume=t("modele_nouvelles", membre.preferred_language or "fr"))
     except (EnvoiImpossible, ErreurWhatsApp) as exc:
         logger.warning("[envoi] Invitation à répondre impossible (%s) : %s.",
                        telephone.masquer(membre.phone), exc)
