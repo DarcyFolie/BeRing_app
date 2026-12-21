@@ -121,8 +121,11 @@ async def _repondre(ctx: Contexte, membre: Member,
     devinee = langue.deviner(" ".join(textes))
     # La langue du message l'emporte : on répond dans celle où l'on nous écrit.
     # La langue rangée ne sert que si le message ne la dit pas (« ok », « 👍 »).
+    # Devinée, elle devient la langue rangée : ce qui part ensuite hors d'un tour
+    # (la salle d'appel et sa voix, les modèles, les propositions) suit la
+    # conversation, pas la langue d'une inscription ou d'un ancien échange.
     code_langue = devinee or membre.preferred_language or "fr"
-    if membre.preferred_language is None and devinee:
+    if devinee and devinee != membre.preferred_language:
         async with ctx.sessions() as session:
             await session.execute(update(Member).where(Member.id == membre.id)
                                   .values(preferred_language=devinee))

@@ -207,6 +207,26 @@ async def test_l_invitation_part_sur_whatsapp_dans_sa_langue(ctx, client):
 
 # ── La salle ──────────────────────────────────────────────────────────────────
 
+async def test_la_salle_parle_la_langue_de_la_conversation(ctx, client):
+    """Rangé en néerlandais (cas de Tom, 2026-12-21), il demande l'appel en anglais."""
+    from tests.conftest import ecrire, sortants
+    from tests.faux import analyse
+    scenario = brancher(ctx)
+    scenario.regle("analyse_tour", analyse("appel"))
+    scenario.regle("reponse_membre", "With pleasure, here is the link.")
+    await adherent(ctx, langue="nl", first_name="Tom")
+    await ecrire(client, "Hello, can we have a call?")
+    await ctx.travailleur.vider()
+    lien = (await sortants(client))[-1]["body"]
+    assert lien.startswith("Here is your link for the call: http")
+    code = lien.split("/appel/", 1)[1].split()[0]
+    r = await client.get(f"/appel/{code}")
+    assert '<html lang="en">' in r.text and "Start the call" in r.text
+    async with ctx.sessions() as session:
+        appel = await appels.par_code(session, code)
+        assert (await appels.dossier(session, appel)).langue == "en"
+
+
 async def test_la_salle_s_ouvre_avec_son_code_et_dans_la_langue_du_membre(ctx, client):
     m = await adherent(ctx, langue="en", first_name="Camille", last_name="Lambert")
     _, code = await _appel(ctx, m.id)

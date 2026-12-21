@@ -140,14 +140,16 @@ async def test_reponse_en_neerlandais(ctx, client):
 
 
 async def test_on_repond_dans_la_langue_du_message(ctx, client):
-    """Accord donné en français ; un message en néerlandais reçoit une réponse en néerlandais."""
+    """Inscrit en français ; il écrit en néerlandais : la réponse, puis la suite, en néerlandais."""
     await adherent(ctx)
     await ecrire(client, "Hallo, ik zoek een boekhouder voor mijn bedrijf")
     await ctx.travailleur.vider()
-    await ecrire(client, "ok")              # rien à deviner : la langue rangée (fr)
+    await ecrire(client, "ok")              # rien à deviner : la dernière langue parlée
     await ctx.travailleur.vider()
     reponses = [m["body"] for m in await sortants(client)]
-    assert reponses == [t("indisponible", "nl"), t("indisponible", "fr")]
+    assert reponses == [t("indisponible", "nl"), t("indisponible", "nl")]
+    async with ctx.sessions() as session:
+        assert (await session.execute(select(Member.preferred_language))).scalar_one() == "nl"
 
 
 async def test_message_vocal(ctx, client):

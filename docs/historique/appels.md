@@ -142,3 +142,13 @@ celui à soumettre à Meta ; un test refuse tout libellé entre crochets dans le
 **Décision.** Le modèle d'accueil dit ce qu'est BeRing et demande de répondre pour activer
 l'accès. À la réponse : l'accès est confirmé et l'appel d'accueil proposé, SANS question en
 texte dans ce message ; s'il préfère écrire, les questions viennent au tour suivant.
+
+## 2026-12-21 — La salle parlait néerlandais à quelqu'un qui écrivait en anglais
+
+**Défaut** (Tom, serveur d'essai). Un tour répond dans la langue du MESSAGE, mais la langue
+rangée (`preferred_language`) n'était posée qu'une fois, puis jamais revue. Tom, rangé en
+néerlandais, écrivait en anglais : réponses en anglais, salle d'appel et voix en néerlandais.
+
+**Décision.** Une langue devinée clairement dans un message devient la langue rangée. Tout
+ce qui part hors d'un tour (salle et voix, modèles, propositions) suit donc la dernière
+langue parlée. Un « ok » ou un émoji ne devine rien et ne change rien.
