@@ -384,16 +384,15 @@ TEXTES: dict[str, dict[str, str]] = {
     },
     # Le membre a DEMANDÉ l'appel : pas de « quand cela vous arrange ? », le lien tout de suite.
     "appel_accueil": {
-        "fr": "Pour faire connaissance, le plus simple est un appel de dix minutes avec moi, "
-              "quand vous voulez : {lien}\n\nCliquez sur « Commencer l'appel » et autorisez le "
-              "micro (le lien reste valable {jours} jours). Vous préférez écrire ? Répondez "
-              "simplement ici.",
-        "nl": "Om kennis te maken is een gesprek van tien minuten met mij het eenvoudigst, "
-              "wanneer u wilt: {lien}\n\nKlik op « Gesprek starten » en sta de microfoon toe "
-              "(de link blijft {jours} dagen geldig). Liever schrijven? Antwoord gewoon hier.",
-        "en": "The easiest way to get to know each other is a ten-minute call with me, whenever "
-              "you like: {lien}\n\nTap \"Start the call\" and allow the microphone (the link "
-              "stays valid for {jours} days). Prefer to write? Just reply here.",
+        "fr": "Votre lien pour l'appel d'accueil : {lien}\n\nCliquez sur « Commencer l'appel » et "
+              "autorisez le micro. Une dizaine de minutes ; le lien reste valable {jours} jours. "
+              "Vous préférez écrire ? Répondez simplement ici.",
+        "nl": "Uw link voor het kennismakingsgesprek: {lien}\n\nKlik op « Gesprek starten » en "
+              "sta de microfoon toe. Een tiental minuten; de link blijft {jours} dagen geldig. "
+              "Liever schrijven? Antwoord gewoon hier.",
+        "en": "Your link for the welcome call: {lien}\n\nTap \"Start the call\" and allow the "
+              "microphone. About ten minutes; the link stays valid for {jours} days. Prefer to "
+              "write? Just reply here.",
     },
     "appel_lien": {
         "fr": "Voici votre lien pour l'appel : {lien}\n\nCliquez dessus quand vous êtes prêt(e), "
