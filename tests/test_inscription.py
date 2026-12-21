@@ -167,7 +167,7 @@ async def test_un_testeur_du_portail_a_son_compte_et_recoit_le_premier_message(
             select(Consent).where(Consent.member_id == m.id, Consent.granted))).scalars()}
     assert set(inscription.ACCORDS) <= accords
     [accueil] = await sortants(client)
-    assert accueil["body"].startswith("Bonjour Lhéo, bienvenue chez BeRing !")
+    assert accueil["body"].startswith("Bonjour Lhéo 👋 Bienvenue chez BeRing !")
 
 
 def test_aucun_texte_montre_au_membre_ne_porte_un_libelle_interne():

@@ -384,13 +384,13 @@ TEXTES: dict[str, dict[str, str]] = {
     },
     # Le membre a DEMANDÉ l'appel : pas de « quand cela vous arrange ? », le lien tout de suite.
     "appel_accueil": {
-        "fr": "Votre lien pour l'appel d'accueil : {lien}\n\nCliquez sur « Commencer l'appel » et "
+        "fr": "📞 Votre lien pour l'appel d'accueil : {lien}\n\nCliquez sur « Commencer l'appel » et "
               "autorisez le micro. Une dizaine de minutes ; le lien reste valable {jours} jours. "
               "Vous préférez écrire ? Répondez simplement ici.",
-        "nl": "Uw link voor het kennismakingsgesprek: {lien}\n\nKlik op « Gesprek starten » en "
+        "nl": "📞 Uw link voor het kennismakingsgesprek: {lien}\n\nKlik op « Gesprek starten » en "
               "sta de microfoon toe. Een tiental minuten; de link blijft {jours} dagen geldig. "
               "Liever schrijven? Antwoord gewoon hier.",
-        "en": "Your link for the welcome call: {lien}\n\nTap \"Start the call\" and allow the "
+        "en": "📞 Your link for the welcome call: {lien}\n\nTap \"Start the call\" and allow the "
               "microphone. About ten minutes; the link stays valid for {jours} days. Prefer to "
               "write? Just reply here.",
     },
@@ -419,27 +419,27 @@ TEXTES: dict[str, dict[str, str]] = {
     # (docs/WHATSAPP.md) et tel que le membre le lit. Il est rangé dans le fil
     # comme corps du message : jamais un libellé interne. {prenom} = {{1}}.
     "modele_accueil": {
-        "fr": "Bonjour {prenom}, bienvenue chez BeRing !\n\n"
-              "BeRing met en relation les dirigeants de PME et de startups en Belgique. Dites-moi "
+        "fr": "Bonjour {prenom} 👋 Bienvenue chez BeRing !\n\n"
+              "🤝 BeRing met en relation les dirigeants de PME et de startups en Belgique. Dites-moi "
               "ce que vous cherchez (un client, un investisseur, un expert, un associé…) et je "
-              "trouve dans le cercle la personne qui peut vous aider. Personne n'est présenté "
-              "sans l'accord des deux.\n\n"
-              "Tout se passe ici, sur WhatsApp, et par de courts appels avec moi.\n\n"
-              "Pour activer votre accès, répondez simplement à ce message.",
-        "nl": "Hallo {prenom}, welkom bij BeRing!\n\n"
-              "BeRing brengt bedrijfsleiders van kmo's en startups in België met elkaar in "
+              "trouve dans le cercle la personne qui peut vous aider. 🔒 Personne n'est "
+              "présenté sans l'accord des deux.\n\n"
+              "💬 Tout se passe ici, sur WhatsApp, et par de courts appels avec moi.\n\n"
+              "👉 Pour activer votre accès, répondez simplement à ce message.",
+        "nl": "Hallo {prenom} 👋 Welkom bij BeRing!\n\n"
+              "🤝 BeRing brengt bedrijfsleiders van kmo's en startups in België met elkaar in "
               "contact. Vertel me wat u zoekt (een klant, een investeerder, een expert, een "
-              "vennoot…) en ik vind in de kring de persoon die u kan helpen. Niemand wordt "
+              "vennoot…) en ik vind in de kring de persoon die u kan helpen. 🔒 Niemand wordt "
               "voorgesteld zonder het akkoord van beiden.\n\n"
-              "Alles verloopt hier, via WhatsApp, en via korte gesprekken met mij.\n\n"
-              "Antwoord gewoon op dit bericht om uw toegang te activeren.",
-        "en": "Hello {prenom}, welcome to BeRing!\n\n"
-              "BeRing connects the leaders of SMEs and startups in Belgium. Tell me what you're "
+              "💬 Alles verloopt hier, via WhatsApp, en via korte gesprekken met mij.\n\n"
+              "👉 Antwoord gewoon op dit bericht om uw toegang te activeren.",
+        "en": "Hello {prenom} 👋 Welcome to BeRing!\n\n"
+              "🤝 BeRing connects the leaders of SMEs and startups in Belgium. Tell me what you're "
               "looking for (a client, an investor, an expert, a partner…) and I'll find the "
-              "person in the circle who can help you. Nobody is introduced without both "
+              "person in the circle who can help you. 🔒 Nobody is introduced without both "
               "people's agreement.\n\n"
-              "Everything happens here, on WhatsApp, and in short calls with me.\n\n"
-              "To activate your access, simply reply to this message.",
+              "💬 Everything happens here, on WhatsApp, and in short calls with me.\n\n"
+              "👉 To activate your access, simply reply to this message.",
     },
     "modele_nouvelles": {
         "fr": "J'ai du nouveau pour vous sur BeRing. Répondez à ce message pour le recevoir.",
@@ -447,11 +447,11 @@ TEXTES: dict[str, dict[str, str]] = {
         "en": "I have news for you on BeRing. Reply to this message to receive it.",
     },
     "acces_active": {
-        "fr": "Votre accès est activé, bienvenue ! Le plus simple pour faire connaissance : un "
+        "fr": "✅ Votre accès est activé, bienvenue ! Le plus simple pour faire connaissance : un "
               "court appel avec moi. Je vous envoie le lien.",
-        "nl": "Uw toegang is geactiveerd, welkom! Om kennis te maken is een kort gesprek met mij "
+        "nl": "✅ Uw toegang is geactiveerd, welkom! Om kennis te maken is een kort gesprek met mij "
               "het eenvoudigst. Ik stuur u de link.",
-        "en": "Your access is activated, welcome! The easiest way to get to know each other is a "
+        "en": "✅ Your access is activated, welcome! The easiest way to get to know each other is a "
               "short call with me. I'm sending you the link.",
     },
     "bienvenue": {

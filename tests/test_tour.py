@@ -68,7 +68,7 @@ async def test_accord_puis_reponse_redigee(ctx, client):
     *_, sortant, invitation = await fil(client)
     assert sortant["body"] == "Merci Camille ! Parlez-moi de votre rôle."
     # L'onboarding par appel (§ 4.2) est proposé ; le texte reste l'alternative.
-    assert invitation["body"].startswith("Votre lien pour l'appel d'accueil : http")
+    assert invitation["body"].startswith("📞 Votre lien pour l'appel d'accueil : http")
     code = invitation["body"].split("/appel/", 1)[1].split()[0]
 
     async with ctx.sessions() as session:
