@@ -156,8 +156,9 @@ langue parlée. Un « ok » ou un émoji ne devine rien et ne change rien.
 ## 2026-12-22 — La langue : libre à la voix, stricte sur WhatsApp ; plus de notes de régie
 
 **Décision (Alexandre).** Pendant l'appel, on peut mélanger les langues : la voix répond dans
-celle de la DERNIÈRE phrase. Un sélecteur (fr, nl, en) est à l'écran avant et pendant l'appel ;
-il change la page et la voix, et se garde (`preferred_language`). Parler une autre langue sans
+celle de la DERNIÈRE phrase. Un sélecteur (fr, nl, en) est dans la salle d'attente, AVANT de
+lancer l'appel (essayé aussi pendant l'appel, retiré : la voix suit déjà toute seule) ; il
+change la page et la langue de départ de la voix, et se garde (`preferred_language`). Parler une autre langue sans
 toucher au sélecteur ne change rien hors de l'appel. La partie suivante (session neuve) reprend
 dans la langue où la conversation a basculé (`_suivre_langue`).
 Sur WhatsApp, c'est l'inverse : la langue du début est gardée. Elle se fixe à la première vraie

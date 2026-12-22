@@ -66,7 +66,7 @@ from bering.llm.types import (
 )
 from bering.prompts import appel as consignes
 from bering.services import envoi, membres, memoire, profil, retours, taches
-from bering.services.langue import LANGUES, deviner
+from bering.services.langue import deviner
 from bering.textes import t
 
 logger = logging.getLogger(__name__)
@@ -385,7 +385,7 @@ class Seance:
     def __init__(self, ctx: Contexte, appel_id: uuid.UUID, navigateur: Navigateur,
                  ouvrir: Ouvrir | None = None, langue: str | None = None):
         self.ctx = ctx
-        # La langue PARLÉE maintenant : choisie à l'écran, sinon celle du membre
+        # La langue PARLÉE maintenant : choisie dans la salle d'attente, sinon celle du membre
         # (`_charger`), puis celle où la conversation a basculé (`_suivre_langue`).
         self._choisie = langue
         self.langue = langue or "fr"
@@ -396,7 +396,6 @@ class Seance:
         self._qui: str | None = None
         self._morceaux: list[str] = []
         self._debit = _Debit(MAX_TRAMES_PAR_SEC)
-        self._debit_langue = _Debit(5)         # changer d'avis vite, sans inonder la ligne
         self._debit_ecrit = _Debit(1)          # un message écrit par seconde, en moyenne
         self.partie = 1
         self.dossier: Dossier | None = None
@@ -549,9 +548,6 @@ class Seance:
                 if recu.get("t") == "ecrit":
                     if await self._ecrit(ligne, recu.get("texte")) == "coupee":
                         return "coupee"
-                if recu.get("t") == "langue":
-                    if await self._changer_langue(ligne, recu.get("langue")) == "coupee":
-                        return "coupee"
                 continue
             if len(recu) > MAX_TRAME_OCTETS or not self._debit.prendre():
                 continue                       # trame refusée, sans couper l'appel
@@ -576,20 +572,6 @@ class Seance:
         await self.nav.json({"t": "texte", "qui": "membre", "texte": texte, "ecrit": True})
         try:
             await ligne.texte(texte)
-        except Exception:
-            return "coupee"
-        return None
-
-    async def _changer_langue(self, ligne: Ligne, langue: Any) -> str | None:
-        """Le sélecteur de l'écran, en plein appel : un choix explicite, donc gardé."""
-        if langue not in LANGUES or langue == self.langue or not self._debit_langue.prendre():
-            return None
-        self.langue = langue
-        async with self.ctx.sessions() as session:
-            await _ranger_langue(session, self.membre_id, langue)
-            await session.commit()
-        try:
-            await ligne.texte(consignes.signal("langue", langue))
         except Exception:
             return "coupee"
         return None

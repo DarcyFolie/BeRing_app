@@ -4,8 +4,8 @@
 
    Le micro monte (PCM 16 kHz) ; la voix de BeRing descend (PCM 24 kHz). La
    caméra ne sert qu'à votre vignette : rien n'en part. Les textes viennent du
-   bloc JSON #textes, dans les trois langues : le sélecteur en change sans
-   recharger, et la voix de BeRing suit. */
+   bloc JSON #textes, dans les trois langues : on choisit la sienne dans la
+   salle d'attente, avant de lancer l'appel. */
 (function () {
   "use strict";
 
@@ -41,12 +41,11 @@
   let choisie = null;                      // la langue choisie ici (sinon, celle du membre)
 
   // ── La langue de l'écran ──────────────────────────────────────────────────
-  const choix = document.querySelectorAll("select.langue");
+  const choix = document.querySelector("select.langue");
   function traduire(langue) {
     T = D.textes[langue];
     document.documentElement.lang = langue;
     document.title = T.titre;
-    choix.forEach(function (s) { s.value = langue; });
     document.querySelectorAll("[data-t]").forEach(function (e) { e.textContent = T[e.dataset.t]; });
     document.querySelectorAll("[data-titre]").forEach(function (e) {
       const titre = T[e.dataset.titre];
@@ -57,13 +56,9 @@
     poserMicro();                          // leurs titres dépendent de leur état
     poserCamera();
   }
-  choix.forEach(function (s) {
-    s.addEventListener("change", function () {
-      choisie = s.value;
-      traduire(choisie);
-      // En plein appel, la voix change aussi, tout de suite.
-      if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: "langue", langue: choisie }));
-    });
+  choix.addEventListener("change", function () {
+    choisie = choix.value;                 // la ligne s'ouvrira dans cette langue
+    traduire(choisie);
   });
 
   // ── Les boutons à deux états ──────────────────────────────────────────────
@@ -215,7 +210,7 @@
 
   // ── L'appel ───────────────────────────────────────────────────────────────
   async function commencer() {
-    entrer.disabled = true;
+    entrer.disabled = choix.disabled = true;   // la langue est choisie
     // Le son se crée DANS le clic, avant toute attente : Safari (iPhone, Mac)
     // laisse sinon le contexte « suspendu », et l'on n'entend jamais BeRing.
     if (!audio || audio.state === "closed") audio = new (window.AudioContext || window.webkitAudioContext)();
@@ -225,7 +220,7 @@
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
     } catch (e) {
-      entrer.disabled = false;
+      entrer.disabled = choix.disabled = false;
       $("etat").textContent = T.micro;
       return;
     }

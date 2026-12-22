@@ -69,13 +69,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--a);outline-offs
 .entrer:hover{background:#1765CC}
 .entrer:disabled{opacity:.6;cursor:default}
 
-/* Le choix de la langue : en haut à droite, avant et pendant l'appel. */
+/* Le choix de la langue : en haut à droite de la salle d'attente. */
 .langue{font:inherit;font-size:.9rem;border-radius:999px;padding:.45rem .8rem;cursor:pointer;
   border:1px solid var(--trait);background:var(--clair);color:var(--encre)}
 .langue:focus-visible{outline:3px solid var(--a);outline-offset:2px}
 .attente{position:relative}
 .attente>.langue{position:absolute;top:16px;right:20px;z-index:4}
-.haut .langue{margin-left:10px;border-color:transparent;background:var(--bouton);color:var(--texte)}
 
 /* ── Les vignettes (vous) ──────────────────────────────────────────────── */
 
@@ -189,7 +188,6 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--a);outline-offs
 @media (max-width:760px){
   .appel{grid-template-columns:1fr;grid-template-areas:"haut" "scene" "barre"}
   .parties{display:none}
-  .haut .langue{margin-left:auto}
   .attente{padding-top:68px}
   .scene{padding:0 8px}
   .place-moi{right:18px;bottom:12px}

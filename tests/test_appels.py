@@ -342,8 +342,8 @@ async def test_la_partie_suivante_garde_la_langue_ou_la_conversation_a_bascule(
         assert (await session.get(Member, m.id)).preferred_language == "fr"
 
 
-async def test_choisir_la_langue_a_l_ecran_change_la_voix(ctx):
-    """Avant l'appel (à l'adresse de la ligne), puis en plein appel (un message de la page)."""
+async def test_la_langue_choisie_avant_l_appel_est_celle_de_la_voix(ctx):
+    """Choisie dans la salle d'attente ; pendant l'appel, la page n'en change plus."""
     m = await adherent(ctx)
     appel_id, _ = await _appel(ctx, m.id)
 
@@ -356,7 +356,6 @@ async def test_choisir_la_langue_a_l_ecran_change_la_voix(ctx):
             yield ligne
 
     nav, lignes = FauxNavigateur(), Muettes()
-    nav.entrant.put_nowait({"t": "langue", "langue": "xx"})          # inconnue : ignorée
     nav.entrant.put_nowait({"t": "langue", "langue": "en"})
     seance = appels.Seance(ctx, appel_id, nav, ouvrir=lignes, langue="nl")
     seance.durees = [0.05, 0.05, 0.05]
@@ -364,10 +363,9 @@ async def test_choisir_la_langue_a_l_ecran_change_la_voix(ctx):
     premiere, deuxieme = lignes.ouvertes[0], lignes.ouvertes[1]
     assert premiere.demande.system.endswith(consignes.CONSIGNE_LANGUE_ORALE["nl"])
     assert premiere.textes[0] == consignes.signal("lancer", "nl", 1)
-    assert consignes.signal("langue", "en") in premiere.textes
-    assert deuxieme.demande.system.endswith(consignes.CONSIGNE_LANGUE_ORALE["en"])
+    assert deuxieme.demande.system.endswith(consignes.CONSIGNE_LANGUE_ORALE["nl"])
     async with ctx.sessions() as session:                            # un choix explicite se garde
-        assert (await session.get(Member, m.id)).preferred_language == "en"
+        assert (await session.get(Member, m.id)).preferred_language == "nl"
 
 
 def test_rien_a_lire_a_voix_haute():
@@ -378,7 +376,7 @@ def test_rien_a_lire_a_voix_haute():
     textes = [consignes.systeme(n, "", "", lg, premier=premier)
               for n in (1, 2, 3) for lg in ("fr", "nl", "en") for premier in (True, False)]
     for lg in ("fr", "nl", "en"):
-        textes += [consignes.signal(x, lg) for x in ("reprendre", "bientot", "fin", "langue")]
+        textes += [consignes.signal(x, lg) for x in ("reprendre", "bientot", "fin")]
         textes += [consignes.signal("lancer", lg, n) for n in (1, 2, 3)]
     for texte in textes:
         assert "[" not in texte and "La salle :" not in texte and "on te dit" not in texte
@@ -394,7 +392,7 @@ async def test_la_page_porte_les_trois_langues(ctx, client):
     m = await adherent(ctx)
     _, code = await _appel(ctx, m.id)
     page = (await client.get(f"/appel/{code}")).text
-    assert page.count('<select class="langue"') == 2 and '<option value="fr" selected>' in page
+    assert page.count('<select class="langue"') == 1 and '<option value="fr" selected>' in page
     cles = set(re.findall(r'data-(?:t|titre)="([^"]+)"', page))
     assert {"entrer", "pret", "raccrocher", "langue"} <= cles <= set(TEXTES["fr"])
     donnees = json.loads(page.split('type="application/json">', 1)[1].split("</script>", 1)[0]

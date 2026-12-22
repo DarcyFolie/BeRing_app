@@ -141,7 +141,7 @@ async def _repondre(ctx: Contexte, membre: Member,
     # phrase dans une autre langue n'en change pas. Elle se fixe à la première
     # vraie phrase du membre (elle l'emporte sur celle d'une inscription), et ne
     # change ensuite que s'il le demande (« can we speak in English? »), ou au
-    # sélecteur de la salle d'appel. Rangée, elle sert aussi hors d'un tour : la
+    # sélecteur de la salle d'attente de l'appel. Rangée, elle sert aussi hors d'un tour : la
     # salle et sa voix, les modèles, les propositions.
     texte = " ".join(textes)
     nouvelle = langue.demandee(texte)

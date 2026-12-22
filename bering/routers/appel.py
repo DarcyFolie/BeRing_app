@@ -164,7 +164,7 @@ def _initiales(membre: Member) -> str:
 
 def _page(langue: str, corps: str, statut: int = 200, extra: dict[str, Any] | None = None
           ) -> HTMLResponse:
-    # Les trois langues : on en change à l'écran sans recharger (l'appel tomberait).
+    # Les trois langues : la salle d'attente en change sans recharger.
     x = {"langue": langue, "textes": TEXTES} | (extra or {})
     # Du JSON dans un <script> : seul « </ » pourrait le refermer.
     textes = json.dumps(x, ensure_ascii=False).replace("</", "<\\/")
@@ -219,7 +219,7 @@ def _salle(langue: str, initiales: str, prenom: str) -> str:
         '<section class="appel" id="appel" hidden>'
         '<header class="haut"><span class="titre-appel">BeRing</span>'
         '<span class="sep">·</span><span class="minuteur" id="minuteur">00:00</span>'
-        f'<ol class="parties" id="parties">{parties}</ol>{_choix_langue(langue)}</header>'
+        f'<ol class="parties" id="parties">{parties}</ol></header>'
         '<div class="scene"><div class="tuile principale" id="principale">'
         f'{ROBOT}<span class="nom-tuile">BeRing <span class="activite" id="activite">'
         f'{escape(x["connexion"])}</span></span>'
