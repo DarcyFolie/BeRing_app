@@ -694,7 +694,8 @@ async def _inviter_accueil(ctx: Contexte, session: AsyncSession, m: Member, lang
                          jours=str(ctx.settings.call_link_days)), None))
     plan.notes.append("Un lien pour un appel d'accueil de dix minutes part juste après ton "
                       "message : propose-lui en une phrase de faire connaissance par cet appel "
-                      "(ou, s'il préfère, en écrivant ici). Ne lui pose AUCUNE autre question.")
+                      "(ou, s'il préfère, en écrivant ici). Le lien s'ouvre quand il veut : il n'y "
+                      "a PAS de créneau à choisir. Ne lui pose AUCUNE autre question.")
     plan.repli = t("acces_active", langue) if plan.repli in (None, t("bienvenue", langue)) \
         else plan.repli
     return True

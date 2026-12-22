@@ -176,3 +176,23 @@ part plus à la voix, un test le garde.
 
 **La règle de langue.** Dans la langue visée : 37 tours suivis sur 48. Écrite en anglais et
 impérative (`_SUIVRE`) : 32 sur 32. Un mot étranger isolé (« funding ») ne fait pas basculer.
+
+## 2026-12-22 — Fin d'appel, enchaînement, et des questions qui creusent (essai d'Alexandre)
+
+**Défauts.**
+- « Tu peux passer À LA PROCHAINE partie » était lu comme un au revoir : la salle raccrochait.
+  `ADIEUX` l'exclut, et on ne raccroche plus quand BeRing vient de poser une question.
+- L'écran « Appel terminé » s'affichait dès le message `fin`, alors que la voix arrive plus vite
+  qu'elle ne se joue. La page (`finir`) attend la dernière phrase ; raccrocher coupe net.
+- BeRing annonçait la dernière partie avant l'heure, et la salle attendait la montre ou un « OK ».
+  Son annonce (« passons à la suite », « faisons connaissance » ; `ENCHAINE`) fait maintenant avancer
+  tout de suite, une fois que la personne a parlé dans cette partie.
+
+**Le premier appel.** BeRing se présente vraiment (qui il est, ce qu'il fait, l'accord des deux),
+demande s'il y a des questions, puis enchaîne. Le temps gagné sur l'accueil va à la conversation.
+Celle-ci couvre l'expertise et les réussites, avec au moins deux questions de suite par sujet, puis
+une de plus. À l'écrit aussi, `approfondir` pose une question de curiosité même après une réponse
+complète (toujours plafonné par le code).
+
+Tests : `test_annoncer_la_suite_enchaine_sans_attendre`, `test_on_ne_raccroche_pas_sur_une_question`,
+`test_les_formules_d_au_revoir`. Page de fin vérifiée au navigateur avec une fausse ligne.

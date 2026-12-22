@@ -98,7 +98,7 @@ MAX_DEMANDES_APPEL = 2  # demandes ouvertes par un appel, au plus
 # le 2026-12-20 et écartés : appelés trop tôt, en boucle, et la ligne tombait.)
 ADIEUX = re.compile(
     r"\b(au revoir|bonne (journée|soirée|nuit|fin de journée|semaine|fin de semaine|"
-    r"continuation)|à (bientôt|la prochaine|plus tard)|je dois (y aller|vous laisser|filer|"
+    r"continuation)|à (bientôt|la prochaine(?!\s+\w)|plus tard)|je dois (y aller|vous laisser|filer|"
     r"raccrocher|partir)|je vais (vous laisser|devoir y aller)|"
     r"tot (ziens|straks|later|de volgende keer)|(fijne|prettige|goede) (dag|avond|"
     r"namiddag|week|weekend)|ik moet (gaan|ophangen|ervandoor|weg)|"
@@ -110,6 +110,16 @@ ADIEUX = re.compile(
 def dit_au_revoir(texte: str) -> bool:
     """La phrase du membre prend-elle congé ? (la salle raccroche après la réponse de BeRing)"""
     return bool(ADIEUX.search(texte or ""))
+
+
+# BeRing annonce lui-même qu'on avance (« passons à la suite », « faisons connaissance ») :
+# la salle enchaîne aussitôt, sans attendre ni la montre ni un « OK » (essai du 2026-12-22).
+ENCHAINE = re.compile(
+    r"(?<!avant de )\b(passons à|passer à la (suite|dernière|prochaine)|"
+    r"(la|cette) dernière partie|faisons connaissance|"
+    r"laten we (kennismaken|verdergaan)|(het|dit) (laatste|volgende) deel|"
+    r"let's (move on|get to know each other)|move on to the (next|last|final)|"
+    r"the (last|final|next) part)\b", re.IGNORECASE)
 MESSAGES_LUS = 10
 
 # Les appels en ligne dans CE processus : une seule page à la fois par appel.
@@ -403,6 +413,8 @@ class Seance:
         self.membre_id: uuid.UUID | None = None
         # Les durées des parties, en secondes (les tests les raccourcissent).
         self.durees: list[float] = list(ctx.settings.call_parts)
+        # Ce que l'accueil n'a pas pris profite à la conversation (partie 2).
+        self._report = 0.0
 
     # La transcription : des morceaux, regroupés en tours de parole.
     def _noter(self, qui: str, texte: str) -> None:
@@ -504,7 +516,9 @@ class Seance:
                                     premier=self.dossier.premier)
         demande = VoixDemande(system=systeme, purpose=f"appel_partie_{n}",
                               member_id=self.membre_id)
-        duree = min(self.durees[min(n, len(self.durees)) - 1], reste)
+        prevue = self.durees[min(n, len(self.durees)) - 1] + (self._report if n == 2 else 0)
+        duree = min(prevue, reste)
+        debut = time.monotonic()
         # Une ouverture refusée se retente (ESSAIS_OUVERTURE, essai du 2026-12-20).
         for essai in range(ESSAIS_OUVERTURE):
             try:
@@ -529,6 +543,8 @@ class Seance:
                     return "indisponible"
                 await asyncio.sleep(PAUSE_OUVERTURE)
         # La page d'abord : un raccroché l'emporte sur une partie qui finissait.
+        if n == 1:
+            self._report = max(0.0, duree - (time.monotonic() - debut))
         for priorite in ("raccroche", "ferme", "coupee", "termine", "suite"):
             if priorite in issues:
                 return priorite
@@ -607,7 +623,7 @@ class Seance:
                     self._suivre_langue()
                     if self._adieu_repondu():
                         return "termine"
-                    if etat.fin_demandee and etat.a_parle_depuis:
+                    if self._enchaine() or (etat.fin_demandee and etat.a_parle_depuis):
                         return "suite"
         except PageFermee:
             return "ferme"
@@ -624,10 +640,20 @@ class Seance:
         return bool(t) and t[-1]["qui"] == "bering" and t[-1]["texte"].rstrip().endswith("?")
 
     def _adieu_repondu(self) -> bool:
-        """Elle a pris congé, et BeRing vient de lui répondre : l'appel est fini."""
+        """
+        Elle a pris congé, et BeRing vient de lui répondre : l'appel est fini. S'il
+        lui pose une question, c'est que personne ne partait : on ne raccroche pas.
+        """
         t = self.transcription
         return (len(t) >= 2 and t[-1]["qui"] == "bering" and t[-2]["qui"] == "membre"
-                and dit_au_revoir(t[-2]["texte"]))
+                and dit_au_revoir(t[-2]["texte"]) and not self._question_en_suspens())
+
+    def _enchaine(self) -> bool:
+        """BeRing vient d'annoncer la suite, après avoir entendu la personne dans cette partie."""
+        t = self.transcription
+        return (self.partie < PARTIES and bool(t) and t[-1]["qui"] == "bering"
+                and any(x["partie"] == self.partie and x["qui"] == "membre" for x in t)
+                and bool(ENCHAINE.search(t[-1]["texte"])))
 
     async def _minuteur(self, ligne: Ligne, etat: _Partie, duree: float) -> str:
         await asyncio.sleep(max(duree - PREAVIS, 0))

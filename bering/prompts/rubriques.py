@@ -37,7 +37,8 @@ RUBRIQUES = {
 }
 
 GUIDES = {
-    "dirigeant": ("activite", "parcours", "equipe", "defis", "expertises", "reseau"),
+    "dirigeant": ("activite", "parcours", "expertises", "realisations", "equipe", "defis",
+                  "reseau"),
     "independant": ("activite", "expertises", "parcours", "realisations", "defis", "reseau"),
     "salarie": ("expertises", "parcours", "secteurs_connus", "realisations", "reseau",
                 "motivations"),

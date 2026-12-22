@@ -122,7 +122,9 @@ phrase courte dans sa langue, ou « ». Pose-toi la question : avec ce qu'on sai
 saurait-on dire précisément à un inconnu pourquoi cette personne vaut la peine d'être \
 rencontrée ? Sinon, demande LE détail qui manque le plus, accroché à ses propres mots (« Vous \
 avez dirigé une usine : qu'avez-vous eu de plus difficile à y transformer ? »), jamais une \
-question générale. « » s'il n'a rien dit de lui, si sa réponse est déjà concrète et complète, \
+question générale. Même \
+quand sa réponse est déjà concrète, pose encore une question de curiosité : les gens aiment \
+raconter, et le plus intéressant vient souvent là. « » seulement s'il n'a rien dit de lui, \
 s'il a répondu qu'il ne sait pas ou ne veut pas en dire plus, ou si la réponse est déjà dans la \
 conversation ou le profil. Ce qui compte selon la situation :
 {guide()}

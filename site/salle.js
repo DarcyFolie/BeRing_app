@@ -31,6 +31,7 @@
   let prochain = 0;                        // quand jouer le prochain morceau de voix
   let enCours = [];                        // les morceaux programmés (coupés si on l'interrompt)
   let fini = false;
+  let cloture = null;                      // la fin est décidée : on attend la dernière phrase
   let muet = false;
   let camera = false;
   let cc = true;
@@ -277,21 +278,33 @@
         couper();
         quiLigne = null;
       } else if (m.t === "fin") {
-        terminer(T["fin_" + m.raison] || T.fin_termine);
+        finir(T["fin_" + m.raison] || T.fin_termine, false, m.raison === "raccroche");
       }
     };
-    ws.onclose = function () { if (!fini) terminer(T.coupe, true); };
+    ws.onclose = function () { if (!fini && !cloture) finir(T.coupe, true); };
+  }
+
+  // L'appel est fini, mais la voix arrive plus vite qu'elle ne se joue : l'écran de fin
+  // attend la dernière phrase. Raccroché par la personne : silence tout de suite.
+  function finir(message, reprendre, net) {
+    if (fini || cloture) return;
+    if (net) { couper(); terminer(message, reprendre); return; }
+    const reste = audio && enCours.length ? Math.max(0, prochain - audio.currentTime) : 0;
+    cloture = {
+      message: message,
+      attente: setTimeout(function () { terminer(message, reprendre); }, reste * 1000 + 300),
+    };
   }
 
   function terminer(message, reprendre) {
+    if (fini) return;
     fini = true;
     clearInterval(minuteur);
     [fluxMicro, fluxCamera].forEach(function (f) {
       if (f) f.getTracks().forEach(function (p) { p.stop(); });
     });
-    // On laisse finir la dernière phrase de BeRing avant de fermer le son.
-    const reste = audio ? Math.max(0, prochain - audio.currentTime) : 0;
-    setTimeout(function () { if (audio) audio.close(); }, reste * 1000 + 300);
+    couper();                              // plus un mot une fois l'écran de fin affiché
+    if (audio) audio.close();
     if (ws && ws.readyState === WebSocket.OPEN) ws.close();
     salle.style.setProperty("--voix-a", "0");
     salle.style.setProperty("--voix-b", "0");
@@ -333,7 +346,9 @@
   });
   $("raccrocher").addEventListener("click", function () {
     $("raccrocher").disabled = true;
-    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: "raccrocher" }));
+    couper();
+    if (cloture) { clearTimeout(cloture.attente); terminer(cloture.message); }
+    else if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: "raccrocher" }));
     else terminer(T.fin_raccroche);
   });
   $("reprendre").addEventListener("click", function () { location.reload(); });

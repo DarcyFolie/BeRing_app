@@ -481,6 +481,69 @@ async def test_la_partie_suivante_ecoute_la_reponse_a_la_question_de_transition(
     assert "Et côté entreprise, quoi de neuf ?" in lignes.ouvertes[1].demande.system
 
 
+class LigneScriptee(FausseLigne):
+    """Au premier son : une phrase du membre, une réponse de BeRing ; puis plus rien."""
+
+    membre, reponse = "D'accord.", ""
+
+    async def audio(self, pcm: bytes) -> None:
+        self.audios += 1
+        if self.audios == 1:
+            self.file.put_nowait(VoixEvenement("membre", texte=self.membre))
+            self._dit(self.reponse)
+
+
+class LignesScriptees(Lignes):
+    def __init__(self, membre: str, reponse: str):
+        super().__init__()
+        self.mots = (membre, reponse)
+
+    @asynccontextmanager
+    async def __call__(self, demande: VoixDemande):
+        ligne = LigneScriptee(demande)
+        ligne.membre, ligne.reponse = self.mots
+        self.ouvertes.append(ligne)
+        yield ligne
+
+
+@pytest.mark.parametrize(("reponse", "enchaine"), [
+    ("Très bien. Faisons connaissance.", True),
+    ("Merci Camille. Nous allons passer à la dernière partie.", True),
+    ("Heel goed. Laten we verdergaan.", True),
+    ("Great. Let's move on.", True),
+    ("Avant de passer à la suite, qu'est-ce qui vous a surpris ?", False),
+    ("Et comment avez-vous fait ?", False),
+])
+async def test_annoncer_la_suite_enchaine_sans_attendre(ctx, reponse, enchaine):
+    """La montre est loin : c'est l'annonce de BeRing qui fait avancer, pas un « OK »."""
+    m = await adherent(ctx)
+    appel_id, _ = await _appel(ctx, m.id)
+    nav = FauxNavigateur()
+    seance = appels.Seance(ctx, appel_id, nav, ouvrir=LignesScriptees("D'accord.", reponse))
+    seance.durees = [60, 60, 60]
+    tache = asyncio.create_task(seance.jouer())
+    await asyncio.sleep(0.6)
+    assert nav.parties() == ([1, 2, 3] if enchaine else [1])
+    # Le temps que l'accueil n'a pas pris est rendu à la conversation.
+    assert (seance._report > 50) is enchaine
+    nav.entrant.put_nowait({"t": "raccrocher"})
+    assert await asyncio.wait_for(tache, timeout=5) == "raccroche"
+
+
+async def test_on_ne_raccroche_pas_sur_une_question(ctx):
+    m = await adherent(ctx)
+    appel_id, _ = await _appel(ctx, m.id)
+    nav = FauxNavigateur()
+    seance = appels.Seance(ctx, appel_id, nav, ouvrir=LignesScriptees(
+        "J'ai passé une bonne journée.", "Tant mieux ! Qu'avez-vous fait ?"))
+    seance.durees = [60, 60, 60]
+    tache = asyncio.create_task(seance.jouer())
+    await asyncio.sleep(0.4)
+    assert nav.fin() is None
+    nav.entrant.put_nowait({"t": "raccrocher"})
+    await asyncio.wait_for(tache, timeout=5)
+
+
 async def test_un_merci_n_est_pas_un_au_revoir(ctx):
     m = await adherent(ctx)
     appel_id, _ = await _appel(ctx, m.id)
@@ -505,6 +568,9 @@ async def test_un_merci_n_est_pas_un_au_revoir(ctx):
     ("Je cherche un avocat d'affaires.", False),
     ("On a signé deux nouveaux clients.", False),
     ("Byebye ne compte pas, by the way", False),
+    # L'essai du 2026-12-22 : la salle a raccroché en plein appel.
+    ("OK. Tu peux passer à la prochaine partie.", False),
+    ("Merci, à la prochaine !", True),
 ])
 def test_les_formules_d_au_revoir(texte, adieu):
     assert appels.dit_au_revoir(texte) is adieu
