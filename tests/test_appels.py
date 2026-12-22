@@ -40,6 +40,7 @@ from tests.conftest import adherent, echu, taches_en_attente
 from tests.faux import brancher
 
 SOPHIE = "32470222333"
+FINS = {consignes.signal(x, lg) for x in ("bientot", "fin") for lg in ("fr", "nl", "en")}
 
 
 # ── Les doublures ─────────────────────────────────────────────────────────────
@@ -68,7 +69,7 @@ class FausseLigne:
 
     async def texte(self, texte: str) -> None:
         self.textes.append(texte)
-        self._dit("Passons à la suite." if texte in (consignes.BIENTOT, consignes.BIENTOT_FIN)
+        self._dit("Passons à la suite." if texte in FINS
                   else "Bonjour Camille !")
 
     async def evenements(self):
@@ -272,8 +273,8 @@ async def test_trois_parties_dans_l_ordre_puis_le_compte_rendu_est_planifie(ctx)
     for n, ligne in enumerate(lignes.ouvertes, start=1):
         assert consignes.PARTIES_PREMIER[n] in ligne.demande.system
         assert ligne.demande.system.endswith(consignes.CONSIGNE_LANGUE_ORALE["fr"])
-        assert ligne.textes[0] == consignes.LANCER_PREMIER[n]
-    assert lignes.ouvertes[-1].textes[-1] == consignes.BIENTOT_FIN
+        assert ligne.textes[0] == consignes.signal("lancer", "fr", n)
+    assert lignes.ouvertes[-1].textes[-1] == consignes.signal("fin", "fr")
     # La partie 2 sait ce qui s'est dit dans la 1.
     assert "on a signé un client." in lignes.ouvertes[1].demande.system
     assert nav.octets_recus >= 3
@@ -299,7 +300,106 @@ async def test_apres_l_onboarding_les_appels_prennent_des_nouvelles(ctx):
     for n, ligne in enumerate(lignes.ouvertes, start=1):
         assert consignes.PARTIES[n].split("{")[0] in ligne.demande.system
         assert consignes.PARTIES_PREMIER[n] not in ligne.demande.system
-        assert ligne.textes[0] == consignes.LANCER[n]
+        assert ligne.textes[0] == consignes.signal("lancer", "fr", n)
+
+
+class LigneBilingue(FausseLigne):
+    """Le membre dit une phrase en néerlandais ; BeRing répond en `reponse`."""
+
+    def __init__(self, demande: VoixDemande, reponse: str):
+        super().__init__(demande)
+        self.reponse = reponse
+
+    async def audio(self, pcm: bytes) -> None:
+        self.audios += 1
+        if self.audios == 1:
+            self.file.put_nowait(VoixEvenement("membre", texte="Ik zoek een goede boekhouder voor "
+                                                               "mijn bedrijf"))
+            self._dit(self.reponse)
+
+
+@pytest.mark.parametrize(("reponse", "langue"), [
+    ("Ik heb het genoteerd, voor uw bedrijf in het Nederlands.", "nl"),
+    ("C'est noté, je cherche un comptable pour vous.", "fr")])       # BeRing n'a pas suivi : doute
+async def test_la_partie_suivante_garde_la_langue_ou_la_conversation_a_bascule(
+        ctx, reponse, langue):
+    m = await adherent(ctx)
+    appel_id, _ = await _appel(ctx, m.id)
+
+    class Bilingues(Lignes):
+        @asynccontextmanager
+        async def __call__(self, demande: VoixDemande):
+            ligne = LigneBilingue(demande, reponse)
+            self.ouvertes.append(ligne)
+            yield ligne
+
+    lignes = Bilingues()
+    await _jouer(ctx, appel_id, FauxNavigateur(), lignes)
+    assert lignes.ouvertes[0].demande.system.endswith(consignes.CONSIGNE_LANGUE_ORALE["fr"])
+    assert lignes.ouvertes[1].demande.system.endswith(consignes.CONSIGNE_LANGUE_ORALE[langue])
+    # Parler une autre langue un moment ne change pas celle de WhatsApp.
+    async with ctx.sessions() as session:
+        assert (await session.get(Member, m.id)).preferred_language == "fr"
+
+
+async def test_choisir_la_langue_a_l_ecran_change_la_voix(ctx):
+    """Avant l'appel (à l'adresse de la ligne), puis en plein appel (un message de la page)."""
+    m = await adherent(ctx)
+    appel_id, _ = await _appel(ctx, m.id)
+
+    class Muettes(Lignes):               # le membre ne dit rien : seul son choix compte
+        @asynccontextmanager
+        async def __call__(self, demande: VoixDemande):
+            ligne = FausseLigne(demande)
+            ligne.audios = 1
+            self.ouvertes.append(ligne)
+            yield ligne
+
+    nav, lignes = FauxNavigateur(), Muettes()
+    nav.entrant.put_nowait({"t": "langue", "langue": "xx"})          # inconnue : ignorée
+    nav.entrant.put_nowait({"t": "langue", "langue": "en"})
+    seance = appels.Seance(ctx, appel_id, nav, ouvrir=lignes, langue="nl")
+    seance.durees = [0.05, 0.05, 0.05]
+    assert await asyncio.wait_for(seance.jouer(), timeout=10) == "termine"
+    premiere, deuxieme = lignes.ouvertes[0], lignes.ouvertes[1]
+    assert premiere.demande.system.endswith(consignes.CONSIGNE_LANGUE_ORALE["nl"])
+    assert premiere.textes[0] == consignes.signal("lancer", "nl", 1)
+    assert consignes.signal("langue", "en") in premiere.textes
+    assert deuxieme.demande.system.endswith(consignes.CONSIGNE_LANGUE_ORALE["en"])
+    async with ctx.sessions() as session:                            # un choix explicite se garde
+        assert (await session.get(Member, m.id)).preferred_language == "en"
+
+
+def test_rien_a_lire_a_voix_haute():
+    """
+    Ni note entre crochets ni « régie » dans ce que la voix reçoit : elle les
+    imitait et les prononçait (sonde du 2026-12-22, 6 sessions sur 6).
+    """
+    textes = [consignes.systeme(n, "", "", lg, premier=premier)
+              for n in (1, 2, 3) for lg in ("fr", "nl", "en") for premier in (True, False)]
+    for lg in ("fr", "nl", "en"):
+        textes += [consignes.signal(x, lg) for x in ("reprendre", "bientot", "fin", "langue")]
+        textes += [consignes.signal("lancer", lg, n) for n in (1, 2, 3)]
+    for texte in textes:
+        assert "[" not in texte and "La salle :" not in texte and "on te dit" not in texte
+
+
+async def test_la_page_porte_les_trois_langues(ctx, client):
+    """Tout texte marqué dans la page existe dans les trois langues (salle.js le relit)."""
+    import json
+    import re
+
+    from bering.routers.appel import TEXTES
+    assert len({frozenset(x) for x in TEXTES.values()}) == 1
+    m = await adherent(ctx)
+    _, code = await _appel(ctx, m.id)
+    page = (await client.get(f"/appel/{code}")).text
+    assert page.count('<select class="langue"') == 2 and '<option value="fr" selected>' in page
+    cles = set(re.findall(r'data-(?:t|titre)="([^"]+)"', page))
+    assert {"entrer", "pret", "raccrocher", "langue"} <= cles <= set(TEXTES["fr"])
+    donnees = json.loads(page.split('type="application/json">', 1)[1].split("</script>", 1)[0]
+                         .replace("<\\/", "</"))
+    assert donnees["langue"] == "fr" and donnees["textes"] == TEXTES
 
 
 async def test_raccrocher_termine_tout_de_suite(ctx):
@@ -360,7 +460,7 @@ class LigneQuiQuestionne(FausseLigne):
 
     async def texte(self, texte: str) -> None:
         self.textes.append(texte)
-        self._dit("Et côté entreprise, quoi de neuf ?" if texte == consignes.BIENTOT
+        self._dit("Et côté entreprise, quoi de neuf ?" if texte == consignes.signal("bientot", "fr")
                   else "Bonjour Camille !")
 
 
@@ -378,8 +478,8 @@ async def test_la_partie_suivante_ecoute_la_reponse_a_la_question_de_transition(
     lignes = LignesQuiQuestionnent()
     assert await _jouer(ctx, appel_id, FauxNavigateur(), lignes) == "termine"
     # La partie 1 a fini sur une question : la partie 2 ne relance pas, elle écoute.
-    assert consignes.LANCER_PREMIER[1] in lignes.ouvertes[0].textes
-    assert consignes.LANCER_PREMIER[2] not in lignes.ouvertes[1].textes
+    assert consignes.signal("lancer", "fr", 1) in lignes.ouvertes[0].textes
+    assert consignes.signal("lancer", "fr", 2) not in lignes.ouvertes[1].textes
     assert "Et côté entreprise, quoi de neuf ?" in lignes.ouvertes[1].demande.system
 
 
@@ -432,7 +532,7 @@ async def test_un_message_ecrit_pendant_l_appel_arrive_a_la_voix_et_a_la_transcr
     assert len(ecrits) == 1 and ecrits[0]["qui"] == "membre"
     texte = ecrits[0]["texte"]
     assert texte.startswith("Je suis dans le train.") and len(texte) == appels.MAX_ECRIT
-    assert consignes.ECRIT.format(texte=texte) in lignes.ouvertes[0].textes
+    assert texte in lignes.ouvertes[0].textes
     appel = await _charger(ctx, appel_id)
     assert {"partie": 1, "qui": "membre", "texte": texte} in appel.transcript
 
@@ -450,7 +550,7 @@ async def test_une_page_partie_peut_revenir_ou_l_appel_en_etait(ctx):
     nav, lignes = FauxNavigateur(), Lignes()
     assert await _jouer(ctx, appel_id, nav, lignes) == "termine"
     assert nav.parties() == [2, 3]
-    assert lignes.ouvertes[0].textes[0] == consignes.REPRENDRE
+    assert lignes.ouvertes[0].textes[0] == consignes.signal("reprendre", "fr")
     assert "Tout va bien" in lignes.ouvertes[0].demande.system     # la partie 1 n'est pas perdue
     assert (await _charger(ctx, appel_id)).status == CallStatus.DONE
 

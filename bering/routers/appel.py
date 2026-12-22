@@ -41,8 +41,9 @@ ENTETES = {
 }
 
 # Les textes de la salle ; la page les lit dans un bloc JSON (aucun script en ligne).
+NOMS_LANGUES = {"fr": "Français", "nl": "Nederlands", "en": "English"}
 TEXTES = {
-    "fr": {"titre": "Appel avec BeRing", "pret": "Prêt pour votre appel ?",
+    "fr": {"titre": "Appel avec BeRing", "langue": "Langue de l'appel", "pret": "Prêt pour votre appel ?",
            "avant": "Une dizaine de minutes avec BeRing, en trois temps. Votre micro sera "
                     "demandé ; la caméra est facultative et ne quitte pas votre écran.",
            "entrer": "Commencer l'appel", "connexion": "Connexion…",
@@ -69,7 +70,7 @@ TEXTES = {
            "camera_refusee": "La caméra n'est pas disponible.",
            "invalide": "Ce lien n'est plus valide. Demandez-en un nouveau à BeRing sur "
                        "WhatsApp."},
-    "nl": {"titre": "Gesprek met BeRing", "pret": "Klaar voor uw gesprek?",
+    "nl": {"titre": "Gesprek met BeRing", "langue": "Taal van het gesprek", "pret": "Klaar voor uw gesprek?",
            "avant": "Een tiental minuten met BeRing, in drie delen. Uw microfoon wordt "
                     "gevraagd; de camera is optioneel en verlaat uw scherm niet.",
            "entrer": "Gesprek starten", "connexion": "Verbinden…",
@@ -95,7 +96,7 @@ TEXTES = {
            "micro": "De microfoon is nodig voor het gesprek. Sta hem toe en probeer opnieuw.",
            "camera_refusee": "De camera is niet beschikbaar.",
            "invalide": "Deze link is niet meer geldig. Vraag BeRing op WhatsApp om een nieuwe."},
-    "en": {"titre": "Call with BeRing", "pret": "Ready for your call?",
+    "en": {"titre": "Call with BeRing", "langue": "Call language", "pret": "Ready for your call?",
            "avant": "About ten minutes with BeRing, in three parts. Your microphone will be "
                     "requested; the camera is optional and never leaves your screen.",
            "entrer": "Start the call", "connexion": "Connecting…",
@@ -163,7 +164,8 @@ def _initiales(membre: Member) -> str:
 
 def _page(langue: str, corps: str, statut: int = 200, extra: dict[str, Any] | None = None
           ) -> HTMLResponse:
-    x = TEXTES[langue] | (extra or {})
+    # Les trois langues : on en change à l'écran sans recharger (l'appel tomberait).
+    x = {"langue": langue, "textes": TEXTES} | (extra or {})
     # Du JSON dans un <script> : seul « </ » pourrait le refermer.
     textes = json.dumps(x, ensure_ascii=False).replace("</", "<\\/")
     html = (f'<!doctype html><html lang="{langue}"><head><meta charset="utf-8">'
@@ -177,63 +179,77 @@ def _page(langue: str, corps: str, statut: int = 200, extra: dict[str, Any] | No
     return HTMLResponse(html, status_code=statut, headers=ENTETES)
 
 
-def _bouton(id_: str, icone: str, titre: str, classe: str = "") -> str:
-    return (f'<button type="button" class="rond {classe}" id="{id_}" title="{escape(titre)}" '
-            f'aria-label="{escape(titre)}">{ICONES[icone]}</button>')
+# `data-t` (texte) et `data-titre` (infobulle, lecteur d'écran) : la clé de TEXTES
+# que salle.js relit quand on change de langue.
+def _bouton(id_: str, icone: str, x: dict[str, Any], cle: str, classe: str = "") -> str:
+    titre = escape(x[cle])
+    return (f'<button type="button" class="rond {classe}" id="{id_}" data-titre="{cle}" '
+            f'title="{titre}" aria-label="{titre}">{ICONES[icone]}</button>')
+
+
+def _choix_langue(langue: str) -> str:
+    options = "".join(f'<option value="{k}"{" selected" if k == langue else ""}>{nom}</option>'
+                      for k, nom in NOMS_LANGUES.items())
+    titre = escape(TEXTES[langue]["langue"])
+    return (f'<select class="langue" data-titre="langue" title="{titre}" '
+            f'aria-label="{titre}">{options}</select>')
 
 
 def _salle(langue: str, initiales: str, prenom: str) -> str:
     x = TEXTES[langue]
     vignette = (f'<div class="vignette" id="moi"><video id="video" autoplay muted playsinline '
                 f'hidden></video><div class="initiales" id="initiales">{escape(initiales)}</div>'
-                f'<span class="nom-tuile">{escape(prenom or x["vous"])}'
+                f'<span class="nom-tuile"><span{"" if prenom else ' data-t="vous"'}>'
+                f'{escape(prenom or x["vous"])}</span>'
                 f'<span class="muet-ico" id="muet-ico" hidden>{ICONES["micro_off"]}</span>'
                 f"</span></div>")
     parties = "".join(f'<li data-n="{i}">{escape(nom)}</li>'
                       for i, nom in enumerate(x["parties"], start=1))
     attente = (
-        '<section class="attente" id="attente">'
+        f'<section class="attente" id="attente">{_choix_langue(langue)}'
         f'<div class="apercu">{vignette}<div class="apercu-boutons">'
-        f'{_bouton("a-micro", "micro", x["micro_off"])}'
-        f'{_bouton("a-camera", "camera_off", x["camera_on"], "eteint")}</div></div>'
-        f'<div class="accueil">{ROBOT}<h1>{escape(x["pret"])}</h1>'
-        f'<p class="aide" id="etat">{escape(x["avant"])}</p>'
-        f'<button type="button" class="btn entrer" id="entrer">{escape(x["entrer"])}</button>'
+        f'{_bouton("a-micro", "micro", x, "micro_off")}'
+        f'{_bouton("a-camera", "camera_off", x, "camera_on", "eteint")}</div></div>'
+        f'<div class="accueil">{ROBOT}<h1 data-t="pret">{escape(x["pret"])}</h1>'
+        f'<p class="aide" id="etat" data-t="avant">{escape(x["avant"])}</p>'
+        f'<button type="button" class="btn entrer" id="entrer" data-t="entrer">'
+        f'{escape(x["entrer"])}</button>'
         "</div></section>")
     appel = (
         '<section class="appel" id="appel" hidden>'
         '<header class="haut"><span class="titre-appel">BeRing</span>'
         '<span class="sep">·</span><span class="minuteur" id="minuteur">00:00</span>'
-        f'<ol class="parties" id="parties">{parties}</ol></header>'
+        f'<ol class="parties" id="parties">{parties}</ol>{_choix_langue(langue)}</header>'
         '<div class="scene"><div class="tuile principale" id="principale">'
         f'{ROBOT}<span class="nom-tuile">BeRing <span class="activite" id="activite">'
         f'{escape(x["connexion"])}</span></span>'
         '<div class="soustitres" id="soustitres" hidden></div>'
         '<div class="muet-bandeau" id="muet-bandeau" hidden>'
-        f'{ICONES["micro_off"]} {escape(x["muet"])}</div>'
+        f'{ICONES["micro_off"]} <span data-t="muet">{escape(x["muet"])}</span></div>'
         '<div class="avis" id="avis" role="status" hidden></div>'
         '</div><div class="place-moi" id="place-moi"></div></div>'
-        f'<aside class="panneau" id="panneau" hidden aria-label="{escape(x["messages"])}">'
-        f'<div class="panneau-haut"><h2>{escape(x["messages"])}</h2>'
-        f'{_bouton("fermer", "fermer", x["fermer"], "petit")}</div>'
-        f'<div class="fil" id="fil" aria-live="polite"><p class="vide">{escape(x["vide"])}</p>'
+        f'<aside class="panneau" id="panneau" hidden data-titre="messages" aria-label="{escape(x["messages"])}">'
+        f'<div class="panneau-haut"><h2 data-t="messages">{escape(x["messages"])}</h2>'
+        f'{_bouton("fermer", "fermer", x, "fermer", "petit")}</div>'
+        f'<div class="fil" id="fil" aria-live="polite">'
+        f'<p class="vide" data-t="vide">{escape(x["vide"])}</p>'
         '</div><form class="ecrire" id="ecrire" autocomplete="off">'
-        f'<input id="message" maxlength="500" placeholder="{escape(x["ecrire"])}" '
+        f'<input id="message" maxlength="500" data-titre="ecrire" placeholder="{escape(x["ecrire"])}" '
         f'aria-label="{escape(x["ecrire"])}">'
-        f'<button type="submit" class="envoyer" aria-label="{escape(x["envoyer"])}">'
+        f'<button type="submit" class="envoyer" data-titre="envoyer" aria-label="{escape(x["envoyer"])}">'
         f'{ICONES["envoyer"]}</button></form></aside>'
         '<footer class="barre">'
-        f'{_bouton("micro", "micro", x["micro_off"])}'
-        f'{_bouton("camera", "camera_off", x["camera_on"], "eteint")}'
-        f'{_bouton("cc", "cc", x["soustitres"], "actif")}'
-        f'{_bouton("bulle", "messages", x["messages"])}'
-        f'<button type="button" class="raccrocher" id="raccrocher" '
+        f'{_bouton("micro", "micro", x, "micro_off")}'
+        f'{_bouton("camera", "camera_off", x, "camera_on", "eteint")}'
+        f'{_bouton("cc", "cc", x, "soustitres", "actif")}'
+        f'{_bouton("bulle", "messages", x, "messages")}'
+        f'<button type="button" class="raccrocher" id="raccrocher" data-titre="raccrocher" '
         f'title="{escape(x["raccrocher"])}" aria-label="{escape(x["raccrocher"])}">'
         f'{ICONES["raccrocher"]}</button></footer></section>')
     fin = ('<section class="fin" id="fin" hidden>'
-           f'{ROBOT}<h1 id="fin-titre">{escape(x["fini"])}</h1>'
+           f'{ROBOT}<h1 id="fin-titre" data-t="fini">{escape(x["fini"])}</h1>'
            '<p class="aide" id="fin-texte"></p><p class="duree" id="fin-duree"></p>'
-           f'<button type="button" class="btn entrer" id="reprendre" hidden>'
+           f'<button type="button" class="btn entrer" id="reprendre" data-t="reprendre" hidden>'
            f'{escape(x["reprendre"])}</button></section>')
     return f'<main class="salle" data-etat="attente">{attente}{appel}{fin}</main>'
 
@@ -306,7 +322,10 @@ async def ligne(ws: WebSocket, code: str) -> None:
         await ws.close(code=4404)
         return
     await ws.accept()
-    await appels.Seance(ctx, appel.id, _NavigateurWS(ws)).jouer()
+    # La langue choisie dans la salle d'attente (absente : celle du membre).
+    choisie = ws.query_params.get("langue")
+    await appels.Seance(ctx, appel.id, _NavigateurWS(ws),
+                        langue=choisie if choisie in TEXTES else None).jouer()
     if ws.application_state == WebSocketState.CONNECTED:
         try:
             await ws.close()

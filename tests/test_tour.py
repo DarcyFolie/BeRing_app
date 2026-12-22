@@ -9,6 +9,7 @@ import time
 import uuid
 from datetime import timedelta
 
+import pytest
 from sqlalchemy import func, select, update
 
 from bering.core.temps import maintenant
@@ -23,7 +24,7 @@ from bering.db.models import (
     Message,
     MessageStatus,
 )
-from bering.services import appels, profil, tour
+from bering.services import appels, langue, profil, tour
 from bering.services.reception import TACHE_TOUR
 from bering.textes import t
 from bering.whatsapp import simulateur
@@ -150,6 +151,33 @@ async def test_on_repond_dans_la_langue_du_message(ctx, client):
     assert reponses == [t("indisponible", "nl"), t("indisponible", "nl")]
     async with ctx.sessions() as session:
         assert (await session.execute(select(Member.preferred_language))).scalar_one() == "nl"
+
+
+async def test_la_langue_du_debut_est_gardee_sauf_demande(ctx, client):
+    """WhatsApp est strict : une phrase dans une autre langue ne change rien ; la demander, si."""
+    await adherent(ctx)
+    for message, attendue in (
+            ("hello", "en"),                                             # provisoire
+            ("Bonjour, je cherche un comptable pour mon entreprise", "fr"),   # la langue est fixée
+            ("Thanks, I need the contact for my company", "fr"),
+            ("Can we speak in English?", "en"),
+            ("Merci, je suis dans le secteur de la santé", "en")):
+        await ecrire(client, message)
+        await ctx.travailleur.vider()
+        assert (await sortants(client))[-1]["body"] == t("indisponible", attendue), message
+        async with ctx.sessions() as session:
+            assert (await session.execute(select(Member.preferred_language))
+                    ).scalar_one() == attendue, message
+
+
+@pytest.mark.parametrize(("texte", "attendue"), [
+    ("On peut continuer en néerlandais ?", "nl"), ("Tu peux me parler en français stp", "fr"),
+    ("Kunnen we Engels spreken? Schrijf in het Engels aub", "en"), ("Please reply in Dutch", "nl"),
+    ("Je cherche quelqu'un pour parler anglais avec mes clients", None),
+    ("I'm looking for someone who speaks French", None), ("Je parle français et anglais", None),
+    ("Bonjour", None)])
+def test_demander_une_langue(texte, attendue):
+    assert langue.demandee(texte) == attendue
 
 
 async def test_message_vocal(ctx, client):

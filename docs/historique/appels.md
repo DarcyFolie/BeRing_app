@@ -152,3 +152,26 @@ néerlandais, écrivait en anglais : réponses en anglais, salle d'appel et voix
 **Décision.** Une langue devinée clairement dans un message devient la langue rangée. Tout
 ce qui part hors d'un tour (salle et voix, modèles, propositions) suit donc la dernière
 langue parlée. Un « ok » ou un émoji ne devine rien et ne change rien.
+
+## 2026-12-22 — La langue : libre à la voix, stricte sur WhatsApp ; plus de notes de régie
+
+**Décision (Alexandre).** Pendant l'appel, on peut mélanger les langues : la voix répond dans
+celle de la DERNIÈRE phrase. Un sélecteur (fr, nl, en) est à l'écran avant et pendant l'appel ;
+il change la page et la voix, et se garde (`preferred_language`). Parler une autre langue sans
+toucher au sélecteur ne change rien hors de l'appel. La partie suivante (session neuve) reprend
+dans la langue où la conversation a basculé (`_suivre_langue`).
+Sur WhatsApp, c'est l'inverse : la langue du début est gardée. Elle se fixe à la première vraie
+phrase (trois mots au moins), et ne change que sur demande (« can we speak in English? »,
+`langue.demandee`) ou au sélecteur. Cela REMPLACE la règle du 2026-12-21 (« la dernière langue
+parlée devient la langue rangée ») ; le cas de Tom reste couvert.
+
+**Défaut trouvé.** La voix prononçait des notes entre crochets (« [La salle : la personne a
+changé de langue…] »). Sonde sur le serveur, sessions courtes, une langue par phrase :
+- notes « [La salle : …] » (interdiction de les lire comprise) : fuites dans 6 sessions sur 6 ;
+- notes « RÉGIE — … » : 2 sur 6 ;
+- phrases que la personne pourrait dire (« On passe à la suite ? », `SIGNAUX`) : 0 sur 28.
+L'interdire ne servait à rien : c'est le FORMAT que le modèle imite. Aucun texte de régie ne
+part plus à la voix, un test le garde.
+
+**La règle de langue.** Dans la langue visée : 37 tours suivis sur 48. Écrite en anglais et
+impérative (`_SUIVRE`) : 32 sur 32. Un mot étranger isolé (« funding ») ne fait pas basculer.

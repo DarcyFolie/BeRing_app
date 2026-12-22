@@ -4,11 +4,13 @@
 
    Le micro monte (PCM 16 kHz) ; la voix de BeRing descend (PCM 24 kHz). La
    caméra ne sert qu'à votre vignette : rien n'en part. Les textes viennent du
-   bloc JSON #textes, écrit par le serveur dans la langue du membre. */
+   bloc JSON #textes, dans les trois langues : le sélecteur en change sans
+   recharger, et la voix de BeRing suit. */
 (function () {
   "use strict";
 
-  const T = JSON.parse(document.getElementById("textes").textContent);
+  const D = JSON.parse(document.getElementById("textes").textContent);
+  let T = D.textes[D.langue];
   const $ = function (id) { return document.getElementById(id); };
   const salle = document.querySelector(".salle");
   const entrer = $("entrer");
@@ -36,12 +38,39 @@
   let minuteur = null;
   let ligne = null;                        // la ligne de transcription en cours
   let quiLigne = null;
+  let choisie = null;                      // la langue choisie ici (sinon, celle du membre)
+
+  // ── La langue de l'écran ──────────────────────────────────────────────────
+  const choix = document.querySelectorAll("select.langue");
+  function traduire(langue) {
+    T = D.textes[langue];
+    document.documentElement.lang = langue;
+    document.title = T.titre;
+    choix.forEach(function (s) { s.value = langue; });
+    document.querySelectorAll("[data-t]").forEach(function (e) { e.textContent = T[e.dataset.t]; });
+    document.querySelectorAll("[data-titre]").forEach(function (e) {
+      const titre = T[e.dataset.titre];
+      e.setAttribute("aria-label", titre);
+      if (e.id === "message") e.placeholder = titre; else e.title = titre;
+    });
+    parties.forEach(function (li) { li.textContent = T.parties[Number(li.dataset.n) - 1]; });
+    poserMicro();                          // leurs titres dépendent de leur état
+    poserCamera();
+  }
+  choix.forEach(function (s) {
+    s.addEventListener("change", function () {
+      choisie = s.value;
+      traduire(choisie);
+      // En plein appel, la voix change aussi, tout de suite.
+      if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: "langue", langue: choisie }));
+    });
+  });
 
   // ── Les boutons à deux états ──────────────────────────────────────────────
   function poserMicro() {
     ["a-micro", "micro"].forEach(function (id) {
       const b = $(id);
-      b.innerHTML = T.icones[muet ? "micro_off" : "micro"];
+      b.innerHTML = D.icones[muet ? "micro_off" : "micro"];
       b.classList.toggle("eteint", muet);
       b.title = b.ariaLabel = muet ? T.micro_on : T.micro_off;
       b.setAttribute("aria-pressed", String(muet));
@@ -54,7 +83,7 @@
   function poserCamera() {
     ["a-camera", "camera"].forEach(function (id) {
       const b = $(id);
-      b.innerHTML = T.icones[camera ? "camera" : "camera_off"];
+      b.innerHTML = D.icones[camera ? "camera" : "camera_off"];
       b.classList.toggle("eteint", !camera);
       b.title = b.ariaLabel = camera ? T.camera_off : T.camera_on;
       b.setAttribute("aria-pressed", String(camera));
@@ -228,7 +257,8 @@
     requestAnimationFrame(animer);
 
     const adresse = (location.protocol === "https:" ? "wss://" : "ws://") + location.host
-      + location.pathname.replace(/\/$/, "") + "/ws";
+      + location.pathname.replace(/\/$/, "") + "/ws"
+      + (choisie ? "?langue=" + choisie : "");
     ws = new WebSocket(adresse);
     ws.binaryType = "arraybuffer";
     micro.port.onmessage = function (ev) {

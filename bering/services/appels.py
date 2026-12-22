@@ -66,6 +66,7 @@ from bering.llm.types import (
 )
 from bering.prompts import appel as consignes
 from bering.services import envoi, membres, memoire, profil, retours, taches
+from bering.services.langue import LANGUES, deviner
 from bering.textes import t
 
 logger = logging.getLogger(__name__)
@@ -340,6 +341,11 @@ class Ligne(Protocol):
 Ouvrir = Callable[[VoixDemande], AbstractAsyncContextManager[Any]]
 
 
+async def _ranger_langue(session: AsyncSession, membre_id: uuid.UUID | None, langue: str) -> None:
+    await session.execute(update(Member).where(Member.id == membre_id)
+                          .values(preferred_language=langue))
+
+
 class PageFermee(Exception):
     """Levée par le `Navigateur` quand la page est partie (envoi ou lecture impossible)."""
 
@@ -377,8 +383,12 @@ class Seance:
     """
 
     def __init__(self, ctx: Contexte, appel_id: uuid.UUID, navigateur: Navigateur,
-                 ouvrir: Ouvrir | None = None):
+                 ouvrir: Ouvrir | None = None, langue: str | None = None):
         self.ctx = ctx
+        # La langue PARLÉE maintenant : choisie à l'écran, sinon celle du membre
+        # (`_charger`), puis celle où la conversation a basculé (`_suivre_langue`).
+        self._choisie = langue
+        self.langue = langue or "fr"
         self.appel_id = appel_id
         self.nav = navigateur
         self.ouvrir = ouvrir or ctx.llm.voix
@@ -386,6 +396,7 @@ class Seance:
         self._qui: str | None = None
         self._morceaux: list[str] = []
         self._debit = _Debit(MAX_TRAMES_PAR_SEC)
+        self._debit_langue = _Debit(5)         # changer d'avis vite, sans inonder la ligne
         self._debit_ecrit = _Debit(1)          # un message écrit par seconde, en moyenne
         self.partie = 1
         self.dossier: Dossier | None = None
@@ -419,6 +430,9 @@ class Seance:
                 return False
             self.dossier = await dossier(session, appel)
             self.membre_id = appel.member_id
+            if self._choisie:
+                await _ranger_langue(session, appel.member_id, self._choisie)
+            self.langue = self._choisie or self.dossier.langue
             self.transcription = list(appel.transcript or [])
             self.partie = max(appel.part, 1)
             self.secondes_avant = appel.seconds
@@ -486,7 +500,7 @@ class Seance:
     async def _partie(self, reprise: bool, reste: float) -> str:
         assert self.dossier is not None
         n = self.partie
-        systeme = consignes.systeme(n, self.dossier.texte, self._avant(), self.dossier.langue,
+        systeme = consignes.systeme(n, self.dossier.texte, self._avant(), self.langue,
                                     self.dossier.rencontre if n == 2 else "",
                                     premier=self.dossier.premier)
         demande = VoixDemande(system=systeme, purpose=f"appel_partie_{n}",
@@ -497,9 +511,9 @@ class Seance:
             try:
                 async with self.ouvrir(demande) as ligne:
                     if reprise:
-                        await ligne.texte(consignes.REPRENDRE)
+                        await ligne.texte(consignes.signal("reprendre", self.langue))
                     elif not self._question_en_suspens():
-                        await ligne.texte(consignes.lancer(n, self.dossier.premier))
+                        await ligne.texte(consignes.signal("lancer", self.langue, n))
                     etat = _Partie()
                     taches_ = [asyncio.create_task(self._du_navigateur(ligne)),
                                asyncio.create_task(self._de_la_ligne(ligne, etat)),
@@ -535,6 +549,9 @@ class Seance:
                 if recu.get("t") == "ecrit":
                     if await self._ecrit(ligne, recu.get("texte")) == "coupee":
                         return "coupee"
+                if recu.get("t") == "langue":
+                    if await self._changer_langue(ligne, recu.get("langue")) == "coupee":
+                        return "coupee"
                 continue
             if len(recu) > MAX_TRAME_OCTETS or not self._debit.prendre():
                 continue                       # trame refusée, sans couper l'appel
@@ -558,10 +575,37 @@ class Seance:
         self._vider()
         await self.nav.json({"t": "texte", "qui": "membre", "texte": texte, "ecrit": True})
         try:
-            await ligne.texte(consignes.ECRIT.format(texte=texte))
+            await ligne.texte(texte)
         except Exception:
             return "coupee"
         return None
+
+    async def _changer_langue(self, ligne: Ligne, langue: Any) -> str | None:
+        """Le sélecteur de l'écran, en plein appel : un choix explicite, donc gardé."""
+        if langue not in LANGUES or langue == self.langue or not self._debit_langue.prendre():
+            return None
+        self.langue = langue
+        async with self.ctx.sessions() as session:
+            await _ranger_langue(session, self.membre_id, langue)
+            await session.commit()
+        try:
+            await ligne.texte(consignes.signal("langue", langue))
+        except Exception:
+            return "coupee"
+        return None
+
+    def _suivre_langue(self) -> None:
+        """
+        La personne a dit une vraie phrase dans une autre langue ET BeRing l'y a
+        suivie : la partie suivante (une session neuve) reprend dans celle-là.
+        Les deux, parce qu'une transcription isolée se trompe de langue.
+        """
+        t = self.transcription
+        if len(t) < 2 or (t[-2]["qui"], t[-1]["qui"]) != ("membre", "bering"):
+            return
+        dite = deviner(t[-2]["texte"])
+        if dite and len(t[-2]["texte"].split()) >= 4 and deviner(t[-1]["texte"]) == dite:
+            self.langue = dite
 
     async def _de_la_ligne(self, ligne: Ligne, etat: _Partie) -> str:
         try:
@@ -578,6 +622,7 @@ class Seance:
                     await self.nav.json({"t": "interrompu"})
                 elif ev.genre == "fin_tour":
                     self._vider()
+                    self._suivre_langue()
                     if self._adieu_repondu():
                         return "termine"
                     if etat.fin_demandee and etat.a_parle_depuis:
@@ -606,7 +651,7 @@ class Seance:
         await asyncio.sleep(max(duree - PREAVIS, 0))
         derniere = self.partie == PARTIES
         try:
-            await ligne.texte(consignes.BIENTOT_FIN if derniere else consignes.BIENTOT)
+            await ligne.texte(consignes.signal("fin" if derniere else "bientot", self.langue))
         except Exception:
             return "coupee"
         etat.fin_demandee = True

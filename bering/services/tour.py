@@ -39,6 +39,8 @@ from bering.whatsapp.evenements import LISIBLES
 logger = logging.getLogger(__name__)
 
 TROP_ANCIEN = timedelta(hours=6)
+MOTS_LANGUE = 3           # une « vraie phrase », pour fixer la langue
+MESSAGES_LANGUE = 20      # les premiers messages : la langue s'y est fixée
 
 
 async def jouer(ctx: Contexte, payload: dict[str, Any]) -> None:
@@ -101,6 +103,23 @@ async def _sans_orphelins_repondus(session, membre_id: uuid.UUID,
     return [m for m in messages if m.id not in clos]
 
 
+async def _langue_fixee(ctx: Contexte, membre: Member, messages: list[Message]) -> bool:
+    """
+    A-t-il déjà écrit, avant ce tour, une vraie phrase dont la langue est claire ?
+    Un « hello » seul ne fixe rien.
+    """
+    if membre.preferred_language is None:
+        return False
+    async with ctx.sessions() as session:
+        avant = (await session.execute(
+            select(Message.body).where(Message.member_id == membre.id,
+                                       Message.direction == Direction.IN,
+                                       Message.body.is_not(None),
+                                       Message.id.not_in([m.id for m in messages]))
+            .order_by(Message.created_at).limit(MESSAGES_LANGUE))).scalars().all()
+    return any(len(corps.split()) >= MOTS_LANGUE and langue.deviner(corps) for corps in avant)
+
+
 async def _repondre(ctx: Contexte, membre: Member,
                     messages: list[Message]) -> set[uuid.UUID]:
     """Accusé, langue, puis l'orchestrateur. Rend les boîtes à vider."""
@@ -118,17 +137,21 @@ async def _repondre(ctx: Contexte, membre: Member,
 
     textes = [m.body for m in messages
               if m.kind in LISIBLES and m.body and not (m.payload or {}).get("choix_id")]
-    devinee = langue.deviner(" ".join(textes))
-    # La langue du message l'emporte : on répond dans celle où l'on nous écrit.
-    # La langue rangée ne sert que si le message ne la dit pas (« ok », « 👍 »).
-    # Devinée, elle devient la langue rangée : ce qui part ensuite hors d'un tour
-    # (la salle d'appel et sa voix, les modèles, les propositions) suit la
-    # conversation, pas la langue d'une inscription ou d'un ancien échange.
-    code_langue = devinee or membre.preferred_language or "fr"
-    if devinee and devinee != membre.preferred_language:
+    # La langue du DÉBUT de la conversation est la bonne, et on s'y tient : une
+    # phrase dans une autre langue n'en change pas. Elle se fixe à la première
+    # vraie phrase du membre (elle l'emporte sur celle d'une inscription), et ne
+    # change ensuite que s'il le demande (« can we speak in English? »), ou au
+    # sélecteur de la salle d'appel. Rangée, elle sert aussi hors d'un tour : la
+    # salle et sa voix, les modèles, les propositions.
+    texte = " ".join(textes)
+    nouvelle = langue.demandee(texte)
+    if nouvelle is None and not await _langue_fixee(ctx, membre, messages):
+        nouvelle = langue.deviner(texte)
+    code_langue = nouvelle or membre.preferred_language or "fr"
+    if nouvelle and nouvelle != membre.preferred_language:
         async with ctx.sessions() as session:
             await session.execute(update(Member).where(Member.id == membre.id)
-                                  .values(preferred_language=devinee))
+                                  .values(preferred_language=nouvelle))
             await session.commit()
     return await orchestrateur.traiter(ctx, membre, messages, code_langue)
 

@@ -39,6 +39,26 @@ _MOT = re.compile(r"[a-zà-ÿ']+")
 _ELISION = re.compile(r"^(?:d|l|qu|n|s|j|c|m|t)'[a-zà-ÿ]")
 
 
+# « Can we speak in English? », « on peut continuer en néerlandais ? »
+_PARLER = (r"(?:parl|écri|ecri|répon|repon|continu|pass|speak|talk|writ|answer|reply|switch|"
+           r"spre?ek|praat|praten|schrijf|schrijv|antwoord|verder)")
+_NOMS = {"fr": r"(?:français|francais|french|frans)",
+         "nl": r"(?:néerlandais|neerlandais|flamand|dutch|flemish|nederlands|vlaams)",
+         "en": r"(?:anglais|english|engels)"}
+_DEMANDES = {lg: re.compile(rf"\b{_PARLER}\w*\b.{{0,25}}\b{nom}\b") for lg, nom in _NOMS.items()}
+# « Je cherche quelqu'un qui parle anglais » parle d'un autre.
+_AUTRUI = re.compile(r"\b(?:cherch\w*|quelqu'un|qui|looking|someone|who|zoek\w*|iemand|die)\b")
+
+
+def demandee(texte: str | None) -> str | None:
+    """La langue que la personne DEMANDE d'employer avec elle, dans un message court."""
+    bas = (texte or "").lower().replace("’", "'")
+    if len(bas.split()) > 12 or _AUTRUI.search(bas):
+        return None
+    trouvees = [lg for lg, motif in _DEMANDES.items() if motif.search(bas)]
+    return trouvees[0] if len(trouvees) == 1 else None
+
+
 def deviner(texte: str | None) -> str | None:
     mots = _MOT.findall((texte or "").lower())
     if not mots:
