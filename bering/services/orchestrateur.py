@@ -38,6 +38,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from bering.contexte import Contexte
 from bering.core.temps import maintenant
 from bering.db.models import (
+    Call,
+    CallStatus,
     ConsentKind,
     Direction,
     Match,
@@ -319,13 +321,30 @@ def _activer(m: Member, langue: str) -> None:
 
 # ── Les boutons ───────────────────────────────────────────────────────────────
 
+async def _profil_confirme(session: AsyncSession, m: Member, langue: str) -> str:
+    """
+    La fin de l'accueil : BeRing viendra de lui-même, et demande s'il cherche déjà
+    quelqu'un. Pas si une demande est en cours, ni après un appel (la voix l'a demandé).
+    """
+    demande = (await session.execute(select(MatchRequest.id).where(
+        MatchRequest.member_id == m.id, MatchRequest.status.in_(
+            [RequestStatus.DRAFT, RequestStatus.OPEN, RequestStatus.MATCHING])).limit(1))
+    ).scalar_one_or_none()
+    appel = (await session.execute(select(Call.id).where(
+        Call.member_id == m.id, Call.status == CallStatus.DONE).limit(1))).scalar_one_or_none()
+    texte = t("profil_confirme", langue)
+    if demande is None and appel is None:
+        texte += "\n\n" + t("profil_recherche", langue)
+    return texte
+
+
 async def _bouton(ctx: Contexte, session: AsyncSession, m: Member, choix: str,
                   langue: str) -> set[uuid.UUID]:
     genre, _, reste = choix.partition(":")
     if choix == "profil:ok":
         p = await profil.obtenir(session, m.id)
         p.confirmed_at = maintenant()
-        envoi.deposer(session, m.id, t("profil_confirme", langue))
+        envoi.deposer(session, m.id, await _profil_confirme(session, m, langue))
         return {m.id}
     if genre not in ("a", "b"):
         return set()   # un bouton d'un autre usage (ou périmé) : rien à faire
@@ -514,7 +533,7 @@ async def _agir(ctx: Contexte, session: AsyncSession, m: Member, p: MemberProfil
             await taches.plonger(session, m.id)
     if "confirmation_profil" in intentions and p.summary_sent_at and not p.confirmed_at:
         p.confirmed_at = maintenant()
-        plan.apres.append((t("profil_confirme", langue), None))
+        plan.apres.append((await _profil_confirme(session, m, langue), None))
         plan.fixe = True
     if "voir_profil" in intentions:
         plan.apres.append((t("resume_profil", langue, lignes=profil.resume(p, m, langue)),
@@ -701,6 +720,18 @@ async def _inviter_accueil(ctx: Contexte, session: AsyncSession, m: Member, lang
     return True
 
 
+def _entree(p: MemberProfile) -> str:
+    """
+    Comment ouvrir le message : un compliment à CHAQUE question fait lourd
+    (Alexandre, 2026-12-22). Une fois sur trois, un mot ; sinon, droit à la question.
+    """
+    if len(p.asked_fields or []) % 3 == 0:
+        return "Commence par une courte réaction, simple et sincère, à ce qu'il vient de dire. "
+    return ("Va DROIT à la question : ton message n'est QUE cette question. Ni compliment, ni "
+            "commentaire, ni reformulation de sa réponse. (Seules exceptions : il t'a posé une "
+            "question, réponds d'abord ; il te corrige, reconnais-le en trois mots.) ")
+
+
 def _accueil(plan: Plan, p: MemberProfile, m: Member, langue: str) -> None:
     """La question d'accueil suivante, ou le résumé du profil quand il est prêt."""
     if "question_proposition" in plan.intentions or plan.consigne_question:
@@ -712,16 +743,15 @@ def _accueil(plan: Plan, p: MemberProfile, m: Member, langue: str) -> None:
         if marque is not None:
             p.asked_fields = [*(p.asked_fields or []), marque]
             plan.question = plan.approfondir
-            plan.consigne_question = ("Creuse ce qu'il vient de raconter : montre en quelques mots "
-                                      "que tu l'as compris, puis pose-lui cette question, à ta "
-                                      f"façon : « {plan.approfondir} »")
+            plan.consigne_question = (f"{_entree(p)}Pose-lui cette question, à ta façon : "
+                                      f"« {plan.approfondir} »")
             plan.repli = plan.repli or plan.question
             return
         champ = profil.prochaine_question(p)
         if champ is not None:
             p.asked_fields = [*(p.asked_fields or []), champ]
             plan.question = t(profil.QUESTIONS[champ], langue)
-            plan.consigne_question = ("Pose-lui, naturellement, la question suivante de l'accueil :"
+            plan.consigne_question = (f"{_entree(p)}Pose-lui, naturellement, la question suivante :"
                                       f" {QUESTION_SELON.get(p.situation or '', {}).get(champ) or QUESTION_DECRITE[champ]}.")
             plan.repli = plan.repli or plan.question
             return
@@ -730,7 +760,8 @@ def _accueil(plan: Plan, p: MemberProfile, m: Member, langue: str) -> None:
         plan.apres.append((t("resume_profil", langue, lignes=profil.resume(p, m, langue)),
                            [("profil:ok", t("bouton_profil_ok", langue))]))
         plan.notes.append("Le résumé de son profil part juste après ton message, avec un bouton "
-                          "pour le confirmer : annonce-le en quelques mots, sans le recopier.")
+                          "pour le confirmer : annonce-le en UNE phrase simple, sans le recopier "
+                          "ni commenter sa dernière réponse.")
 
 
 # ── La rédaction ──────────────────────────────────────────────────────────────

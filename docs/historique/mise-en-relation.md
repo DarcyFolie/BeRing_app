@@ -162,3 +162,15 @@ répondre (Alexandre). Plusieurs de NOS consignes en demandaient deux (`QUESTION
 de partir. À la voix, rien ne se rattrape : sonde, 0 double sur 26 questions. Et le modèle ne déduit
 plus (« ingénieur en énergie » + « startup » ≠ « startup dans l'énergie »).
 Tests : `tests/test_questions.py` ; banc `test_accueil_adapte`.
+
+## 2026-12-22 — Moins de compliments, des questions utiles aux rencontres, une vraie fin d'accueil
+
+Essai d'Alexandre. (1) Un compliment avant CHAQUE question fait lourd : la consigne le demandait.
+Le code décide maintenant (`orchestrateur._entree`) : droit à la question, une réaction une fois sur
+trois. (2) BeRing ne conseille pas, il met en relation : on creuse ce qui aide à savoir qui
+présenter (clients, entourage, ce qui manque), pas les détails techniques. À la voix, NOMMER
+l'interdit (« défis techniques ») le soufflait au modèle : consigne positive, et trois questions au
+plus par sujet. (3) La fin de l'accueil dit que BeRing vient de lui-même (la ronde proactive), puis
+demande s'il cherche un profil (`profil_recherche`) ; pas si une demande est en cours, ni après un
+appel, où la voix l'a déjà demandé. (4) Une sonde vocale a dit « gratuit » : BeRing ne sait pas si
+c'est gratuit ou payant, l'équipe en parle.

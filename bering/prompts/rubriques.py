@@ -79,6 +79,8 @@ Les rubriques :
 def guide(situation: str | None = None) -> str:
     """Ce qu'il faut chercher à savoir : pour CETTE situation, ou pour chacune si on l'ignore."""
     def ligne(s: str) -> str:
-        themes = ", ".join(LIBELLES[r]["fr"].lower() for r in GUIDES[s])
+        # « Défis » tout court faisait demander des « défis techniques », sans usage ici.
+        themes = ", ".join("qui ou quoi lui manque pour avancer" if r == "defis"
+                           else LIBELLES[r]["fr"].lower() for r in GUIDES[s])
         return f"- {SITUATIONS[s]['fr']} : {themes}"
     return "\n".join(ligne(s) for s in ([situation] if situation in GUIDES else GUIDES))

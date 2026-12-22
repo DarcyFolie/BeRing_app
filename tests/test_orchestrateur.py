@@ -6,6 +6,7 @@ demandes, pause, suppression, garde d'anonymat. Le modèle est un scénario
 from __future__ import annotations
 
 import uuid
+from datetime import timedelta
 
 from sqlalchemy import select
 
@@ -90,7 +91,32 @@ async def test_question_restee_sans_reponse_pas_reposee_puis_resume(ctx, client)
 
     await _tour(ctx, client, "C'est juste", bouton="profil:ok")
     assert (await _profil(ctx)).confirmed_at is not None
+    # La fin de l'accueil : BeRing viendra de lui-même, et demande s'il cherche quelqu'un.
+    assert (await sortants(client))[-1]["body"] == (
+        t("profil_confirme", "fr") + "\n\n" + t("profil_recherche", "fr"))
+
+
+async def test_profil_confirme_ne_redemande_pas_ce_qu_il_cherche(ctx, client):
+    """Une demande déjà en cours : on ne lui demande pas s'il cherche quelqu'un."""
+    brancher(ctx)
+    m = await adherent(ctx)
+    async with ctx.sessions() as session:
+        session.add(MatchRequest(id=uuid.uuid4(), member_id=m.id, status=RequestStatus.OPEN,
+                                 body="Cherche un CFO", clarifications=0, source="whatsapp",
+                                 expires_at=maintenant() + timedelta(days=30)))
+        await session.commit()
+    await _tour(ctx, client, "C'est juste", bouton="profil:ok")
     assert (await sortants(client))[-1]["body"] == t("profil_confirme", "fr")
+
+
+async def test_un_mot_de_reaction_une_fois_sur_trois(ctx, client):
+    s = brancher(ctx)
+    await adherent(ctx)
+    s.regle("analyse_tour", analyse("info_profil", faits={"role": "CTO"}))
+    for _ in range(4):
+        await _tour(ctx, client, "Voilà")
+    droit = ["Va DROIT à la question" in x.system for x in s.appels("reponse_membre")]
+    assert droit == [True, True, False, True]
 
 
 async def test_correction_du_membre_jamais_ecrasee_par_l_ia(ctx, client):

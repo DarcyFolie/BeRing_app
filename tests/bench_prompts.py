@@ -771,11 +771,21 @@ PERSONNES = {
     "dirigeante_fr": ("fr", "dirigeant", "Nora, 38 ans, dirige à Liège une menuiserie de 14 "
                       "personnes reprise à son père. Carnet plein mais n'arrive pas à recruter des "
                       "poseurs. Voudrait rencontrer quelqu'un qui a structuré une PME."),
+    "cto_fr": ("fr", "dirigeant", "Alexandre, ingénieur civil, CTO d'une startup à Bruxelles : un "
+               "superconnecteur entre professionnels sur WhatsApp (IA plus vérification humaine). "
+               "Deux personnes. Le plus dur : trouver assez de gens de qualité. Membres recrutés à "
+               "la main et par recommandation. Apporte son réseau et son expertise technique "
+               "(architecture, IA, API). Répond très court."),
     "investor_en": ("en", "investisseur", "Mark, 55, sold his software company in 2019, now an "
                     "angel investor in Brussels: tickets of 25 to 100k, B2B software, seed stage."),
 }
 SUPPOSE = re.compile(r"votre entreprise|nom de (votre|l')entreprise|uw bedrijf|your company|"
                      r"vous manque|ontbreekt", re.I)
+
+
+FLATTERIE = re.compile(r"précieu|\bbel(le)?\b|\bbeau\b|impressionn|remarquabl|excellent|essentiel|"
+                       r"recherchée|passionnant|formidable|bravo|chapeau|waardevol|indrukwekkend|"
+                       r"\bmooi|knap|prachtig|impressive|valuable|great|fascinating", re.I)
 
 
 @pytest.mark.parametrize("nom", PERSONNES)
@@ -813,7 +823,35 @@ async def test_accueil_adapte(ctx, client, nom):
     assert not emojis, f"des émojis pour en mettre : {emojis}"
     deux = [x for x in echanges if x.startswith("BERING") and "•" not in x and questions.doubles(x)]
     assert not deux, f"deux questions dans un message : {deux}"
+    questions_posees = [x for x in echanges if x.startswith("BERING") and "•" not in x]
+    flatte = [bool(FLATTERIE.search(x)) for x in questions_posees]
+    print("FLATTE", flatte)
+    assert not any(a and b for a, b in zip(flatte, flatte[1:], strict=False)), questions_posees
     if situation == "experience":
         avant = [x for x in echanges if x.startswith("BERING") and SUPPOSE.search(x)
                  and "•" not in x]
         assert not avant, f"suppose un emploi ou un manque : {avant}"
+
+
+@pytest.mark.parametrize(("texte", "demande"), [
+    ("Non, pas pour le moment", False),
+    ("oui", True),
+    ("Un investisseur seed qui connaît les marketplaces", True),
+])
+async def test_reponse_a_la_question_de_fin(ctx, client, texte, demande):
+    """« Cherchez-vous un profil en ce moment ? » : sa réponse est comprise."""
+    m = await adherent(ctx)
+    async with ctx.sessions() as session:
+        p = await profil.obtenir(session, m.id)
+        p.role, p.situation, p.summary_sent_at = "CTO", "dirigeant", maintenant()
+        p.asked_fields = ["role", "sector", "region", "projects", "needs", "offers"]
+        await session.commit()
+    await ecrire(client, "C'est juste", bouton="profil:ok")
+    await ctx.travailleur.vider()
+    await ecrire(client, texte)
+    await ctx.travailleur.vider()
+    async with ctx.sessions() as session:
+        demandes = list((await session.execute(select(MatchRequest))).scalars().all())
+    print(f"\n[fin] {texte}\n" + "\n".join(x["body"] for x in (await sortants(client))[1:]),
+          [(d.status, d.body) for d in demandes])
+    assert bool(demandes) is demande

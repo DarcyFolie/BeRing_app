@@ -150,9 +150,19 @@ TEXTES: dict[str, dict[str, str]] = {
     },
     "bouton_profil_ok": {"fr": "C'est juste", "nl": "Dat klopt", "en": "That's right"},
     "profil_confirme": {
-        "fr": "Merci ! Vous pouvez m'écrire ici dès que vous cherchez quelqu'un.",
-        "nl": "Bedankt! Stuur me hier een bericht zodra u iemand zoekt.",
-        "en": "Thank you! Message me here whenever you're looking for someone.",
+        "fr": "Merci, votre profil est prêt ! Dès que je repère dans le cercle quelqu'un de "
+              "pertinent pour vous, je viens vers vous de moi-même. Et vous pouvez m'écrire ici "
+              "à tout moment.",
+        "nl": "Bedankt, uw profiel is klaar! Zodra ik in de kring iemand zie die relevant is "
+              "voor u, kom ik zelf naar u toe. En u kunt me hier altijd een bericht sturen.",
+        "en": "Thank you, your profile is ready! As soon as I spot someone relevant to you in "
+              "the circle, I'll come to you myself. And you can message me here at any time.",
+    },
+    # La fin de l'accueil : sa première demande, s'il en a une.
+    "profil_recherche": {
+        "fr": "Cherchez-vous un profil en particulier en ce moment ?",
+        "nl": "Zoekt u op dit moment een bepaald profiel?",
+        "en": "Are you looking for a particular profile at the moment?",
     },
     "proposition_a": {
         "fr": "J'ai peut-être quelqu'un pour vous 👇\n\n{carte}\n\nPourquoi : {raison}\n\n"
@@ -453,22 +463,25 @@ TEXTES: dict[str, dict[str, str]] = {
               "BeRing met en relation des dirigeants, des entrepreneurs et des personnes "
               "d'expérience en Belgique. Dites-moi ce que vous cherchez (un client, un "
               "investisseur, un expert, un associé…) ou ce que vous aimeriez partager, et je "
-              "trouve dans le cercle la bonne personne. Personne n'est présenté sans l'accord "
-              "des deux.\n\n"
+              "trouve dans le cercle la bonne personne. Et quand je repère quelqu'un de "
+              "pertinent pour vous, je viens vers vous de moi-même. Personne n'est présenté "
+              "sans l'accord des deux.\n\n"
               "Tout se passe ici, sur WhatsApp, et par de courts appels avec moi.\n\n"
               "👉 Pour activer votre accès, répondez simplement à ce message.",
         "nl": "Hallo {prenom} 👋 Welkom bij BeRing!\n\n"
               "BeRing brengt bedrijfsleiders, ondernemers en mensen met ervaring in België met "
               "elkaar in contact. Vertel me wat u zoekt (een klant, een investeerder, een "
               "expert, een vennoot…) of wat u graag wilt delen, en ik vind in de kring de "
-              "juiste persoon. Niemand wordt voorgesteld zonder het akkoord van beiden.\n\n"
+              "juiste persoon. En als ik iemand zie die relevant is voor u, kom ik zelf naar u "
+              "toe. Niemand wordt voorgesteld zonder het akkoord van beiden.\n\n"
               "Alles verloopt hier, via WhatsApp, en via korte gesprekken met mij.\n\n"
               "👉 Antwoord gewoon op dit bericht om uw toegang te activeren.",
         "en": "Hello {prenom} 👋 Welcome to BeRing!\n\n"
               "BeRing connects business leaders, entrepreneurs and people with experience in "
               "Belgium. Tell me what you're looking for (a client, an investor, an expert, a "
               "partner…) or what you'd like to share, and I'll find the right person in the "
-              "circle. Nobody is introduced without both people's agreement.\n\n"
+              "circle. And when I spot someone relevant to you, I'll come to you myself. Nobody "
+              "is introduced without both people's agreement.\n\n"
               "Everything happens here, on WhatsApp, and in short calls with me.\n\n"
               "👉 To activate your access, simply reply to this message.",
     },

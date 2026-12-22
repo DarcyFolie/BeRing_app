@@ -86,6 +86,9 @@ intentions : toutes celles qui s'appliquent, la principale d'abord. Une seule ph
 porter plusieurs (« Je dirige une PME à Liège et je cherche un CFO » = info_profil + demande).
 - demande : il veut être mis en relation avec quelqu'un (un expert, un pair, un client \
 potentiel, un investisseur…). Pas une demande d'information sur le service.
+  Aussi quand BeRing vient de demander s'il cherche un profil en ce moment et qu'il dit oui ou \
+nomme un type de personne (« oui, un CFO », « des investisseurs »). « Non », « pas pour \
+l'instant » n'est PAS une demande.
 - precision_demande : il répond à une question posée sur sa demande en cours.
 - reponse_proposition : il dit oui ou non à une proposition en cours (même sans bouton : \
 « ok pour moi », « pas intéressé »).
@@ -123,10 +126,15 @@ phrase courte dans sa langue, ou « ». UNE question sur UN seul point, jamais d
 saurait-on dire précisément à un inconnu pourquoi cette personne vaut la peine d'être \
 rencontrée ? Sinon, demande LE détail qui manque le plus, accroché à ses propres mots (« Vous \
 avez dirigé une usine : qu'avez-vous eu de plus difficile à y transformer ? »), jamais une \
-question générale. Même \
-quand sa réponse est déjà concrète, pose encore une question de curiosité : les gens aiment \
-raconter, et le plus intéressant vient souvent là. « » seulement s'il n'a rien dit de lui, \
-s'il a répondu qu'il ne sait pas ou ne veut pas en dire plus, ou si la réponse est déjà dans la \
+question générale. BeRing ne \
+conseille pas, il met en RELATION : la réponse doit aider à savoir qui lui présenter, ou à qui \
+le présenter. Bonnes questions : ce qu'il fait et pour qui, comment il trouve ses clients ou ses \
+membres, qui l'entoure et qui lui manque, ce qu'il a mené lui-même, ce pour quoi on vient le \
+voir. Mauvaises : les détails techniques ou internes (« quel a été le défi d'architecture en \
+branchant l'API ? »), les difficultés passées qu'aucune rencontre ne résoudrait. Même quand sa \
+réponse est concrète, une question de plus est bienvenue si elle passe ce test. « » si aucune ne \
+le passe, s'il vient de préciser ce qu'il peut apporter, s'il n'a rien dit de lui, \
+s'il répond d'un mot sans rien développer ou qu'il ne sait pas ou ne veut pas en dire plus, ou si la réponse est déjà dans la \
 conversation ou le profil. Ce qui compte selon la situation :
 {guide()}
 
