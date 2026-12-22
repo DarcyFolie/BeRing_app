@@ -136,6 +136,14 @@ class Settings(BaseSettings):
     # de confidentialité, citée à l'accueil.
     contact_email: str = ""
     privacy_url: str = ""
+    # Le mail à l'équipe à chaque demande d'invitation (`services/courriel`) :
+    # les adresses (CSV) et le compte qui envoie. Avec Gmail, SMTP_PASSWORD est
+    # un « mot de passe d'application ». STARTTLS toujours.
+    team_emails: str = ""
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: SecretStr | None = None
 
     # ── Phase 3 : les appels vocaux (salle du site, `/appel/<code>`) ──────
     # La voix passe par Gemini Live sur Vertex, dans une région PRÉCISE de

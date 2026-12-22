@@ -26,6 +26,7 @@ from bering.routers import appel, retour, sante, whatsapp
 from bering.routers import inscription as page_inscription
 from bering.services import (
     appels,
+    courriel,
     envoi,
     inscription,
     matching,
@@ -73,6 +74,7 @@ def construire_contexte(settings: Settings) -> Contexte:
         taches.EXPLORER: matching.explorer,
         memoire.TACHE: memoire.resumer,
         inscription.TACHE: inscription.accueillir,
+        courriel.TACHE: courriel.prevenir,
         retours.TACHE: retours.demander,
         proactif.RONDE: proactif.ronde,
         proactif.TACHE: proactif.chercher,
@@ -88,6 +90,13 @@ def construire_contexte(settings: Settings) -> Contexte:
 
 class _SiteSansCache(StaticFiles):
     """Comme le Nginx de prod : le navigateur revérifie chaque fichier (ETag), jamais périmé."""
+
+    def lookup_path(self, path: str):
+        """`/rejoindre` sert `rejoindre.html`, comme en prod (`try_files`)."""
+        trouve = super().lookup_path(path)
+        if trouve[1] is None and "." not in path.rsplit("/", 1)[-1]:
+            return super().lookup_path(f"{path}.html")
+        return trouve
 
     def file_response(self, *args, **kwargs):
         reponse = super().file_response(*args, **kwargs)

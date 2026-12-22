@@ -321,7 +321,7 @@ p{margin:0}
 .regles p{margin-top:10px;color:var(--encre2)}
 
 /* ---- Rejoindre ---- */
-.in-form{display:grid;grid-template-columns:.85fr 1.15fr;grid-template-areas:"retour retour" "texte form" "suite form";grid-template-rows:auto auto 1fr;column-gap:64px;align-items:start}
+.in-form{display:grid;grid-template-columns:.85fr 1.15fr;grid-template-areas:"retour form" "texte form" "suite form";grid-template-rows:auto auto 1fr;column-gap:64px;align-items:start}
 .rej-texte{grid-area:texte}
 .in-form > .retour{grid-area:retour}
 .in-form > *{min-width:0}
@@ -651,9 +651,20 @@ details p{padding:0 0 24px;color:var(--encre2);max-width:44rem}
 .sec-fin .btn{display:flex;width:fit-content;margin:26px auto 0}
 
 /* La page d'inscription (rejoindre.html) */
-.sec-page{min-height:100vh;padding-top:clamp(108px,12vw,150px)}
+/* Le bouton se voit sans défiler sur un ordinateur portable : rien de trop autour du
+   formulaire, et le pied (104 px) tient dans l'écran quand il est haut. */
+.sec-page{min-height:calc(100vh - 104px);padding:92px 0 32px}
+.sec-page .form{padding:24px 28px}
+.sec-page .champs{gap:12px 16px}
+.sec-page .champs input{margin-top:5px;padding:10px 14px}
+.sec-page fieldset{margin-top:18px}
+.sec-page .langue label{padding:9px 10px}
+.sec-page .accords label{margin-top:9px;line-height:1.4}
+.sec-page .petit{margin-top:10px}
+.sec-page .form .btn{margin-top:16px}
+.sec-page .suite{margin-top:36px}
 .rej-texte h1{font-size:var(--h2);line-height:1.06;letter-spacing:-.035em}
-.retour{display:flex;width:fit-content;align-items:center;gap:10px;margin-bottom:34px;color:var(--encre2);text-decoration:none;font:500 .9rem/1 var(--sans)}
+.retour{display:flex;width:fit-content;align-items:center;gap:10px;margin-bottom:24px;color:var(--encre2);text-decoration:none;font:500 .9rem/1 var(--sans)}
 .retour:hover{color:var(--encre)}
 .retour .fleche{width:7px;height:7px;border-color:currentColor}
 
@@ -690,7 +701,9 @@ details p{padding:0 0 24px;color:var(--encre2);max-width:44rem}
   /* Règles : trois colonnes serrées, sans cadres. */
   .regles,.regles-3{gap:24px;margin-top:36px}
   .regles article{background:none;border:0;border-radius:0;padding:0 0 0 16px;border-left:2px solid var(--trait-fort)}
-  .in-form{grid-template-columns:minmax(0,1fr);grid-template-areas:"retour" "texte" "form" "suite";grid-template-rows:none;row-gap:32px}
+  .in-form{grid-template-columns:minmax(0,1fr);grid-template-areas:"retour" "texte" "form" "suite";grid-template-rows:none;row-gap:20px}
+  .sec-page .retour{margin-bottom:0}
+  .sec-page .rej-texte p:not(.label){margin-top:12px}
   .suite{margin-top:16px}
   /* Comment : les quatre étapes défilent de côté (deux à l'écran sur iPad,
      une sur téléphone), avec leurs numéros dessous. */
@@ -765,7 +778,8 @@ details p{padding:0 0 24px;color:var(--encre2);max-width:44rem}
   .voies{grid-template-columns:1fr;gap:10px}
   .voies-ou{justify-self:center}
   .sec{padding:64px 0}
-  .sec-page{padding-top:104px}
+  .sec-page{padding:84px 0 28px}
+  .sec-page .form{padding:20px 18px}
   /* Le cercle : sur téléphone, les deux points gardent leur titre seul. */
   .cercle-chiffre{padding:20px 20px}
   .cercle-points{grid-template-columns:1fr;gap:10px;margin-top:16px;padding-top:16px}

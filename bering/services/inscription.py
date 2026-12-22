@@ -1,7 +1,7 @@
 """
 L'inscription par le site vitrine (spécification § 4.1 A, § 7.3) : nom, e-mail,
 téléphone, langue, trois accords requis et un facultatif. Le visiteur devient un membre
-`prospect`, ses accords sont rangés (source « site »), l'équipe est prévenue,
+`prospect`, ses accords sont rangés (source « site »), l'équipe est prévenue (WhatsApp et mail),
 et le premier message WhatsApp part :
 - par le modèle Meta d'accueil (`WHATSAPP_TEMPLATE_WELCOME`), s'il est approuvé ;
 - sinon, le site renvoie vers un lien wa.me : c'est le visiteur qui écrit le
@@ -29,7 +29,7 @@ from bering.core import telephone
 from bering.core.temps import maintenant
 from bering.db.models import ConsentKind, Direction, Member, MemberStatus, Message
 from bering.jobs import file
-from bering.services import admin, envoi, membres
+from bering.services import admin, courriel, envoi, membres
 from bering.textes import t
 from bering.whatsapp.client import ErreurWhatsApp
 
@@ -97,6 +97,8 @@ async def inscrire(ctx: Contexte, inscrit: Inscrit) -> None:
                                           f"{inscrit.langue.upper()}.")
         await file.ajouter(session, TACHE, {"member_id": str(m.id)},
                            dedup_key=f"{TACHE}:{m.id}", concurrency_key=f"membre:{m.id}")
+        await file.ajouter(session, courriel.TACHE, {"member_id": str(m.id)},
+                           dedup_key=f"{courriel.TACHE}:{m.id}")
         await session.commit()
     await _prevenir_equipe(ctx)
 

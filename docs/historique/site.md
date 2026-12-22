@@ -60,3 +60,19 @@ marge) : le texte s'enroulait dans une colonne étroite. Les bulles portent `rec
 Et la garde de `tests/test_site.py` lisait `S.demande1` comme `S.demande` (chiffres exclus de
 l'expression) : elle a rougi à tort, corrigée en `\w+`.
 
+
+## 2026-12-22 — Un mail à l'équipe à chaque demande d'invitation
+
+Jusqu'ici, seule une alerte WhatsApp partait. `services/courriel` envoie aussi un mail à
+`TEAM_EMAILS` : nom, téléphone, email, langue, date, accords, et ce qui se passe ensuite (sur le
+serveur d'essai : personne n'est contacté, à l'équipe de le faire). « Répondre » écrit à la personne.
+Un compte SMTP (Gmail : mot de passe d'application) ; adresses et secret dans `.env.prod`, jamais
+dans git. La confidentialité cite Gmail. L'effacement n'atteint PAS ces mails : à supprimer à la main.
+
+Activer les mails : `deploy/activer-mails.sh`, sur le serveur (adresses et mot de passe demandés).
+
+## 2026-12-22 — `/rejoindre`, sans « .html », et le bouton visible sans défiler
+
+Les pages s'écrivent `/rejoindre` et `/confidentialite` (`try_files … $uri.html`, et en dev
+`_SiteSansCache.lookup_path`) ; les anciennes adresses redirigent. Le formulaire est resserré : son
+bouton finit à 668 px sur ordinateur (il finissait à 855).

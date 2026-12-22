@@ -163,3 +163,23 @@ def test_la_confidentialite_dit_la_meme_chose_dans_ses_trois_articles():
             compte[article][quoi] += 1
     assert set(compte) == set(LANGUES)
     assert compte["nl"] == compte["fr"] == compte["en"], compte
+
+
+# ── Les adresses ──────────────────────────────────────────────────────────────
+
+def test_les_pages_s_ecrivent_sans_html():
+    """Aucun lien interne en « .html », et chaque lien mène à une page qui existe."""
+    for page in ("index.html", "rejoindre.html", "confidentialite.html"):
+        for tag, attributs, _ in _balises(page):
+            cible = (attributs.get("href") or "").split("#")[0].split("?")[0]
+            if tag != "a" or not cible or ":" in cible:
+                continue
+            assert not cible.endswith(".html"), (page, cible)
+            assert cible == "./" or (SITE / f"{cible}.html").is_file(), (page, cible)
+
+
+def test_en_dev_l_adresse_courte_sert_la_page():
+    from bering.main import _SiteSansCache
+    site = _SiteSansCache(directory=SITE, html=True)
+    assert site.lookup_path("rejoindre")[0].endswith("rejoindre.html")
+    assert site.lookup_path("absente")[1] is None

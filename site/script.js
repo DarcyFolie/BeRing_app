@@ -53,7 +53,7 @@
     });
     // Les liens vers les autres pages gardent la langue (ancre comprise).
     var suffixe = l === "fr" ? "" : "?lang=" + l;
-    document.querySelectorAll('a[href^="confidentialite.html"], a[href^="rejoindre.html"], a[data-accueil]').forEach(function (a) {
+    document.querySelectorAll('a[href^="confidentialite"], a[href^="rejoindre"], a[data-accueil]').forEach(function (a) {
       if (a.dataset.cible === undefined) a.dataset.cible = a.getAttribute("href");
       var morceaux = a.dataset.cible.split("#");
       a.href = morceaux[0] + suffixe + (morceaux[1] ? "#" + morceaux[1] : "");

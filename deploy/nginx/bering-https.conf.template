@@ -96,11 +96,15 @@ server {
         proxy_set_header Host $host;
     }
 
+    # Les pages s'écrivent sans « .html » ; les anciennes adresses y mènent.
+    location = /rejoindre.html { return 301 /rejoindre$is_args$args; }
+    location = /confidentialite.html { return 301 /confidentialite$is_args$args; }
+
     # Le site vitrine : des fichiers, rien d'autre.
     location / {
         root /srv/bering-site;
         index index.html;
-        try_files $uri $uri/ =404;
+        try_files $uri $uri.html $uri/ =404;
         limit_except GET { deny all; }      # GET permet aussi HEAD
         # Un add_header ici efface ceux du serveur : on les répète.
         add_header Strict-Transport-Security "max-age=31536000" always;

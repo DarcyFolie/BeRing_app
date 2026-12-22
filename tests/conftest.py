@@ -121,6 +121,7 @@ async def statuts_livres() -> None:
     """Attend que le simulateur ait posté tous ses statuts (envoyé, délivré, lu)."""
     while simulateur._TACHES:
         await asyncio.gather(*list(simulateur._TACHES), return_exceptions=True)
+        await asyncio.sleep(0)      # déjà finies, `gather` ne rend pas la main : boucle sans fin
 
 
 @pytest.fixture

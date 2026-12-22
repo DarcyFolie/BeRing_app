@@ -30,7 +30,7 @@
       b.setAttribute("aria-pressed", String(b.dataset.lang === l));
     });
     document.querySelectorAll("[data-accueil]").forEach(function (a) {
-      a.href = "index.html" + (l === "fr" ? "" : "?lang=" + l);
+      a.href = "./" + (l === "fr" ? "" : "?lang=" + l);
     });
     var url = new URL(location.href);
     if (l === "fr") url.searchParams.delete("lang"); else url.searchParams.set("lang", l);
