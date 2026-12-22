@@ -118,7 +118,8 @@ sans nom de personne.
 {CONSIGNE_DETAILS}
 
 approfondir : la prochaine question qui CREUSE ce que le membre vient de raconter de lui, en une \
-phrase courte dans sa langue, ou « ». Pose-toi la question : avec ce qu'on sait maintenant, \
+phrase courte dans sa langue, ou « ». UNE question sur UN seul point, jamais deux reliées par \
+« et ». Pose-toi la question : avec ce qu'on sait maintenant, \
 saurait-on dire précisément à un inconnu pourquoi cette personne vaut la peine d'être \
 rencontrée ? Sinon, demande LE détail qui manque le plus, accroché à ses propres mots (« Vous \
 avez dirigé une usine : qu'avez-vous eu de plus difficile à y transformer ? »), jamais une \

@@ -152,3 +152,13 @@ entrent dans `identifiants`, et tout fait qui les cite sort de la fiche anonyme.
 
 Tests : `test_creuser_puis_passer_a_la_suite`, `test_les_details_s_ajoutent_et_ne_trahissent_pas` ;
 banc : `test_accueil_adapte` (un modèle joue la personne), cas `retraite_fr`.
+
+## 2026-12-22 — Une seule question par message
+
+« Que fait votre startup dans l'énergie et quel est votre principal défi ? » : on ne sait pas à quoi
+répondre (Alexandre). Plusieurs de NOS consignes en demandaient deux (`QUESTION_SELON`, texte
+`bienvenue`) : simplifiées. La règle est dans les prompts, à l'écrit comme à la voix, et
+`services/questions.doubles` la vérifie à l'écrit : une double question est réécrite UNE fois avant
+de partir. À la voix, rien ne se rattrape : sonde, 0 double sur 26 questions. Et le modèle ne déduit
+plus (« ingénieur en énergie » + « startup » ≠ « startup dans l'énergie »).
+Tests : `tests/test_questions.py` ; banc `test_accueil_adapte`.

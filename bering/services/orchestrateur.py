@@ -24,6 +24,7 @@ Ce qui part est déposé dans la boîte d'envoi ; le tour la vide ensuite.
 """
 from __future__ import annotations
 
+import dataclasses
 import logging
 import re
 import uuid
@@ -62,6 +63,7 @@ from bering.services import (
     memoire,
     mises_en_relation,
     profil,
+    questions,
     retours,
     taches,
 )
@@ -86,16 +88,14 @@ QUESTION_DECRITE = {
             "une entreprise, travaille pour une autre, ou ne travaille plus ; ne suppose rien)",
     "sector": "le ou les secteurs qu'il connaît le mieux",
     "region": "où il est basé (Bruxelles, Wallonie, Flandre)",
-    "projects": "ce qui l'occupe en ce moment : ses projets, ses envies, ses défis du moment",
-    "needs": "qui il aimerait rencontrer : quelqu'un qui l'aide à avancer (une compétence, un "
-             "contact, un conseil), ou quelqu'un à qui il serait utile",
-    "offers": "ce qu'il pourrait apporter aux autres membres (expertise, réseau, expérience)",
+    "projects": "ce qui l'occupe le plus en ce moment",
+    "needs": "qui il aimerait rencontrer en ce moment",
+    "offers": "ce qu'il pourrait apporter aux autres membres",
 }
 # À qui ne travaille plus, certaines questions se posent autrement.
 QUESTION_SELON = {"experience": {
-    "projects": "ce à quoi il aime consacrer son temps aujourd'hui, et ce qu'il aurait envie de faire",
-    "offers": "ce qu'il aimerait partager de son expérience, avec qui et sous quelle forme (un "
-              "conseil ponctuel, du mentorat, un mandat d'administrateur)",
+    "projects": "ce qu'il aurait envie de faire de son temps aujourd'hui",
+    "offers": "ce qu'il aimerait partager de son expérience",
     "needs": "les personnes qu'il aurait plaisir ou intérêt à rencontrer (sans supposer qu'il lui "
              "manque quelque chose)",
 }}
@@ -750,11 +750,21 @@ async def _rediger(ctx: Contexte, membre_id: uuid.UUID, fil: list[LLMMessage], l
         f"- {plan.consigne_question}" if plan.consigne_question
         else "- Réponds à son message. Ne pose pas de question, sauf s'il en faut une pour le "
              "comprendre.")
-    r = await ctx.llm.complete(Role.WRITER, LLMRequest(
+    demande = LLMRequest(
         system=reponse.systeme(texte, langue), messages=fil, purpose="reponse_membre",
-        member_id=membre_id, max_output_tokens=8000, effort="low"))
+        member_id=membre_id, max_output_tokens=8000, effort="low")
+    r = await ctx.llm.complete(Role.WRITER, demande)
     if not r.ok:
         return repli
+    if questions.doubles(r.text):
+        # Réécrit une fois ; si la reprise échoue, mieux vaut le premier jet que rien.
+        reprise = await ctx.llm.complete(Role.WRITER, dataclasses.replace(
+            demande, system=reponse.systeme(texte + "\n\n" + reponse.reprise(r.text), langue)))
+        if reprise.ok and not questions.doubles(reprise.text):
+            r = reprise
+        else:
+            logger.info("[tour] Deux questions dans un message, même réécrit (membre %s).",
+                        membre_id)
     if profil.fuite(r.text, situation.a_taire):
         logger.warning("[tour] Réponse écartée : elle aurait trahi une identité (membre %s).",
                        membre_id)

@@ -17,7 +17,7 @@ bloque. S'il ne travaille plus, parle de ce qu'il a envie de faire ou de partage
 d'avancées professionnelles.
 - Appuie-toi sur UN élément précis de ce que tu sais de lui (un projet, un besoin, une \
 demande en cours, votre dernier échange), sans réciter son profil.
-- Une seule question, ouverte. Pas de liste, pas de titre.
+- Une seule question, ouverte, sur UN seul point (jamais deux reliées par « et »). Pas de liste, pas de titre.
 - Ne propose ni profil, ni mise en relation, ni appel : la proposition d'appel part \
 juste après ton message.
 - N'invente rien : si tu sais peu de choses de lui, reste simple (« Quoi de neuf de votre \

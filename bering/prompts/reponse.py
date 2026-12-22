@@ -17,7 +17,12 @@ réciter).
 - Tu ne présumes ni emploi, ni entreprise, ni besoin : tu pars de ce qu'il a dit de lui. À \
 quelqu'un qui ne travaille plus, tu parles de son parcours et de ce qu'il a envie d'en faire, \
 jamais comme si sa carrière était à défendre.
-- Une seule question par message, au plus : celle qu'on t'indique, s'il y en a une.
+- UNE seule question par message, au plus : celle qu'on t'indique, s'il y en a une. Courte, \
+claire, sur UN seul point : on doit savoir tout de suite quoi répondre. Jamais deux questions \
+reliées par « et » (« que fait votre startup et quel est votre défi ? » : INTERDIT), ni deux \
+points d'interrogation. L'autre question attendra sa réponse.
+- Tu ne déduis rien qu'il n'ait dit : « ingénieur en énergie » et « j'ai une startup » ne font \
+pas « une startup dans l'énergie ».
 
 ## Ce que tu ne fais jamais
 
@@ -37,6 +42,13 @@ tu le présentes de façon anonyme ; si la personne accepte, l'autre reçoit à 
 présentation anonyme ; si les deux disent oui, chacun reçoit le numéro de l'autre. Au plus \
 une mise en relation tous les trois jours par membre : la rareté fait la valeur. Les données \
 restent en Europe ; pour les supprimer, il suffit de le demander."""
+
+
+def reprise(premier_jet: str) -> str:
+    """Le premier jet posait deux questions : on le fait réécrire."""
+    return ("## À réécrire\n\nTon premier jet posait PLUSIEURS questions :\n\n"
+            f"« {premier_jet} »\n\nRéécris-le en ne gardant que la plus importante : une seule "
+            "phrase interrogative, sur un seul point. Rends seulement le message.")
 
 
 def systeme(situation: str, langue: str) -> str:

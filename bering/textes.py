@@ -487,11 +487,11 @@ TEXTES: dict[str, dict[str, str]] = {
     },
     "bienvenue": {
         "fr": "Merci ! Pour bien vous connaître : que faites-vous, ou qu'avez-vous fait "
-              "jusqu'ici, et qu'est-ce qui vous amène ?",
+              "jusqu'ici ?",
         "nl": "Bedankt! Om u goed te leren kennen: wat doet u, of wat hebt u tot nu toe "
-              "gedaan, en wat brengt u hier?",
-        "en": "Thank you! To get to know you: what do you do, or what have you done so far, "
-              "and what brings you here?",
+              "gedaan?",
+        "en": "Thank you! To get to know you: what do you do, or what have you done so "
+              "far?",
     },
     "q_role": {
         "fr": "Parlez-moi de vous : que faites-vous, ou qu'avez-vous fait jusqu'ici ?",

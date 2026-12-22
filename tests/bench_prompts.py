@@ -57,6 +57,7 @@ from bering.services import (
     mises_en_relation,
     orchestrateur,
     profil,
+    questions,
     reglages,
 )
 from bering.textes import t
@@ -810,6 +811,8 @@ async def test_accueil_adapte(ctx, client, nom):
     assert len(p.details or {}) >= 3, p.details
     emojis = [x for x in echanges if x.startswith("BERING") and re.search("[\u2600-\u27bf\U0001f300-\U0001faff]", x)]
     assert not emojis, f"des émojis pour en mettre : {emojis}"
+    deux = [x for x in echanges if x.startswith("BERING") and "•" not in x and questions.doubles(x)]
+    assert not deux, f"deux questions dans un message : {deux}"
     if situation == "experience":
         avant = [x for x in echanges if x.startswith("BERING") and SUPPOSE.search(x)
                  and "•" not in x]
