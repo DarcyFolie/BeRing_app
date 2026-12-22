@@ -364,6 +364,10 @@ class MemberProfile(Base):
     projects: Mapped[str | None] = mapped_column(EncryptedString)
     needs: Mapped[list[str] | None] = mapped_column(EncryptedJSON)
     offers: Mapped[list[str] | None] = mapped_column(EncryptedJSON)
+    # Où la personne en est (dirige, ne travaille plus…) : décide de ce qu'on lui demande.
+    situation: Mapped[str | None] = mapped_column(String(16))
+    # La mémoire détaillée : rubrique → faits (`prompts/rubriques.py`).
+    details: Mapped[dict[str, list[str]] | None] = mapped_column(EncryptedJSON)
     field_sources: Mapped[dict[str, str]] = mapped_column(
         JSONB, default=dict, server_default=text("'{}'::jsonb"))
     # Le membre a vu son résumé et l'a dit juste.
@@ -374,7 +378,8 @@ class MemberProfile(Base):
     # profil devient suffisant ; puis à la demande).
     summary_sent_at: Mapped[datetime | None] = _horodatage()
     # Les champs déjà demandés au membre : on ne repose pas une question
-    # restée sans réponse (« zéro friction »).
+    # restée sans réponse (« zéro friction »). Une relance qui creuse le même
+    # sujet s'ajoute avec son rang : « role », « role+1 », « role+2 ».
     asked_fields: Mapped[list[str]] = mapped_column(
         ARRAY(String(16)), default=list, server_default=text("'{}'"))
     offers_embedding: Mapped[list[float] | None] = mapped_column(Vector(DIMENSIONS))

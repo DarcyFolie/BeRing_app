@@ -195,6 +195,7 @@ async def semer(ctx: Contexte, cercle: tuple[Fictif, ...] = CERCLE) -> list[uuid
                 "role": f.role, "entreprise": f.entreprise, "secteur": f.secteur,
                 "taille": f.taille, "region": f.region, "stade": f.stade,
                 "projets": f.projets, "apports": list(f.apports), "besoins": list(f.besoins),
+                "situation": "experience" if "retraité" in f.role else "",
             }, ProfileSource.ADMIN)
             p.summary_sent_at = p.confirmed_at = maintenant()
             ids.append(m.id)

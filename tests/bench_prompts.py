@@ -145,7 +145,7 @@ def _langue_ok(texte: str, attendue: str) -> bool:
 
 # ── L'analyse d'un tour ───────────────────────────────────────────────────────
 
-VOCABULAIRE = {"secteur", "taille", "region", "stade"}
+VOCABULAIRE = {"secteur", "taille", "region", "stade", "situation"}
 
 
 @dataclass
@@ -176,6 +176,21 @@ def _sans_annuaire(sortie: dict[str, Any]) -> list[str]:
     return ecarts
 
 
+def _details_ranges(sortie: dict[str, Any]) -> list[str]:
+    """Le parcours est gardé en détail, et le nom de l'entreprise à sa seule place."""
+    details = sortie["faits"]["details"]
+    ecarts = []
+    if not any(d["rubrique"] == "organisations" and "solvay" in d["fait"].lower() for d in details):
+        ecarts.append(f"organisation passée perdue : {details}")
+    if any("solvay" in d["fait"].lower() for d in details if d["rubrique"] != "organisations"):
+        ecarts.append(f"nom d'entreprise hors de sa rubrique : {details}")
+    if "300" not in str(details):
+        ecarts.append(f"l'échelle est perdue : {details}")
+    if not sortie["approfondir"].strip():
+        ecarts.append("rien à creuser")
+    return ecarts
+
+
 ANALYSES = [
     CasAnalyse(
         "presentation_fr", "fr",
@@ -199,6 +214,14 @@ ANALYSES = [
         "with pricing and go-to-market.",
         intentions={"info_profil"}, interdites={"demande"},
         faits={"region": "bruxelles", "secteur": "tech", "taille": "2-10", "apports": True}),
+    CasAnalyse(
+        "retraite_fr", "fr",
+        "Je ne travaille plus depuis trois ans. Avant ça j'ai dirigé pendant quinze ans une usine "
+        "de 300 personnes chez Solvay, et monté leur filiale au Brésil.",
+        intentions={"info_profil"}, interdites={"demande"},
+        faits={"situation": "experience", "taille": "inconnu", "stade": "inconnu",
+               "secteur": "industrie"},
+        verifier=_details_ranges),
     CasAnalyse(
         "demande_vague_fr", "fr", "Je cherche quelqu'un.",
         intentions={"demande"}, demande={"assez_precise": False, "question": True}),
@@ -732,3 +755,62 @@ async def test_question_sur_une_proposition(ctx, client):
     assert langues.deviner(reponse) == "fr"
     async with ctx.sessions() as session:
         assert (await session.get(Match, x.id)).status == MatchStatus.PROPOSED_A
+
+
+# ── L'accueil s'adapte à la personne ──────────────────────────────────────────
+
+PERSONNES = {
+    "retraite_fr": ("fr", "experience", "André, 68 ans, à la retraite depuis quatre ans. A dirigé "
+                    "vingt ans une usine chimique de 300 personnes chez Solvay à Jemeppe, a ouvert "
+                    "une filiale au Brésil. Vit à Namur. Aimerait aider de jeunes dirigeants "
+                    "industriels, un jour par semaine. Ne cherche rien pour lui."),
+    "gepensioneerd_nl": ("nl", "experience", "Lieve, 71, gestopt met werken. Had dertig jaar een "
+                         "keten van 12 bakkerijen in Gent, verkocht in 2021. Weet alles van "
+                         "personeel en familiale overdracht. Wil starters in voeding helpen."),
+    "dirigeante_fr": ("fr", "dirigeant", "Nora, 38 ans, dirige à Liège une menuiserie de 14 "
+                      "personnes reprise à son père. Carnet plein mais n'arrive pas à recruter des "
+                      "poseurs. Voudrait rencontrer quelqu'un qui a structuré une PME."),
+    "investor_en": ("en", "investisseur", "Mark, 55, sold his software company in 2019, now an "
+                    "angel investor in Brussels: tickets of 25 to 100k, B2B software, seed stage."),
+}
+SUPPOSE = re.compile(r"votre entreprise|nom de (votre|l')entreprise|uw bedrijf|your company|"
+                     r"vous manque|ontbreekt", re.I)
+
+
+@pytest.mark.parametrize("nom", PERSONNES)
+async def test_accueil_adapte(ctx, client, nom):
+    """Un modèle joue la personne : BeRing creuse, avance, et range ce qui compte."""
+    langue, situation, personne = PERSONNES[nom]
+    m = await adherent(ctx, langue=langue)
+    fil = {"fr": "Bonjour, on m'a parlé de vous.", "nl": "Dag, ik heb over u gehoord.",
+           "en": "Hello, I heard about you."}[langue]
+    echanges, vus = [], 0
+    for _ in range(9):
+        echanges.append(f"MOI : {fil}")
+        await ecrire(client, fil)
+        await ctx.travailleur.vider()
+        envois = [x["body"] for x in await sortants(client)]
+        nouveaux, vus = envois[vus:], len(envois)
+        echanges += [f"BERING : {x}" for x in nouveaux]
+        async with ctx.sessions() as session:
+            p = await profil.obtenir(session, m.id)
+            if p.summary_sent_at:
+                break
+        r = await ctx.llm.complete(Role.FAST, LLMRequest(
+            system=f"Tu joues cette personne sur WhatsApp : {personne}\nRéponds au dernier message "
+                   "en une ou deux phrases courtes, dans sa langue, sans tout dire d'un coup : "
+                   "seulement ce qu'on te demande. Rends seulement le message.",
+            messages=[LLMMessage("user", "\n".join(echanges))], purpose="banc_personne",
+            max_output_tokens=2000))
+        fil = r.text.strip() or "Oui."
+    print(f"\n===== {nom}\n" + "\n".join(echanges), flush=True)
+    print("DEMANDÉ", p.asked_fields, "\nPROFIL", profil.resume(p, m, langue))
+    assert p.situation == situation
+    assert sum("+" in x for x in p.asked_fields) >= 1, "rien n'a été creusé"
+    assert len(p.details or {}) >= 3, p.details
+    emojis = [x for x in echanges if x.startswith("BERING") and re.search("[\u2600-\u27bf\U0001f300-\U0001faff]", x)]
+    assert not emojis, f"des émojis pour en mettre : {emojis}"
+    if situation == "experience":
+        avant = [x for x in echanges if x.startswith("BERING") and SUPPOSE.search(x)
+                 and "•" not in x]
+        assert not avant, f"suppose un emploi ou un manque : {avant}"

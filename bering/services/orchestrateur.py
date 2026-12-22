@@ -82,19 +82,28 @@ MAX_PRECISIONS = 2          # questions de précision sur une demande (§ 4.4.2)
 SANS_REDACTION = {"reponse_proposition", "raison_refus", "confirmation_profil", "voir_profil",
                   "salutation", "autre"}
 QUESTION_DECRITE = {
-    "role": "son rôle et le nom de son entreprise",
-    "sector": "son secteur d'activité",
+    "role": "ce qu'il fait, ou ce qu'il a fait jusqu'ici (question OUVERTE : il dirige peut-être "
+            "une entreprise, travaille pour une autre, ou ne travaille plus ; ne suppose rien)",
+    "sector": "le ou les secteurs qu'il connaît le mieux",
     "region": "où il est basé (Bruxelles, Wallonie, Flandre)",
-    "projects": "ce qui l'occupe en ce moment : ses projets, ses défis du moment",
-    "needs": "ce qui lui manque aujourd'hui pour avancer (une compétence, un contact, un conseil)",
+    "projects": "ce qui l'occupe en ce moment : ses projets, ses envies, ses défis du moment",
+    "needs": "qui il aimerait rencontrer : quelqu'un qui l'aide à avancer (une compétence, un "
+             "contact, un conseil), ou quelqu'un à qui il serait utile",
     "offers": "ce qu'il pourrait apporter aux autres membres (expertise, réseau, expérience)",
 }
-CHAMPS_LUS = {"first_name": "prénom", "last_name": "nom", "role": "rôle", "company": "entreprise",
+# À qui ne travaille plus, certaines questions se posent autrement.
+QUESTION_SELON = {"experience": {
+    "projects": "ce à quoi il aime consacrer son temps aujourd'hui, et ce qu'il aurait envie de faire",
+    "offers": "ce qu'il aimerait partager de son expérience, avec qui et sous quelle forme (un "
+              "conseil ponctuel, du mentorat, un mandat d'administrateur)",
+    "needs": "les personnes qu'il aurait plaisir ou intérêt à rencontrer (sans supposer qu'il lui "
+             "manque quelque chose)",
+}}
+CHAMPS_LUS = {"situation": "situation", "details": "des détails sur son parcours et ce qu'il fait",
+              "first_name": "prénom", "last_name": "nom", "role": "rôle", "company": "entreprise",
               "sector": "secteur", "company_size": "taille", "region": "région", "stage": "stade",
               "projects": "projets", "needs": "besoins", "offers": "ce qu'il apporte",
               "languages": "langues"}
-CHAMPS_MATCHING = {"role", "sector", "region", "offers", "needs", "projects", "company_size",
-                   "stage"}
 
 
 @dataclass
@@ -119,6 +128,7 @@ class Plan:
     fixe: bool = False                 # un texte fixe a déjà répondu
     exclusif: bool = False             # un texte fixe suffit, pas de rédaction
     intentions: set[str] = field(default_factory=set)
+    approfondir: str = ""              # ce qui mérite d'être creusé (dit par l'analyse)
 
 
 # ── Le tour ───────────────────────────────────────────────────────────────────
@@ -492,6 +502,7 @@ async def _agir(ctx: Contexte, session: AsyncSession, m: Member, p: MemberProfil
     boites: set[uuid.UUID] = set()
     intentions = [i for i in donnees.get("intentions") or [] if i in analyse.INTENTIONS]
     plan.intentions = set(intentions)
+    plan.approfondir = str(donnees.get("approfondir") or "").strip()[:300]
 
     # Les faits. Une CORRECTION est la parole du membre ; le reste, une déduction.
     source = ProfileSource.MEMBER if "correction_profil" in intentions else ProfileSource.AI
@@ -499,7 +510,7 @@ async def _agir(ctx: Contexte, session: AsyncSession, m: Member, p: MemberProfil
     if changes:
         plan.notes.append("Tu viens de retenir de lui : "
                           + ", ".join(CHAMPS_LUS.get(c, c) for c in changes) + ".")
-        if set(changes) & CHAMPS_MATCHING:
+        if set(changes) & profil.CHAMPS_MATCHING:
             await taches.plonger(session, m.id)
     if "confirmation_profil" in intentions and p.summary_sent_at and not p.confirmed_at:
         p.confirmed_at = maintenant()
@@ -694,12 +705,23 @@ def _accueil(plan: Plan, p: MemberProfile, m: Member, langue: str) -> None:
     if "question_proposition" in plan.intentions or plan.consigne_question:
         return   # il creuse une proposition, ou sa demande appelle déjà autre chose
     if plan.question is None and not plan.fixe:
+        # D'abord creuser ce qu'il vient de raconter ; assez d'éléments : question suivante.
+        marque = (profil.relance_possible(p) if plan.approfondir and p.summary_sent_at is None
+                  and "info_profil" in plan.intentions else None)
+        if marque is not None:
+            p.asked_fields = [*(p.asked_fields or []), marque]
+            plan.question = plan.approfondir
+            plan.consigne_question = ("Creuse ce qu'il vient de raconter : montre en quelques mots "
+                                      "que tu l'as compris, puis pose-lui cette question, à ta "
+                                      f"façon : « {plan.approfondir} »")
+            plan.repli = plan.repli or plan.question
+            return
         champ = profil.prochaine_question(p)
         if champ is not None:
             p.asked_fields = [*(p.asked_fields or []), champ]
             plan.question = t(profil.QUESTIONS[champ], langue)
             plan.consigne_question = ("Pose-lui, naturellement, la question suivante de l'accueil :"
-                                      f" {QUESTION_DECRITE[champ]}.")
+                                      f" {QUESTION_SELON.get(p.situation or '', {}).get(champ) or QUESTION_DECRITE[champ]}.")
             plan.repli = plan.repli or plan.question
             return
     if p.summary_sent_at is None and plan.question is None and profil.accueil_fini(p):

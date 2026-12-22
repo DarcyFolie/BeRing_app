@@ -20,7 +20,7 @@ from bering.db.models import (
     MemberType,
     RequestStatus,
 )
-from bering.services import profil
+from bering.services import envoi, profil
 from bering.textes import t
 from tests.conftest import (
     ADMIN,
@@ -318,3 +318,72 @@ async def test_pas_de_question_d_accueil_quand_il_creuse_une_proposition(ctx, cl
     assert (await _profil(ctx)).asked_fields in (None, [])
     [redaction] = s.appels("reponse_membre")
     assert "question suivante de l'accueil" not in redaction.system
+
+
+# ── La mémoire adaptative : la situation, les détails, les relances ───────────
+
+def _retraite(**plus) -> dict:
+    return {"role": "ancien directeur d'usine", "situation": "experience",
+            "details": [{"rubrique": "parcours", "fait": "12 ans à la tête d'une usine de 300 personnes"},
+                        {"rubrique": "organisations", "fait": "Solvay (1995-2010)"},
+                        {"rubrique": "reseau", "fait": "proche des anciens cadres de Solvay"},
+                        {"rubrique": "inventee", "fait": "ne se range pas"}]} | plus
+
+
+async def test_creuser_puis_passer_a_la_suite(ctx, client):
+    """Deux relances au plus sur un sujet, puis la question suivante, adaptée à la situation."""
+    s = brancher(ctx)
+    await adherent(ctx)
+    s.regle("analyse_tour", analyse("info_profil", faits=_retraite(),
+                                    approfondir="Qu'avez-vous transformé dans cette usine ?"))
+    await _tour(ctx, client, "J'ai dirigé une usine, je ne travaille plus")
+    assert (await _profil(ctx)).asked_fields == ["role+1"]
+    assert "Qu'avez-vous transformé dans cette usine ?" in s.appels("reponse_membre")[-1].system
+    await _tour(ctx, client, "On a tout automatisé")
+    await _tour(ctx, client, "En cinq ans")
+    assert (await _profil(ctx)).asked_fields == ["role+1", "role+2", "sector"]
+
+    # Assez d'informations : pas de relance. Et d'abord ce qu'il aimerait partager.
+    s.regle("analyse_tour", analyse("info_profil", faits={"secteur": "industrie"}))
+    await _tour(ctx, client, "La chimie")
+    assert (await _profil(ctx)).asked_fields[-1] == "offers"
+    assert "partager de son expérience" in s.appels("reponse_membre")[-1].system
+
+
+async def test_pas_de_relance_s_il_ne_raconte_rien(ctx, client):
+    s = brancher(ctx)
+    await adherent(ctx)
+    s.regle("analyse_tour", analyse("salutation", approfondir="Et votre usine ?"))
+    await _tour(ctx, client, "Bonjour")
+    assert (await _profil(ctx)).asked_fields == ["role"]
+
+
+async def test_les_details_s_ajoutent_et_ne_trahissent_pas(ctx, client):
+    s = brancher(ctx)
+    m = await adherent(ctx)
+    s.regle("analyse_tour", analyse("info_profil", faits=_retraite()))
+    await _tour(ctx, client, "J'ai dirigé une usine")
+    s.regle("analyse_tour", analyse("info_profil", faits=_retraite(details=[
+        {"rubrique": "parcours", "fait": "trois ans au Brésil"}])))
+    await _tour(ctx, client, "Et trois ans au Brésil")
+    p = await _profil(ctx)
+    assert p.situation == "experience" and "inventee" not in p.details
+    assert p.details["parcours"] == ["12 ans à la tête d'une usine de 300 personnes",
+                                     "trois ans au Brésil"]
+    # Le membre voit tout ; l'autre, rien qui le nomme.
+    assert "Organisations : Solvay" in profil.resume(p, m, "fr")
+    fiche = profil.fiche_anonyme(p)
+    assert "trois ans au Brésil" in fiche and "Solvay" not in fiche
+    assert profil.fuite("Un ancien de Solvay.", profil.identifiants(m, p))
+
+    s.regle("analyse_tour", analyse("correction_profil", faits={"details": [
+        {"rubrique": "parcours", "fait": "dix ans à la tête d'une usine"}]}))
+    await _tour(ctx, client, "Non, dix ans")
+    assert (await _profil(ctx)).details["parcours"] == ["dix ans à la tête d'une usine"]
+
+
+def test_un_long_resume_se_coupe_entre_deux_lignes():
+    lignes = [f"• Rubrique {i} : {'un fait assez long, ' * 6}fin {i}" for i in range(14)]
+    morceaux = envoi.decouper("\n".join(lignes), 1024)
+    assert len(morceaux) > 1
+    assert "\n".join(morceaux).split("\n") == lignes

@@ -105,6 +105,9 @@ docker compose exec backend python -m bering.cli llm-check           # clés et 
   commentaire ; le jeton n'est gardé qu'en empreinte (`feedbacks.token_hash`).
 - **Profil** : `profil.appliquer` et ses sources (`ia` < `membre` < `admin`) ; jamais un champ
   écrit en direct. Une correction du membre remplace, une déduction de l'IA s'ajoute.
+- **Mémoire adaptative** (`prompts/rubriques.py`) : `situation` décide de ce qu'on cherche à savoir,
+  `details` garde les faits par rubrique. Ne jamais présumer un emploi ni une entreprise. Le modèle
+  dit QUOI creuser (`approfondir`), le code combien de fois. Les organisations passées identifient.
 - **Contenu de tiers dans un prompt** (profil d'un autre membre, page web) : borné par `citer`.
 - **Simulateur** (`/dev/wa`) : monté en dev/test, et en staging (serveur d'essai `bering.bhoa.app`,
   console sur `wa.bering.bhoa.app` derrière mot de passe, `deploy/portail/`) ; jamais en prod. Il rend ce que NOUS croyons que Meta

@@ -124,3 +124,31 @@ directrice technique, cofondatrice » — l'accord avec « cette personne » dev
 **Décision** : en français, jamais de métier accordé avec « cette personne » ; un verbe
 (« dirige la technique de… ») ou un titre invariable (CTO).
 **Tests** : banc `test_classement` (gains creux).
+
+## 2026-12-22 — Rester large : la mémoire s'adapte à la personne
+
+**Constat (Alexandre, compte d'essai).** À « je veux tester ici aussi », BeRing demandait « quel
+est votre rôle et le nom de votre entreprise ? ». Quelqu'un qui ne travaille plus, mais a une
+longue expérience, n'a rien à répondre. Le profil n'avait que les cases d'un dirigeant en
+activité, et l'accueil enchaînait six questions fixes sans creuser aucune réponse.
+
+**Décision.**
+- `member_profiles.situation` (vocabulaire fermé, `textes.SITUATIONS`) : dirige, à son compte,
+  salarié, investit, ne travaille plus, entre deux projets. Déduite, jamais présumée.
+- `member_profiles.details` (chiffré) : des faits par rubrique (`prompts/rubriques.py`). Tout
+  fait utile se range quelle que soit la situation ; `GUIDES` dit, pour chacune, quoi chercher.
+  Une rubrique corrigée par le membre est remplacée ; sinon les faits s'ajoutent.
+- **Creuser puis avancer** : l'analyse rend `approfondir`, une question accrochée à ce que le
+  membre vient de dire, ou « » quand on en sait assez. Le CODE plafonne : 2 relances par sujet,
+  6 sur l'accueil (`relance_possible`, marques « role+1 » dans `asked_fields`).
+- L'ordre et la formulation des questions suivent la situation (`ORDRES`, `QUESTION_SELON`) : à
+  qui ne travaille plus, ce qu'il aimerait partager avant ce qu'il cherche.
+- L'appel, son compte rendu, la mémoire résumée, le point de la semaine et les propositions
+  spontanées suivent la même règle. Le modèle d'accueil parle aussi des « personnes d'expérience ».
+
+**Anonymat.** « Ancien patron de X » dit qui c'est : les organisations passées ont leur rubrique,
+entrent dans `identifiants`, et tout fait qui les cite sort de la fiche anonyme.
+**Jamais gardé** : santé, famille, opinions, religion, finances privées, noms de personnes.
+
+Tests : `test_creuser_puis_passer_a_la_suite`, `test_les_details_s_ajoutent_et_ne_trahissent_pas` ;
+banc : `test_accueil_adapte` (un modèle joue la personne), cas `retraite_fr`.

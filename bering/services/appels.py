@@ -230,7 +230,7 @@ async def dossier(session: AsyncSession, appel: Call) -> Dossier:
     resume = profil.resume(p, m, "fr")
     lignes.append("Son profil (ce que BeRing a retenu) :\n" + (resume or "(presque vide)"))
     if p.projects:
-        lignes.append("Ses projets et l'histoire de son entreprise :\n"
+        lignes.append("Ses projets et ce qui l'occupe :\n"
                       + citer(p.projects, "projets décrits par le membre", 1500))
     if p.memory:
         lignes.append("Ce qu'elle a raconté sur WhatsApp (mémoire résumée par BeRing) :\n"
@@ -722,8 +722,7 @@ async def clore(ctx: Contexte, payload: dict[str, Any]) -> None:
         appel.summarized_at = maintenant()
         p = await profil.obtenir(session, membre_id)
         changes = profil.appliquer(p, m, r.data.get("faits") or {}, ProfileSource.AI)
-        if set(changes) & {"role", "sector", "region", "offers", "needs", "projects",
-                           "company_size", "stage"}:
+        if set(changes) & profil.CHAMPS_MATCHING:
             await taches.plonger(session, membre_id)
         for rencontre in r.data.get("rencontres") or []:
             await _ranger_retour(session, d, membre_id, rencontre)
@@ -739,7 +738,7 @@ def _envoyer_resume(session: AsyncSession, m: Member, p: MemberProfile) -> bool:
     Après l'appel d'onboarding (§ 4.3), le résumé du profil part sur WhatsApp,
     avec le bouton pour le confirmer : une fois, comme à l'accueil en texte.
     """
-    if p.summary_sent_at is not None or not p.role:
+    if p.summary_sent_at is not None or not (p.role or p.situation):
         return False
     langue = membres.langue(m)
     p.summary_sent_at = maintenant()

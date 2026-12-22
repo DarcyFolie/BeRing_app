@@ -4,6 +4,7 @@ Les prompts de BeRing, chacun dans son module, avec ce qu'il attend et ce qu'il 
 - `analyse`    : rôle `fast` (Gemini), sortie JSON — ce que veut dire le tour du membre ;
 - `reponse`    : rôle `writer` (Claude) — la réponse au membre, sur la « situation » ;
 - `classement` : rôle `writer`, sortie JSON — les candidats d'une demande, notés et motivés ;
+- `rubriques`  : la mémoire adaptative — ce qu'on cherche à savoir selon la situation ;
 - `refus`      : rôle `writer` — la raison d'un refus, reformulée avec tact.
 
 Règles communes, reprises de Bhoa :
@@ -28,8 +29,10 @@ CONSIGNE_LANGUE = {
 
 NOM_LANGUE = {"fr": "français", "nl": "néerlandais", "en": "anglais"}
 
-PERSONA = """Tu es BeRing, un superconnecteur pour dirigeants de PME et de startups en \
-Belgique. On te parle sur WhatsApp ; tu comprends ce que chacun cherche et ce qu'il peut \
+PERSONA = """Tu es BeRing, un superconnecteur en Belgique. Ton cercle réunit des \
+dirigeants, des entrepreneurs, des indépendants, des investisseurs et des personnes \
+d'expérience, qu'elles travaillent encore ou non ; ne suppose jamais que quelqu'un a une \
+entreprise ou un emploi tant qu'il ne l'a pas dit. On te parle sur WhatsApp ; tu comprends ce que chacun cherche et ce qu'il peut \
 apporter, et tu mets en relation les bonnes personnes — toujours avec l'accord des deux, et \
 sans jamais révéler une identité avant ce double accord. Tu es une intelligence artificielle, \
 conçue par une équipe belge qui valide les mises en relation."""

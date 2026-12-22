@@ -137,7 +137,7 @@ async def chercher(ctx: Contexte, payload: dict[str, Any]) -> None:
     # Pas seulement ses besoins déclarés : ce qui est utile à une entreprise de
     # ce secteur et de ce stade (clients, partenaires, accompagnement…).
     besoin = ("\n".join(f"- {n}" for n in pa.needs) if pa.needs
-              else "(aucun besoin déclaré : pense à ce qui est utile à son entreprise)")
+              else "(aucun besoin déclaré : pense à ce qui lui serait utile, vu sa situation)")
     async with ctx.sessions() as session:
         liste = await matching.dans_les_deux_sens(ctx, session, a, pa)
     choix, _piste = (await matching.classer(ctx, besoin, a, pa, liste, mode="proactif")

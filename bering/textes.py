@@ -58,7 +58,37 @@ STADES: dict[str, dict[str, str]] = {
     "transmission": {"fr": "en transmission ou cession", "nl": "in overdracht", "en": "in transfer or sale"},
 }
 
-VOCABULAIRES = {"secteur": SECTEURS, "taille": TAILLES, "region": REGIONS, "stade": STADES}
+# Où la personne en est : cela décide de ce qu'on lui demande (`prompts/rubriques.py`).
+SITUATIONS: dict[str, dict[str, str]] = {
+    "dirigeant": {"fr": "dirige ou crée une entreprise", "nl": "leidt of start een bedrijf", "en": "runs or is starting a company"},
+    "independant": {"fr": "travaille à son compte", "nl": "werkt als zelfstandige", "en": "self-employed"},
+    "salarie": {"fr": "travaille dans une organisation", "nl": "werkt in een organisatie", "en": "works in an organisation"},
+    "investisseur": {"fr": "investit", "nl": "investeert", "en": "invests"},
+    "experience": {"fr": "ne travaille plus, avec une expérience à partager", "nl": "werkt niet meer, met ervaring om te delen", "en": "no longer working, with experience to share"},
+    "transition": {"fr": "entre deux projets", "nl": "tussen twee projecten", "en": "between two projects"},
+}
+
+VOCABULAIRES = {"secteur": SECTEURS, "taille": TAILLES, "region": REGIONS, "stade": STADES,
+                "situation": SITUATIONS}
+
+# Les rubriques de la mémoire détaillée, telles que le membre les lit dans son résumé.
+RUBRIQUES: dict[str, dict[str, str]] = {
+    "parcours": {"fr": "Parcours", "nl": "Loopbaan", "en": "Background"},
+    "organisations": {"fr": "Organisations", "nl": "Organisaties", "en": "Organisations"},
+    "expertises": {"fr": "Expertises", "nl": "Expertise", "en": "Expertise"},
+    "secteurs_connus": {"fr": "Secteurs et marchés connus", "nl": "Gekende sectoren en markten", "en": "Sectors and markets known"},
+    "realisations": {"fr": "Réalisations", "nl": "Verwezenlijkingen", "en": "Achievements"},
+    "reseau": {"fr": "Réseau", "nl": "Netwerk", "en": "Network"},
+    "activite": {"fr": "Activité", "nl": "Activiteit", "en": "Business"},
+    "equipe": {"fr": "Équipe", "nl": "Team", "en": "Team"},
+    "defis": {"fr": "Défis", "nl": "Uitdagingen", "en": "Challenges"},
+    "criteres": {"fr": "Critères d'investissement", "nl": "Investeringscriteria", "en": "Investment criteria"},
+    "transmission": {"fr": "Envie de transmettre", "nl": "Wat u wilt doorgeven", "en": "What you'd like to pass on"},
+    "disponibilite": {"fr": "Disponibilité", "nl": "Beschikbaarheid", "en": "Availability"},
+    "motivations": {"fr": "Motivations", "nl": "Drijfveren", "en": "Motivations"},
+    "preferences": {"fr": "Préférences", "nl": "Voorkeuren", "en": "Preferences"},
+    "autre": {"fr": "À savoir aussi", "nl": "Ook goed om te weten", "en": "Also good to know"},
+}
 
 
 def libelle(vocabulaire: str, cle: str | None, langue: str) -> str | None:
@@ -420,24 +450,25 @@ TEXTES: dict[str, dict[str, str]] = {
     # comme corps du message : jamais un libellé interne. {prenom} = {{1}}.
     "modele_accueil": {
         "fr": "Bonjour {prenom} 👋 Bienvenue chez BeRing !\n\n"
-              "BeRing met en relation les dirigeants de PME et de startups en Belgique. Dites-moi "
-              "ce que vous cherchez (un client, un investisseur, un expert, un associé…) et je "
-              "trouve dans le cercle la personne qui peut vous aider. Personne n'est "
-              "présenté sans l'accord des deux.\n\n"
+              "BeRing met en relation des dirigeants, des entrepreneurs et des personnes "
+              "d'expérience en Belgique. Dites-moi ce que vous cherchez (un client, un "
+              "investisseur, un expert, un associé…) ou ce que vous aimeriez partager, et je "
+              "trouve dans le cercle la bonne personne. Personne n'est présenté sans l'accord "
+              "des deux.\n\n"
               "Tout se passe ici, sur WhatsApp, et par de courts appels avec moi.\n\n"
               "👉 Pour activer votre accès, répondez simplement à ce message.",
         "nl": "Hallo {prenom} 👋 Welkom bij BeRing!\n\n"
-              "BeRing brengt bedrijfsleiders van kmo's en startups in België met elkaar in "
-              "contact. Vertel me wat u zoekt (een klant, een investeerder, een expert, een "
-              "vennoot…) en ik vind in de kring de persoon die u kan helpen. Niemand wordt "
-              "voorgesteld zonder het akkoord van beiden.\n\n"
+              "BeRing brengt bedrijfsleiders, ondernemers en mensen met ervaring in België met "
+              "elkaar in contact. Vertel me wat u zoekt (een klant, een investeerder, een "
+              "expert, een vennoot…) of wat u graag wilt delen, en ik vind in de kring de "
+              "juiste persoon. Niemand wordt voorgesteld zonder het akkoord van beiden.\n\n"
               "Alles verloopt hier, via WhatsApp, en via korte gesprekken met mij.\n\n"
               "👉 Antwoord gewoon op dit bericht om uw toegang te activeren.",
         "en": "Hello {prenom} 👋 Welcome to BeRing!\n\n"
-              "BeRing connects the leaders of SMEs and startups in Belgium. Tell me what you're "
-              "looking for (a client, an investor, an expert, a partner…) and I'll find the "
-              "person in the circle who can help you. Nobody is introduced without both "
-              "people's agreement.\n\n"
+              "BeRing connects business leaders, entrepreneurs and people with experience in "
+              "Belgium. Tell me what you're looking for (a client, an investor, an expert, a "
+              "partner…) or what you'd like to share, and I'll find the right person in the "
+              "circle. Nobody is introduced without both people's agreement.\n\n"
               "Everything happens here, on WhatsApp, and in short calls with me.\n\n"
               "👉 To activate your access, simply reply to this message.",
     },
@@ -455,22 +486,22 @@ TEXTES: dict[str, dict[str, str]] = {
               "short call with me. I'm sending you the link.",
     },
     "bienvenue": {
-        "fr": "Merci ! Pour bien vous connaître : quel est votre rôle, dans quelle entreprise, "
-              "et que cherchez-vous en ce moment ?",
-        "nl": "Bedankt! Om u goed te leren kennen: wat is uw rol, in welk bedrijf, en wat "
-              "zoekt u op dit moment?",
-        "en": "Thank you! To get to know you: what's your role, at which company, and what "
-              "are you looking for right now?",
+        "fr": "Merci ! Pour bien vous connaître : que faites-vous, ou qu'avez-vous fait "
+              "jusqu'ici, et qu'est-ce qui vous amène ?",
+        "nl": "Bedankt! Om u goed te leren kennen: wat doet u, of wat hebt u tot nu toe "
+              "gedaan, en wat brengt u hier?",
+        "en": "Thank you! To get to know you: what do you do, or what have you done so far, "
+              "and what brings you here?",
     },
     "q_role": {
-        "fr": "Quel est votre rôle, et dans quelle entreprise ?",
-        "nl": "Wat is uw rol, en in welk bedrijf?",
-        "en": "What's your role, and at which company?",
+        "fr": "Parlez-moi de vous : que faites-vous, ou qu'avez-vous fait jusqu'ici ?",
+        "nl": "Vertel eens over uzelf: wat doet u, of wat hebt u tot nu toe gedaan?",
+        "en": "Tell me about yourself: what do you do, or what have you done so far?",
     },
     "q_sector": {
-        "fr": "Dans quel secteur travaillez-vous ?",
-        "nl": "In welke sector bent u actief?",
-        "en": "Which sector do you work in?",
+        "fr": "Quel secteur connaissez-vous le mieux ?",
+        "nl": "Welke sector kent u het best?",
+        "en": "Which sector do you know best?",
     },
     "q_region": {
         "fr": "Où êtes-vous basé : Bruxelles, Wallonie, Flandre ?",
@@ -478,16 +509,17 @@ TEXTES: dict[str, dict[str, str]] = {
         "en": "Where are you based: Brussels, Flanders, Wallonia?",
     },
     "q_projects": {
-        "fr": "Qu'est-ce qui vous occupe en ce moment : un projet, un défi ?",
-        "nl": "Waar bent u momenteel mee bezig: een project, een uitdaging?",
-        "en": "What's keeping you busy right now: a project, a challenge?",
+        "fr": "Qu'est-ce qui vous occupe en ce moment : un projet, une envie, un défi ?",
+        "nl": "Waar bent u momenteel mee bezig: een project, een idee, een uitdaging?",
+        "en": "What's keeping you busy right now: a project, an idea, a challenge?",
     },
     "q_needs": {
-        "fr": "Et qu'est-ce qui vous manque aujourd'hui pour avancer : une compétence, un "
-              "contact, un conseil ?",
-        "nl": "En wat ontbreekt er vandaag om vooruit te gaan: een vaardigheid, een contact, "
-              "advies?",
-        "en": "And what are you missing today to move forward: a skill, a contact, some advice?",
+        "fr": "Et qui aimeriez-vous rencontrer : quelqu'un qui vous aide à avancer, ou "
+              "quelqu'un à qui vous seriez utile ?",
+        "nl": "En wie zou u graag ontmoeten: iemand die u vooruithelpt, of iemand voor wie u "
+              "iets kunt betekenen?",
+        "en": "And who would you like to meet: someone who helps you move forward, or someone "
+              "you could help?",
     },
     "q_offers": {
         "fr": "Et vous, qu'aimeriez-vous apporter aux autres membres : une expertise, un "
@@ -562,6 +594,7 @@ TEXTES: dict[str, dict[str, str]] = {
 # Les libellés du résumé de profil et de la fiche.
 CHAMPS: dict[str, dict[str, str]] = {
     "role": {"fr": "Rôle", "nl": "Rol", "en": "Role"},
+    "situation": {"fr": "Situation", "nl": "Situatie", "en": "Situation"},
     "entreprise": {"fr": "Entreprise", "nl": "Bedrijf", "en": "Company"},
     "secteur": {"fr": "Secteur", "nl": "Sector", "en": "Sector"},
     "taille": {"fr": "Taille", "nl": "Grootte", "en": "Size"},

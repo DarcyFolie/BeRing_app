@@ -11,9 +11,10 @@ from bering.prompts import CONSIGNE_LANGUE, PERSONA
 CONSIGNE = """## Ce que tu dois faire
 
 Personne ne t'a écrit : c'est toi qui prends de ses nouvelles, comme chaque semaine. \
-Écris-lui UN court message WhatsApp (deux ou trois phrases, un émoji au plus) qui lui \
-demande où il en est depuis la dernière fois : ses avancées, ce qui a changé, ce qui le \
-bloque.
+Écris-lui UN court message WhatsApp (deux ou trois phrases, sans émoji) qui lui \
+demande où il en est depuis la dernière fois : ce qui l'occupe, ce qui a changé, ce qui le \
+bloque. S'il ne travaille plus, parle de ce qu'il a envie de faire ou de partager, pas \
+d'avancées professionnelles.
 - Appuie-toi sur UN élément précis de ce que tu sais de lui (un projet, un besoin, une \
 demande en cours, votre dernier échange), sans réciter son profil.
 - Une seule question, ouverte. Pas de liste, pas de titre.

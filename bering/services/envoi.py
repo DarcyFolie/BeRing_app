@@ -67,7 +67,9 @@ def decouper(texte: str, longueur: int = LONGUEUR_MAX) -> list[str]:
         return [texte]
     morceaux: list[str] = []
     while len(texte) > longueur:
-        coupe = max(texte.rfind(sep, 0, longueur) for sep in ("\n\n", "\n", ". ", " "))
+        # La plus belle coupe qui ne laisse pas un morceau trop court ; à défaut, la dernière.
+        coupes = [texte.rfind(sep, 0, longueur) for sep in ("\n\n", "\n", ". ", " ")]
+        coupe = next((c for c in coupes if c >= longueur // 2), max(coupes))
         if coupe <= 0:
             coupe = longueur
         morceaux.append(texte[:coupe].strip())

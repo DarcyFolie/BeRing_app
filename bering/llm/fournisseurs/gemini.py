@@ -32,8 +32,14 @@ CODES_SECOURS = {404, 429, 500, 502, 503, 504}
 FINS_REFUS = {"SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION"}
 
 
+# Au-delà, le principal est engorgé : 70 s sans réponse le 2026-12-22, quand le secours
+# répondait en 3 s. Un tour ordinaire prend 4 s.
+PATIENCE_S = 12.0
+
+
 class Gemini:
     nom = "gemini"
+    patience = PATIENCE_S
 
     def __init__(self, client: Any, modele_par_defaut: str, secours: str | None,
                  client_vecteurs: Any = None):
@@ -66,11 +72,40 @@ class Gemini:
                    vecteurs)
 
     async def complete(self, modele: str, demande: LLMRequest) -> LLMResult:
-        resultat, code = await self._appel(modele, demande)
-        if code in CODES_SECOURS and self.secours and self.secours != modele:
-            logger.warning("[Gemini] %s indisponible (%s) : bascule sur %s.", modele, code, self.secours)
-            resultat, _ = await self._appel(self.secours, demande)
-        return resultat
+        """
+        Le principal ; le secours s'il échoue, ou, s'il TARDE, en parallèle :
+        la première bonne réponse gagne, l'autre appel est abandonné.
+        """
+        if not self.secours or self.secours == modele:
+            return (await self._appel(modele, demande))[0]
+        principal = asyncio.create_task(self._appel(modele, demande))
+        appels = {principal}
+        try:
+            await asyncio.wait(appels, timeout=self.patience)
+            if principal.done():
+                resultat, code = principal.result()
+                if code not in CODES_SECOURS:
+                    return resultat
+                logger.warning("[Gemini] %s indisponible (%s) : bascule sur %s.", modele, code,
+                               self.secours)
+                return (await self._appel(self.secours, demande))[0]
+            logger.warning("[Gemini] %s tarde (%s s) : %s part aussi.", modele, self.patience,
+                           self.secours)
+            appels.add(asyncio.create_task(self._appel(self.secours, demande)))
+            en_attente = set(appels)
+            resultat = None
+            while en_attente:
+                finis, en_attente = await asyncio.wait(en_attente,
+                                                       return_when=asyncio.FIRST_COMPLETED)
+                for tache in finis:
+                    resultat = tache.result()[0]
+                    if resultat.ok:
+                        return resultat
+            assert resultat is not None
+            return resultat
+        finally:
+            for tache in appels:
+                tache.cancel()
 
     async def _appel(self, modele: str, demande: LLMRequest) -> tuple[LLMResult, int | None]:
         contenus = [

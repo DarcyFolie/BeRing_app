@@ -83,3 +83,12 @@ côté console Google, à l'équipe.
 crédit Google, Claude serait facturé à part. Les limites de sortie des rédactions passent à
 8000 jetons (réponse, point de la semaine) et 6000 (relais d'un refus) : Gemini compte sa
 réflexion dans la limite, un message tronqué tomberait sur le texte fixe.
+
+## 2026-12-22 — Gemini engorgé : le secours part en parallèle
+
+`gemini-3.8-flash` (point `eu`) a cessé de répondre à temps : 30 à 67 s par appel, puis rien en
+70 s, depuis la machine de dev comme depuis le serveur ; `gemini-3.5-flash`, même point : 3 s. Le
+secours ne partait que sur une ERREUR, donc après le délai de 120 s. Désormais il part aussi après
+`PATIENCE_S` (12 s, contre 4 s pour un tour ordinaire) ; la première bonne réponse gagne, l'autre
+appel est abandonné (Google peut le facturer ; `llm_calls` ne compte que le gagnant).
+Test : `tests/test_gemini_secours.py`.

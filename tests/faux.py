@@ -22,17 +22,19 @@ Regle = Callable[[LLMRequest], Any]
 
 def analyse(*intentions: str, faits: dict | None = None, demande: dict | None = None,
             proposition: dict | None = None, raison_refus: str = "",
-            expert_probable: bool = False) -> dict[str, Any]:
+            expert_probable: bool = False, approfondir: str = "") -> dict[str, Any]:
     """Une sortie d'analyse COMPLÈTE (tous les champs du schéma), avec ce qu'on précise."""
     base_faits = {"prenom": "", "nom": "", "role": "", "entreprise": "", "secteur": "inconnu",
                   "taille": "inconnu", "region": "inconnu", "stade": "inconnu", "projets": "",
-                  "besoins": [], "apports": [], "langues": []}
+                  "besoins": [], "apports": [], "langues": [], "situation": "inconnu",
+                  "details": []}
     base_demande = {"texte": "", "assez_precise": False, "question": "", "massive": False}
     return {"intentions": list(intentions) or ["salutation"],
             "faits": base_faits | (faits or {}),
             "demande": base_demande | (demande or {}),
             "proposition": {"code": "", "decision": "aucune"} | (proposition or {}),
-            "raison_refus": raison_refus, "expert_probable": expert_probable}
+            "raison_refus": raison_refus, "expert_probable": expert_probable,
+            "approfondir": approfondir}
 
 
 def dernier(demande: LLMRequest) -> str:
