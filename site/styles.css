@@ -651,18 +651,20 @@ details p{padding:0 0 24px;color:var(--encre2);max-width:44rem}
 .sec-fin .btn{display:flex;width:fit-content;margin:26px auto 0}
 
 /* La page d'inscription (rejoindre.html) */
-/* Le bouton se voit sans défiler sur un ordinateur portable : rien de trop autour du
-   formulaire, et le pied (104 px) tient dans l'écran quand il est haut. */
-.sec-page{min-height:calc(100vh - 104px);padding:92px 0 32px}
-.sec-page .form{padding:24px 28px}
-.sec-page .champs{gap:12px 16px}
-.sec-page .champs input{margin-top:5px;padding:10px 14px}
-.sec-page fieldset{margin-top:18px}
-.sec-page .langue label{padding:9px 10px}
-.sec-page .accords label{margin-top:9px;line-height:1.4}
-.sec-page .petit{margin-top:10px}
-.sec-page .form .btn{margin-top:16px}
-.sec-page .suite{margin-top:36px}
+/* Tout l'écran est à la page : le pied n'apparaît qu'en défilant, et le bouton se voit
+   sans défiler dès 720 px de haut. `--air` : la hauteur en plus s'ajoute aux espaces. */
+.sec-page{--air:clamp(0px,(100vh - 720px)/14,13px);min-height:100vh;min-height:100svh;box-sizing:border-box;
+  padding:92px 0 24px;display:flex;flex-direction:column;justify-content:center}
+.sec-page > .in{width:100%;box-sizing:border-box}
+.sec-page .form{padding:calc(24px + var(--air)) calc(28px + var(--air))}
+.sec-page .champs{gap:calc(12px + var(--air)*.6) 16px}
+.sec-page .champs input{margin-top:5px;padding:calc(10px + var(--air)*.2) 14px}
+.sec-page fieldset{margin-top:calc(18px + var(--air))}
+.sec-page .langue label{padding:calc(9px + var(--air)*.2) 10px}
+.sec-page .accords label{margin-top:calc(9px + var(--air)*.35);line-height:1.4}
+.sec-page .petit{margin-top:calc(10px + var(--air)*.4)}
+.sec-page .form .btn{margin-top:calc(16px + var(--air)*.8)}
+.sec-page .suite{margin-top:calc(36px + var(--air)*1.5)}
 .rej-texte h1{font-size:var(--h2);line-height:1.06;letter-spacing:-.035em}
 .retour{display:flex;width:fit-content;align-items:center;gap:10px;margin-bottom:24px;color:var(--encre2);text-decoration:none;font:500 .9rem/1 var(--sans)}
 .retour:hover{color:var(--encre)}
@@ -778,7 +780,7 @@ details p{padding:0 0 24px;color:var(--encre2);max-width:44rem}
   .voies{grid-template-columns:1fr;gap:10px}
   .voies-ou{justify-self:center}
   .sec{padding:64px 0}
-  .sec-page{padding:84px 0 28px}
+  .sec-page{--air:0px;padding:84px 0 28px}
   .sec-page .form{padding:20px 18px}
   /* Le cercle : sur téléphone, les deux points gardent leur titre seul. */
   .cercle-chiffre{padding:20px 20px}
