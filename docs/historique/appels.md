@@ -196,3 +196,10 @@ complète (toujours plafonné par le code).
 
 Tests : `test_annoncer_la_suite_enchaine_sans_attendre`, `test_on_ne_raccroche_pas_sur_une_question`,
 `test_les_formules_d_au_revoir`. Page de fin vérifiée au navigateur avec une fausse ligne.
+
+## 2026-12-22 — Plus de sous-titres ; des messages entiers dans le panneau
+
+**Décision (Alexandre).** Le texte qui défile sous la voix distrait : les sous-titres et leur bouton
+sont retirés, et le robot reprend le centre. Le panneau de droite garde les messages, affichés
+ENTIERS : le serveur annonce la fin d'un tour (`{"t": "tour"}`) et la page attend, pour BeRing, que
+la voix l'ait dit (le texte arrive avant le son).

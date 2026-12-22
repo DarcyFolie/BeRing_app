@@ -2,8 +2,8 @@
 `GET /appel/{code}` — la salle d'appel, comme un vrai appel (Meet, Teams) :
 une salle d'attente (votre aperçu, micro et caméra), puis l'écran d'appel —
 BeRing en grand, votre vignette en bas à droite (caméra, ou vos initiales),
-les sous-titres en direct, une barre de boutons (micro, caméra, sous-titres,
-messages, raccrocher) — et un écran de fin.
+une barre de boutons (micro, caméra, messages, raccrocher) et, dans un panneau,
+les messages une fois dits — puis un écran de fin.
 `WS /appel/{code}/ws` — la ligne : du PCM 16 kHz monte, du PCM 24 kHz descend,
 et quelques messages JSON (partie, texte, fin ; `ecrit` et `raccrocher` montent).
 
@@ -50,7 +50,7 @@ TEXTES = {
            "ecoute": "vous écoute", "parle": "parle", "vous": "Vous",
            "raccrocher": "Raccrocher", "micro_off": "Couper le micro",
            "micro_on": "Réactiver le micro", "camera_on": "Activer la caméra",
-           "camera_off": "Désactiver la caméra", "soustitres": "Sous-titres",
+           "camera_off": "Désactiver la caméra",
            "messages": "Messages et transcription", "fermer": "Fermer",
            "ecrire": "Écrire à BeRing…", "envoyer": "Envoyer",
            "vide": "La transcription de l'appel s'affiche ici. Vous pouvez aussi écrire à "
@@ -77,7 +77,7 @@ TEXTES = {
            "ecoute": "luistert", "parle": "spreekt", "vous": "U",
            "raccrocher": "Ophangen", "micro_off": "Microfoon uitzetten",
            "micro_on": "Microfoon aanzetten", "camera_on": "Camera aanzetten",
-           "camera_off": "Camera uitzetten", "soustitres": "Ondertitels",
+           "camera_off": "Camera uitzetten",
            "messages": "Berichten en transcriptie", "fermer": "Sluiten",
            "ecrire": "Schrijf aan BeRing…", "envoyer": "Versturen",
            "vide": "De transcriptie van het gesprek verschijnt hier. U kunt BeRing ook "
@@ -103,7 +103,7 @@ TEXTES = {
            "ecoute": "is listening", "parle": "is speaking", "vous": "You",
            "raccrocher": "Hang up", "micro_off": "Mute microphone",
            "micro_on": "Unmute microphone", "camera_on": "Turn camera on",
-           "camera_off": "Turn camera off", "soustitres": "Captions",
+           "camera_off": "Turn camera off",
            "messages": "Messages and transcript", "fermer": "Close",
            "ecrire": "Write to BeRing…", "envoyer": "Send",
            "vide": "The call transcript appears here. You can also write to BeRing if you "
@@ -136,8 +136,6 @@ ICONES = {
                    '"/></svg>',
     "camera_off": _I + '<path d="M16 16v1a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h1M10 '
                        '6h5a1 1 0 0 1 1 1v3l5-3v10M3 3l18 18"/></svg>',
-    "cc": _I + '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 10.5a2 2 0 1 0 0 '
-               '3M16 10.5a2 2 0 1 0 0 3"/></svg>',
     "messages": _I + '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>',
     "raccrocher": ('<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">'
                    '<path d="M12 9c-2.7 0-5.2.6-7.4 1.8-.6.3-.9 1-.8 1.7l.4 2.1c.1.7.8 1.1 1.5 '
@@ -223,7 +221,6 @@ def _salle(langue: str, initiales: str, prenom: str) -> str:
         '<div class="scene"><div class="tuile principale" id="principale">'
         f'{ROBOT}<span class="nom-tuile">BeRing <span class="activite" id="activite">'
         f'{escape(x["connexion"])}</span></span>'
-        '<div class="soustitres" id="soustitres" hidden></div>'
         '<div class="muet-bandeau" id="muet-bandeau" hidden>'
         f'{ICONES["micro_off"]} <span data-t="muet">{escape(x["muet"])}</span></div>'
         '<div class="avis" id="avis" role="status" hidden></div>'
@@ -241,7 +238,6 @@ def _salle(langue: str, initiales: str, prenom: str) -> str:
         '<footer class="barre">'
         f'{_bouton("micro", "micro", x, "micro_off")}'
         f'{_bouton("camera", "camera_off", x, "camera_on", "eteint")}'
-        f'{_bouton("cc", "cc", x, "soustitres", "actif")}'
         f'{_bouton("bulle", "messages", x, "messages")}'
         f'<button type="button" class="raccrocher" id="raccrocher" data-titre="raccrocher" '
         f'title="{escape(x["raccrocher"])}" aria-label="{escape(x["raccrocher"])}">'

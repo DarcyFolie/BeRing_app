@@ -1,6 +1,6 @@
 /* La salle d'appel, comme un vrai appel : salle d'attente (aperçu, micro,
    caméra), puis l'appel (BeRing en grand, votre vignette en bas à droite,
-   sous-titres en direct, messages écrits, raccrocher), puis la fin.
+   messages dans un panneau, raccrocher), puis la fin.
 
    Le micro monte (PCM 16 kHz) ; la voix de BeRing descend (PCM 24 kHz). La
    caméra ne sert qu'à votre vignette : rien n'en part. Les textes viennent du
@@ -18,7 +18,6 @@
 
   const parties = document.querySelectorAll("#parties li");
   const fil = $("fil");
-  const soustitres = $("soustitres");
   const video = $("video");
 
   let ws = null;
@@ -34,11 +33,9 @@
   let cloture = null;                      // la fin est décidée : on attend la dernière phrase
   let muet = false;
   let camera = false;
-  let cc = true;
   let debut = 0;
   let minuteur = null;
-  let ligne = null;                        // la ligne de transcription en cours
-  let quiLigne = null;
+  let enTrain = { qui: null, texte: "" };  // le message qui se dit, pas encore affiché
   let choisie = null;                      // la langue choisie ici (sinon, celle du membre)
 
   // ── La langue de l'écran ──────────────────────────────────────────────────
@@ -166,34 +163,45 @@
     prochain = 0;
   }
 
-  // ── La transcription en direct (sous-titres + panneau) ────────────────────
-  function nom(qui) { return qui === "membre" ? T.vous : "BeRing"; }
+  // ── Les messages (panneau) : un message s'affiche ENTIER, une fois dit ────
+  // Le texte de BeRing arrive plus vite que sa voix ne se joue : on attend qu'il l'ait dit.
+  let dits = [];                           // les messages finis que la voix n'a pas encore dits
 
-  function ecrire(qui, morceau, ecrit) {
+  function afficher(qui, texte, ecrit) {
     const vide = fil.querySelector(".vide");
     if (vide) vide.remove();
-    if (ecrit || qui !== quiLigne || !ligne) {
-      ligne = document.createElement("p");
-      ligne.className = qui + (ecrit ? " ecrit" : "");
-      const b = document.createElement("b");
-      b.textContent = nom(qui);
-      ligne.appendChild(b);
-      ligne.appendChild(document.createElement("span"));
-      fil.appendChild(ligne);
-      quiLigne = ecrit ? null : qui;
-    }
-    const corps = ligne.lastChild;
-    corps.textContent += morceau;
-    fil.scrollTop = fil.scrollHeight;
-    // Les sous-titres : la phrase en cours, ses derniers mots.
-    const texte = corps.textContent.trim();
-    soustitres.className = "soustitres " + qui;
-    soustitres.innerHTML = "";
+    const p = document.createElement("p");
+    p.className = qui + (ecrit ? " ecrit" : "");
     const b = document.createElement("b");
-    b.textContent = nom(qui);
-    soustitres.appendChild(b);
-    soustitres.appendChild(document.createTextNode(texte.length > 180 ? "…" + texte.slice(-180) : texte));
-    soustitres.hidden = !cc;
+    b.textContent = qui === "membre" ? T.vous : "BeRing";
+    const corps = document.createElement("span");
+    corps.textContent = texte;
+    p.append(b, corps);
+    fil.appendChild(p);
+    fil.scrollTop = fil.scrollHeight;
+  }
+  function afficherDits() {                // tout de suite : l'autre a pris la parole
+    dits.forEach(function (d) { clearTimeout(d.attente); afficher(d.qui, d.texte); });
+    dits = [];
+  }
+  function finirMessage() {
+    const texte = enTrain.texte.trim(), qui = enTrain.qui;
+    enTrain = { qui: null, texte: "" };
+    if (!texte) return;
+    const reste = qui === "bering" && audio && enCours.length ? prochain - audio.currentTime : 0;
+    if (reste <= 0) { afficherDits(); afficher(qui, texte); return; }
+    const d = { qui: qui, texte: texte };
+    d.attente = setTimeout(function () {
+      dits = dits.filter(function (x) { return x !== d; });
+      afficher(qui, texte);
+    }, reste * 1000);
+    dits.push(d);
+  }
+  function entendre(qui, morceau, ecrit) {
+    if (ecrit) { finirMessage(); afficherDits(); afficher(qui, morceau, true); return; }
+    if (qui !== enTrain.qui) finirMessage();
+    enTrain.qui = qui;
+    enTrain.texte += morceau;
   }
 
   function poserParties(n) {
@@ -270,13 +278,16 @@
         poserMicro();
         poserParties(m.partie || 1);
       } else if (m.t === "partie") {
+        finirMessage();
         poserParties(m.n);
-        quiLigne = null;
       } else if (m.t === "texte") {
-        ecrire(m.qui, m.texte, m.ecrit);
+        entendre(m.qui, m.texte, m.ecrit);
+      } else if (m.t === "tour") {
+        finirMessage();
       } else if (m.t === "interrompu") {
         couper();
-        quiLigne = null;
+        finirMessage();
+        afficherDits();
       } else if (m.t === "fin") {
         finir(T["fin_" + m.raison] || T.fin_termine, false, m.raison === "raccroche");
       }
@@ -304,6 +315,7 @@
       if (f) f.getTracks().forEach(function (p) { p.stop(); });
     });
     couper();                              // plus un mot une fois l'écran de fin affiché
+    dits.forEach(function (d) { clearTimeout(d.attente); });
     if (audio) audio.close();
     if (ws && ws.readyState === WebSocket.OPEN) ws.close();
     salle.style.setProperty("--voix-a", "0");
@@ -323,12 +335,6 @@
     $(id).addEventListener("click", function () { muet = !muet; poserMicro(); });
   });
   ["a-camera", "camera"].forEach(function (id) { $(id).addEventListener("click", basculerCamera); });
-  $("cc").addEventListener("click", function () {
-    cc = !cc;
-    $("cc").classList.toggle("actif", cc);
-    $("cc").setAttribute("aria-pressed", String(cc));
-    soustitres.hidden = !cc || !soustitres.textContent;
-  });
   function panneau(ouvert) {
     $("panneau").hidden = !ouvert;
     $("bulle").classList.toggle("actif", ouvert);
@@ -355,5 +361,4 @@
 
   poserMicro();
   poserCamera();
-  $("cc").setAttribute("aria-pressed", "true");
 })();

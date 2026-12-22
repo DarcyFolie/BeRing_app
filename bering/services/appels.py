@@ -620,6 +620,7 @@ class Seance:
                     await self.nav.json({"t": "interrompu"})
                 elif ev.genre == "fin_tour":
                     self._vider()
+                    await self.nav.json({"t": "tour"})     # la page affiche le message, entier
                     self._suivre_langue()
                     if self._adieu_repondu():
                         return "termine"

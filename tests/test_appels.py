@@ -240,7 +240,7 @@ async def test_la_salle_s_ouvre_avec_son_code_et_dans_la_langue_du_membre(ctx, c
     assert "microphone=(self)" in r.headers["permissions-policy"]
     # Comme un vrai appel : vos initiales quand la caméra est coupée, les boutons d'un appel.
     assert 'id="initiales">CL<' in r.text
-    for bouton in ('id="micro"', 'id="camera"', 'id="cc"', 'id="bulle"', 'id="raccrocher"'):
+    for bouton in ('id="micro"', 'id="camera"', 'id="bulle"', 'id="raccrocher"'):
         assert bouton in r.text
     # Aucun script en ligne : seulement le bloc de textes (JSON, jamais exécuté).
     assert r.text.count("<script") == 2 and 'type="application/json"' in r.text
@@ -447,6 +447,8 @@ async def test_elle_dit_au_revoir_la_salle_raccroche_sans_relancer(ctx):
     assert await asyncio.wait_for(seance.jouer(), timeout=5) == "termine"
     # BeRing l'a saluée, puis plus rien : pas de partie 2 qui relance.
     assert nav.parties() == [1] and nav.fin() == "termine"
+    # La page sait que le message est fini avant d'apprendre la fin : le dernier s'affiche.
+    assert [x["t"] for x in nav.json_recus][-3:] == ["texte", "tour", "fin"]
     appel = await _charger(ctx, appel_id)
     assert appel.status == CallStatus.DONE
     assert appel.transcript[-1] == {"partie": 1, "qui": "bering", "texte": "Bonne journée à vous !"}
