@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Active le mail à l'équipe (services/courriel) : demande les adresses et le mot
-# de passe d'application, les range dans .env.prod, relance BeRing et envoie un
-# mail d'ESSAI (personne fictive) aux destinataires. À lancer sur le serveur.
+# Active le mail à l'équipe (services/courriel), relance BeRing et envoie un mail
+# d'ESSAI (personne fictive) aux destinataires. À lancer sur le serveur :
+#   deploy/activer-mails.sh [destinataires, séparés par une virgule]
+# Le compte qui envoie n'est demandé que s'il manque dans .env.prod.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ENV=.env.prod
@@ -11,9 +12,13 @@ if [ "$(docker exec bering-db psql -U bering -d bering -tAc \
   "select count(*) from calls where status = 'en_cours' and started_at > now() - interval '20 minutes'")" != 0 ]; then
   echo "Un appel est en cours : relancez dans quelques minutes."; exit 1
 fi
-read -rp "Destinataires (séparés par une virgule) : " A
-read -rp "Compte Gmail qui envoie : " DE
-read -rsp "Mot de passe d'application (rien ne s'affiche) : " MOT; echo
+valeur() { grep -E "^$1=" "$ENV" | tail -1 | cut -d= -f2- || true; }
+A="${1:-}"; DE="$(valeur SMTP_USER)"; MOT="$(valeur SMTP_PASSWORD)"
+[ -n "$A" ] || read -rp "Destinataires (séparés par une virgule) : " A
+if [ -z "$DE" ] || [ -z "$MOT" ]; then
+  read -rp "Compte Gmail qui envoie : " DE
+  read -rsp "Mot de passe d'application (rien ne s'affiche) : " MOT; echo
+fi
 A="${A//[[:space:]]/}"; DE="${DE//[[:space:]]/}"; MOT="${MOT//[[:space:]]/}"
 [ -n "$A" ] && [ -n "$DE" ] && [ -n "$MOT" ] || { echo "Il manque une réponse : rien n'est changé."; exit 1; }
 umask 077

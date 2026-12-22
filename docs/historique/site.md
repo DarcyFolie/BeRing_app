@@ -76,3 +76,6 @@ Activer les mails : `deploy/activer-mails.sh`, sur le serveur (adresses et mot d
 Les pages s'écrivent `/rejoindre` et `/confidentialite` (`try_files … $uri.html`, et en dev
 `_SiteSansCache.lookup_path`) ; les anciennes adresses redirigent. Le formulaire est resserré : son
 bouton finit à 668 px sur ordinateur (il finissait à 855).
+
+Le compte d'envoi est celui de Bhoa (décision d'Alexandre) : changer son mot de passe
+d'application oblige à le changer dans les deux `.env`.
