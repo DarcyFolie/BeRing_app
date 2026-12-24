@@ -21,6 +21,7 @@ from bering.db.models import (
     MemberType,
     RequestStatus,
 )
+from bering.repertoire import PAR_NUMERO, SOURCES
 from bering.services import envoi, profil
 from bering.textes import t
 from tests.conftest import (
@@ -185,7 +186,7 @@ async def test_demande_floue_deux_precisions_au_plus(ctx, client):
     assert "la recherche est lancée" in s.appels("reponse_membre")[-1].system
     # La recherche est partie aussitôt ; personne dans le cercle : il le sait, franchement.
     assert [len(s.appels("classement")), (await sortants(client))[-1]["body"]] == [
-        0, t("pas_de_match", "fr", piste="")]
+        0, t("pas_de_match", "fr", renvoi="")]
 
 
 async def test_demande_sans_modele_redacteur_texte_fixe(ctx, client):
@@ -196,7 +197,7 @@ async def test_demande_sans_modele_redacteur_texte_fixe(ctx, client):
         "texte": "Cherche un avocat en droit des sociétés", "assez_precise": True}))
     await _tour(ctx, client, "Je cherche un avocat d'affaires")
     assert [m["body"] for m in await sortants(client)] == [
-        t("recherche_lancee", "fr"), t("pas_de_match", "fr", piste="")]
+        t("recherche_lancee", "fr"), t("pas_de_match", "fr", renvoi="")]
 
 
 async def test_demande_massive_refusee(ctx, client):
@@ -210,14 +211,18 @@ async def test_demande_massive_refusee(ctx, client):
     assert not s.appels("reponse_membre")
 
 
-async def test_un_expert_ne_fait_pas_de_demande(ctx, client):
+async def test_un_expert_demande_comme_tout_le_monde(ctx, client):
+    """Le cercle d'abord, puis les sources externes ; et son besoin compte pour l'équipe."""
     s = brancher(ctx)
+    s.regle("renvoi", {"region": "wallonie", "lignes": [
+        next(n for n, x in PAR_NUMERO.items() if (x.persona, x.source) == ("expert", "avocats"))]})
     await adherent(ctx, member_type=MemberType.EXPERT)
     s.regle("analyse_tour", analyse("demande", demande={
-        "texte": "Cherche un comptable", "assez_precise": True}))
-    await _tour(ctx, client, "Je cherche un comptable")
-    assert await _demandes(ctx) == []
-    assert (await sortants(client))[-1]["body"] == t("expert_pas_de_demande", "fr")
+        "texte": "Cherche un avocat", "assez_precise": True}))
+    await _tour(ctx, client, "Je cherche un avocat")
+    [d] = await _demandes(ctx)
+    assert (d.status, d.referrals) == (RequestStatus.OPEN, ["avocats"]) and d.uncovered_at
+    assert SOURCES["avocats"].url in (await sortants(client))[-1]["body"]
 
 
 async def test_trois_demandes_en_cours_au_plus(ctx, client):

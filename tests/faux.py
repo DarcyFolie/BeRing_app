@@ -58,7 +58,10 @@ class Scenario:
         self.regles: dict[str, Regle] = {
             "analyse_tour": lambda d: analyse(),
             "reponse_membre": lambda d: "Réponse rédigée.",
-            "classement": lambda d: {"classement": [], "piste": ""},
+            "classement": lambda d: {"classement": [], "immediat": False},
+            "suggestion": lambda d: {"candidat": "", "recherche": "", "message": ""},
+            "besoin": lambda d: {"profil": "autre", "libelle": "profil rare"},
+            "renvoi": lambda d: {"region": "inconnue", "lignes": []},
             "relais_refus": lambda d: "Le moment ne s'y prête pas pour cette personne.",
             "memoire": lambda d: "- Prépare une levée seed pour Verdure.",
             "nouvelles": lambda d: "Bonjour Camille ! Où en est votre levée seed ?",

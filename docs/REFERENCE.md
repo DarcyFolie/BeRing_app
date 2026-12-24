@@ -14,7 +14,7 @@ docker compose down                            # arrêter (le volume bering_pgda
 ### Tests et qualité
 
 ```bash
-docker compose exec backend python -m pytest                    # tout : 199 tests (≈ 25 s)
+docker compose exec backend python -m pytest                    # tout : 418 tests
 docker compose exec backend python -m pytest tests/test_tour.py -x
 docker compose exec backend ruff check bering migrations tests
 ```
@@ -37,6 +37,9 @@ Aucun test n'appelle Meta ni un modèle : le simulateur et un faux fournisseur l
 | `test_matching.py` | filtres stricts, langue, ordre des vecteurs, seuil, anonymat du classement, panne rejouée |
 | `test_opt_in.py` | double accord : A, validation de l'équipe, B, présentation, refus et raison relayée, délais et relance |
 | `test_admin.py` | commandes de l'équipe sur WhatsApp (sans modèle, journalisées) ; `fiche` et `stats` avec les retours ; `effacer` (confirmation, ce qui part, ce qui reste, l'autre prévenu ou recherché) |
+| `test_renvois.py` | l'autre angle, les sources externes (quand, une fois, région, priorité), les liens morts |
+| `test_suggestion.py` | la suggestion après des nouvelles ou un appel : une personne, sinon une recherche à lancer, sinon rien ; quand elle se tait ; la réponse du membre |
+| `test_besoins.py` | les besoins non couverts : notés, levés, qualifiés, la commande `besoins` |
 | `test_memoire.py` | la mémoire résumée : ce qui se plie, ce qui reste tel quel, panne, course entre deux résumés |
 | `test_inscription.py` | `POST /inscription` : validation, accords, pot de miel, plafond par IP, réponse identique (nouveau ou connu), modèle d'accueil, premier message sans seconde demande d'accord |
 | `test_retours.py` | le retour après une rencontre : un lien à chacun, la page, lien inconnu ou expiré, l'agrégat (deux retours au moins) sur la carte et au classement |
@@ -84,6 +87,7 @@ docker compose exec backend python -m bering.cli appel --tel "+32 470 12 34 56" 
 docker compose exec backend python -m bering.cli appel --tel "+32 470 12 34 56" --lien-seul # le lien, sans l'envoyer
 docker compose exec backend python -m bering.cli usage --jours 7
 docker compose exec backend python -m bering.cli file
+docker compose exec backend python -m bering.cli verifier-liens  # les 40 liens du répertoire externe
 ```
 
 ## Le simulateur WhatsApp (dev)
@@ -123,6 +127,7 @@ Chaque action est gardée dans `admin_actions`.
 | `type +32… demandeur|hybride|expert`, `pause +32…`, `reprise +32…` | |
 | `validation on|off` | valider ou non chaque proposition avant B |
 | `stats` | membres, demandes et propositions par statut ; propositions proactives ; retours |
+| `besoins [jours]` | les profils demandés que le cercle n'a pas (90 jours par défaut), les plus demandés d'abord, par région, sans nom de membre |
 | `effacer +32…` puis `effacer +32… confirmer` | efface ses données, après sa demande par email (§ 8) : voir ci-dessous |
 
 **Effacer** (`services/effacement.py`) retire ses messages (et sa boîte), son profil (mémoire et

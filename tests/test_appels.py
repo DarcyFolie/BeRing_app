@@ -812,7 +812,7 @@ async def test_le_compte_rendu_nourrit_le_profil_les_retours_et_whatsapp(ctx, cl
     assert len(scenario.appels("compte_rendu_appel")) == 1
 
 
-async def test_un_expert_n_ouvre_pas_de_demande_par_un_appel(ctx):
+async def test_un_expert_ouvre_aussi_une_demande_par_un_appel(ctx):
     scenario = brancher(ctx)
     scenario.regle("compte_rendu_appel", {"resume": "- Ok.", "faits": {}, "rencontres": [],
                                           "demandes": ["Je cherche un investisseur"]})
@@ -824,7 +824,8 @@ async def test_un_expert_n_ouvre_pas_de_demande_par_un_appel(ctx):
     await _jouer(ctx, appel_id, FauxNavigateur(), Lignes())
     await echu(ctx, appels.TACHE_CLORE)
     async with ctx.sessions() as session:
-        assert (await session.execute(select(MatchRequest))).scalars().all() == []
+        [d] = (await session.execute(select(MatchRequest))).scalars().all()
+    assert (d.body, d.source) == ("Je cherche un investisseur", "appel")
 
 
 async def test_un_appel_quitte_est_clos_apres_le_delai(ctx):

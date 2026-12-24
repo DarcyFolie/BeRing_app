@@ -49,7 +49,6 @@ from bering.db.models import (
     Member,
     MemberProfile,
     MemberStatus,
-    MemberType,
     Message,
     ProfileSource,
     RequestStatus,
@@ -754,6 +753,7 @@ async def clore(ctx: Contexte, payload: dict[str, Any]) -> None:
         for rencontre in r.data.get("rencontres") or []:
             await _ranger_retour(session, d, membre_id, rencontre)
         await _ouvrir_demandes(ctx, session, m, r.data.get("demandes") or [])
+        await taches.suggerer(session, membre_id)       # si une demande vient de partir, elle se tait
         resume_envoye = _envoyer_resume(session, m, p)
         await session.commit()
     if resume_envoye:
@@ -781,11 +781,11 @@ async def _ouvrir_demandes(ctx: Contexte, session: AsyncSession, m: Member,
     sa recherche part, comme sur WhatsApp : la voix promet « je regarde dans
     le cercle et je reviens vers vous » (essai du 2026-12-20 : sans cela, le
     besoin n'allait qu'au profil, et rien ne revenait). Mêmes limites que
-    sur WhatsApp : pas pour un expert, pas au-delà des demandes en cours.
+    sur WhatsApp : pas au-delà des demandes en cours.
     """
     from bering.services.orchestrateur import MAX_DEMANDES  # import circulaire sinon
 
-    if m.status != MemberStatus.ACTIVE or m.member_type == MemberType.EXPERT:
+    if m.status != MemberStatus.ACTIVE:
         return
     en_cours = list((await session.execute(select(MatchRequest).where(
         MatchRequest.member_id == m.id, MatchRequest.status.in_(

@@ -41,7 +41,7 @@
 |---|---|---|---|---|
 | **Demandeur** | Fondateur, dirigeant de PME | Oui | Oui | Oui (proposé, jamais obligatoire) |
 | **Hybride** | Investisseur, dirigeant expérimenté | Oui | Oui | Oui (proposé) |
-| **Expert** | Retraité, mentor, conseiller | Non | Oui | **Non** (onboarding uniquement) |
+| **Expert** | Retraité, mentor, conseiller | Oui | Oui | **Non** (onboarding uniquement) |
 
 - C'est **l'équipe qui attribue le statut Expert**. Si le système pense avoir identifié un expert, il envoie une notification à un admin, qui valide.
 - Un expert peut recevoir un peu plus d'informations sur le demandeur qu'un membre classique.
@@ -138,6 +138,7 @@ MVP : on échange simplement les numéros. Le groupe WhatsApp à 3 (où l'IA fai
 - Appel court, sympathique et engageant, **très personnalisé** : on reprend ce qui a été dit la dernière fois.
 - But : mettre à jour les projets en cours et repérer les nouveaux problèmes et besoins.
 - Les experts ne reçoivent **pas** d'appel hebdomadaire.
+- **Suggestion de la semaine** : après un appel ou une réponse au point de la semaine, BeRing montre UNE chose utile, tirée de ce que le membre vient de dire : une personne si elle tombe juste, sinon une recherche à lancer d'un bouton, sinon rien. Pas pour les experts.
 
 ### 4.9 Actions définitives
 
@@ -152,6 +153,7 @@ Au début, les humains gardent la main, **sans outil lourd** :
 - **Validation des matchs par WhatsApp** : l'admin reçoit la proposition avec les deux profils résumés et la raison du match. Il répond ✅, ❌ ou en texte libre (par exemple « plutôt X »).
 - Notification à l'admin quand le système pense avoir identifié un **expert**.
 - Commandes admin dans WhatsApp : ajouter un membre, changer son type, mettre en pause.
+- **Besoins non couverts** (`besoins`) : les profils demandés que le cercle n'a pas, les plus demandés d'abord : la liste des personnes à inviter en priorité. Aucun nom de membre.
 - La validation manuelle doit être **un paramètre activable ou désactivable** (global, puis par type de match), pour passer en automatique plus tard.
 - Tout est enregistré : propositions, décisions de l'admin, réponses, feedbacks.
 
@@ -171,7 +173,8 @@ Au début, les humains gardent la main, **sans outil lourd** :
 1. **Filtrage** strict : langue commune, type compatible, quota non dépassé, pas déjà mis en relation, personne pas en pause.
 2. **Recherche sémantique** : embeddings sur les besoins et les apports.
 3. **Classement par LLM** avec une **raison du match** en clair : elle sert à l'admin, à A et à B.
-4. **Seuil de qualité** : en dessous, on considère qu'il n'y a pas de bon match et on cherche une piste voisine.
+4. **Quatre niveaux**, du meilleur au dernier recours : le profil exact ; le plus proche (le bon type, une précision manque) ; un autre angle (un autre type de personne, qui fait avancer le même problème) ; deux sources externes au plus, prises dans le répertoire vérifié (`bering/repertoire.py`).
+5. **Sources externes** : jamais d'office. Seulement si personne ne convient, si la proposition n'a pas abouti, ou tout de suite pour une urgence ou un métier réglementé. La demande reste ouverte.
 
 ### 6.3 Demandes ouvertes
 

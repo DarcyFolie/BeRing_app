@@ -38,6 +38,7 @@ from bering.db.models import (
 )
 from bering.prompts import classement
 from bering.services import (
+    besoins,
     effacement,
     envoi,
     membres,
@@ -62,6 +63,7 @@ type +32… demandeur|hybride|expert
 pause +32… / reprise +32…
 validation on|off — valider ou non chaque proposition
 stats — les chiffres du cercle
+besoins [jours] — les profils qui manquent, à inviter en priorité
 effacer +32… — effacer ses données (après sa demande par email)"""
 
 _CODE = r"([A-Za-z0-9]{4})"
@@ -133,6 +135,11 @@ async def _commande(ctx: Contexte, session, admin: Member,
         return await _attente(session), set()
     if mot == "stats":
         return await _stats(session), set()
+    if mot == "besoins":
+        jours = reste.strip()
+        # Quatre chiffres au plus : au-delà, la date sortirait du calendrier.
+        valide = jours.isascii() and jours.isdigit() and len(jours) <= 4 and int(jours) > 0
+        return await besoins.bilan(session, int(jours) if valide else besoins.JOURS), set()
     if mot == "validation":
         return await _validation(ctx, session, admin, reste.strip().lower()), set()
     if mot == "ajouter":

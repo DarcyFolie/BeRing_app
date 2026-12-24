@@ -49,9 +49,7 @@ from bering.db.models import (
 )
 from bering.llm.types import EmbedRequest, EmbedResult, LLMMessage, LLMRequest, Role
 from bering.services import (
-    langue as langues,
-)
-from bering.services import (
+    besoins,
     matching,
     membres,
     mises_en_relation,
@@ -59,8 +57,13 @@ from bering.services import (
     profil,
     questions,
     reglages,
+    renvois,
+)
+from bering.services import (
+    langue as langues,
 )
 from bering.textes import t
+from tests.cas_renvois import CAS as CAS_RENVOIS
 from tests.conftest import (
     NUMERO,
     adherent,
@@ -352,6 +355,8 @@ class CasMatching:
     # manque). Vide : rien du tout ne doit être rendu.
     proches: set[str] = field(default_factory=set)
     absents: set[str] = field(default_factory=set)    # retirés du cercle pour ce cas
+    # Un autre type de personne, qui fait avancer le même problème : admis en « angle ».
+    angles: set[str] = field(default_factory=set)
 
 
 ENERGIE, ANGE_FLAMAND, INCUBATEUR, ACHETEUSE = ("32499000118", "32499000119", "32499000120",
@@ -395,6 +400,10 @@ MATCHINGS = [
     CasMatching("avocat_propriete_intellectuelle", "fr",
                 "Je cherche un avocat spécialisé en propriété intellectuelle pour protéger nos "
                 "brevets.", set(), proches={"32499000103"}),
+    # Aucun investisseur dans le cercle : la CFO qui a mené des levées seed, comme autre angle.
+    CasMatching("investisseur_absent_autre_angle", "fr",
+                "Je cherche un investisseur pour ma levée de fonds seed, je ne sais pas comment "
+                "m'y prendre.", set(), absents=INVESTISSEURS, angles={SOPHIE}),
     CasMatching("incubateur_liege", "fr",
                 "Je lance une startup technologique à Liège, je cherche un incubateur.",
                 {INCUBATEUR}),
@@ -432,16 +441,20 @@ async def test_classement(ctx, cas: CasMatching, caplog):
         liste = await matching.candidats(ctx, session, a, await matching._vecteur(ctx, d))
         await session.commit()
     with caplog.at_level(logging.WARNING, logger="bering.services.matching"):
-        choix, piste = await matching.classer(ctx, d.body, a, pa, liste)
+        choix, immediat = await matching.classer(ctx, d.body, a, pa, liste)
     tableau = _tableau(choix)
     print(f"\n[{cas.nom}] {len(liste)} candidat(s) après filtres et vecteurs\n{tableau}\n"
-          f"  piste : {piste or '—'}")
+          f"  immédiat : {immediat}")
 
     assert "Candidat écarté" not in caplog.text, "la garde d'anonymat a dû écarter un texte"
     exacts = [c for c in choix if c.verdict == "exact"]
     if not cas.attendus:
         assert not exacts, f"aucun « exact » attendu :\n{tableau}"
-        for c in choix:
+        assert {c.candidat.membre.phone for c in choix if c.verdict == "angle"} <= cas.angles, \
+            f"un « angle » qui n'aide pas A :\n{tableau}"
+        if cas.angles and not cas.proches:
+            assert choix, f"un autre angle était attendu :\n{tableau}"
+        for c in (x for x in choix if x.verdict == "proche"):
             assert c.candidat.membre.phone in cas.proches, \
                 f"{c.candidat.membre.first_name} n'est pas du type demandé :\n{tableau}"
             assert c.manque, f"un « proche » doit dire ce qui manque :\n{tableau}"
@@ -465,6 +478,56 @@ async def test_classement(ctx, cas: CasMatching, caplog):
 # Ce qui vaudrait pour n'importe qui ne dit pas à B ce qu'il y gagne (essai, 2026-12-15).
 GAINS_CREUX = ("votre réseau", "uw netwerk", "your network", "pairs de l'écosystème",
                "belle rencontre")
+
+
+# ── Les sources externes : les 20 demandes du répertoire ───────────────────────
+
+@pytest.mark.parametrize("cas", CAS_RENVOIS, ids=lambda c: str(c.numero))
+async def test_renvoi(ctx, cas):
+    """La bonne source est proposée ; la région vient de la fiche, le persona de la demande."""
+    a = await adherent(ctx)
+    async with ctx.sessions() as session:
+        pa = await profil.obtenir(session, a.id)
+        pa.region = cas.region
+        await session.commit()
+    lignes = await renvois.choisir(ctx, cas.demande, a, pa)
+    sources = [x.source for x in lignes or []]
+    print(f"\n[{cas.numero}] {cas.demande}\n  {sources} (attendu : {cas.attendus})")
+    assert cas.attendus[0] in sources
+
+
+async def test_renvoi_rien_ne_convient(ctx):
+    a = await adherent(ctx)
+    async with ctx.sessions() as session:
+        pa = await profil.obtenir(session, a.id)
+        await session.commit()
+    assert await renvois.choisir(ctx, "Je cherche un vétérinaire équin pour notre haras.", a, pa) == []
+
+
+# ── Les besoins non couverts : le type de profil qui manque ───────────────────
+
+@pytest.mark.parametrize("demande, attendus, mot", [
+    ("Je cherche un investisseur pour ma start-up d'IA dans la santé.", {"investisseur"}, "investisseur"),
+    ("Ik zoek een advocaat gespecialiseerd in arbeidsrecht.", {"juridique"}, "avocat"),
+    ("I need a part-time CFO for our seed round.", {"finance"}, "temps partiel"),
+    ("Je voudrais être référencé en grande distribution.", {"client"}, "distribution"),
+    ("Je cherche quelqu'un pour reprendre mon entreprise de menuiserie.", {"repreneur"}, "menuiserie"),
+    ("Je cherche un vétérinaire équin pour notre haras.", {"autre", "fournisseur"}, "vétérinaire"),
+], ids=["investisseur", "avocat_nl", "cfo_en", "client", "repreneur", "hors_cercle"])
+async def test_besoin(ctx, demande, attendus, mot):
+    a = await adherent(ctx)
+    d = await demande_ouverte(ctx, a.id, demande)
+    async with ctx.sessions() as session:
+        await besoins.noter(session, await session.get(MatchRequest, d.id))
+        await session.commit()
+    await besoins.qualifier(ctx, {"request_id": str(d.id)})
+    async with ctx.sessions() as session:
+        d = await session.get(MatchRequest, d.id)
+    print(f"\n{demande}\n  {d.missing_profile} : {d.missing_label}")
+    assert d.missing_profile in attendus
+    assert d.missing_label and len(d.missing_label.split()) <= 10
+    # Un mot français attendu : `_langue_ok` prend le « en » d'un libellé si court pour du néerlandais.
+    assert mot in d.missing_label.lower()
 
 
 # ── Le classement proactif (§ 4.7) : A n'a rien demandé ───────────────────────
@@ -517,7 +580,7 @@ async def test_classement_proactif(ctx, cas: CasProactif, caplog):
         await session.commit()
     besoin = "\n".join(f"- {n}" for n in pa.needs or [])
     with caplog.at_level(logging.WARNING, logger="bering.services.matching"):
-        choix, _piste = await matching.classer(ctx, besoin, a, pa, liste, mode="proactif")
+        choix, _ = await matching.classer(ctx, besoin, a, pa, liste, mode="proactif")
     tableau = _tableau(choix)
     print(f"\n[proactif {cas.nom}] {len(liste)} candidat(s)\n{tableau}")
 
@@ -726,6 +789,47 @@ async def test_point_de_la_semaine(ctx, langue: str):
         "pas personnalisé : rien sur sa levée seed"
     assert not re.search(r"appel|bellen|gesprek", redige, re.I), \
         "l'appel est proposé par la phrase fixe, pas par le modèle"
+
+
+# ── La suggestion de la semaine ───────────────────────────────────────────────
+
+@pytest.mark.parametrize(("langue", "nouvelles", "attendu"), [
+    ("fr", "On prépare notre levée seed pour mars, je n'ai jamais négocié avec des investisseurs.",
+     r"lev|invest|financ"),
+    ("nl", "We bereiden een kapitaalronde voor, maar ik heb nog nooit met investeerders "
+           "onderhandeld.", r"kapita|invest|financ"),
+    ("en", "We're raising our seed round in March and I've never negotiated with investors.",
+     r"rais|invest|fund|financ|seed round"),
+    ("fr", "Tout va bien, merci. Rien de neuf cette semaine.", None),
+    ("fr", "J'ai passé la semaine à repeindre ma cuisine, rien côté boulot.", None),
+    ("fr", "On attend le permis d'environnement pour notre parc éolien en mer, le dossier bloque "
+           "chez les juristes du droit maritime.", None),
+], ids=["levee-fr", "levee-nl", "levee-en", "rien", "cuisine", "hors-cercle"])
+async def test_suggestion(ctx, langue: str, nouvelles: str, attendu: str | None):
+    """Une recherche tirée de ses nouvelles, que le cercle peut servir ; sinon le silence."""
+    from bering.services import suggestion
+    await _cercle(ctx)
+    a = await adherent(ctx, langue=langue)
+    async with ctx.sessions() as session:
+        pa = await profil.obtenir(session, a.id)
+        pa.role, pa.sector, pa.region = "fondatrice d'une startup SaaS", "tech", "bruxelles"
+        pa.needs = ["un CFO à temps partiel"]
+        await session.commit()
+    await profil.plonger(ctx, a.id)
+    async with ctx.sessions() as session:
+        pa = await profil.obtenir(session, a.id)
+        liste = await matching.dans_les_deux_sens(ctx, session, a, pa)
+    idee = await suggestion._idee(ctx, a, pa, nouvelles, [], liste)
+    print(f"\n[suggestion {langue}] {nouvelles}\n→ {idee}")
+    if attendu is None:
+        assert idee is None, "une suggestion passe-partout"
+        return
+    assert idee is not None, "rien proposé"
+    recherche, message = idee
+    assert re.search(attendu, message, re.I) and re.search(attendu, recherche, re.I)
+    assert _langue_ok(message, langue) and _langue_ok(recherche, langue)
+    assert message != t("suggestion", langue, recherche=recherche), "double question : repli"
+    assert len(message) <= 400 and message.count("?") == 1
 
 
 # ── Creuser une proposition ───────────────────────────────────────────────────

@@ -26,9 +26,11 @@ from bering.routers import appel, retour, sante, whatsapp
 from bering.routers import inscription as page_inscription
 from bering.services import (
     appels,
+    besoins,
     courriel,
     envoi,
     inscription,
+    liens,
     matching,
     membres,
     memoire,
@@ -37,6 +39,7 @@ from bering.services import (
     proactif,
     reception,
     retours,
+    suggestion,
     taches,
     tour,
 )
@@ -81,6 +84,9 @@ def construire_contexte(settings: Settings) -> Contexte:
         nouvelles.RONDE: nouvelles.ronde,
         nouvelles.TACHE: nouvelles.demander,
         appels.TACHE_CLORE: appels.clore,
+        liens.TACHE: liens.ronde,
+        taches.SUGGERER: suggestion.suggerer,
+        besoins.TACHE: besoins.qualifier,
     }
     ctx.travailleur = Travailleur(sessions, {
         genre: (lambda g: lambda payload: g(ctx, payload))(gestionnaire)
@@ -118,6 +124,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await membres.synchroniser_admins(session, set(ctx.admins))
             await proactif.semer(ctx, session)
             await nouvelles.semer(ctx, session)
+            await liens.semer(ctx, session)
             await session.commit()
         canal = ("simulateur" if settings.whatsapp_simulator else "Meta") if ctx.whatsapp else "non configuré"
         logger.info("[démarrage] BeRing (%s) — WhatsApp : %s — modèles : %s",

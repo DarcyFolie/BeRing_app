@@ -38,7 +38,7 @@ CFO = "Cherche un CFO à temps partiel pour préparer une levée de fonds seed"
 
 
 def classer(*mots: str, verdict: str = "exact", lien: str = "expert", manque: str = "",
-            piste: str = "", **textes: str):
+            **textes: str):
     """Classe les candidats dont la fiche contient ces mots, dans l'ordre des mots."""
     defaut = {"raison_a": "Elle a mené plusieurs levées seed.",
               "raison_b": "Une levée seed comme celles que vous accompagnez.",
@@ -54,7 +54,7 @@ def classer(*mots: str, verdict: str = "exact", lien: str = "expert", manque: st
                 if mot.lower() in fiche.lower() and etiquette not in [x["candidat"] for x in sortie]:
                     sortie.append({"candidat": etiquette, "verdict": verdict, "lien": lien,
                                    "manque": manque, **defaut})
-        return {"classement": sortie, "piste": piste}
+        return {"classement": sortie, "immediat": False}
     return regle
 
 
@@ -177,16 +177,15 @@ async def test_filtres_stricts(ctx):
 
 async def test_sous_le_seuil_on_le_dit_franchement(ctx, client):
     s = brancher(ctx)
-    # Personne du type demandé : le classement ne rend rien, sauf une piste.
-    s.regle("classement", classer(piste="Un réseau de business angels comme BeAngels."))
+    # Personne du type demandé, aucune source externe (tests/test_renvois.py pour les autres cas).
+    s.regle("classement", classer())
     await _cercle(ctx)
     a = await adherent(ctx)
     d = await demande_ouverte(ctx, a.id, CFO)
     await _chercher(ctx, d)
     assert await _matchs(ctx) == []
     [message] = await sortants(client)
-    assert message["body"] == t("pas_de_match", "fr", piste=t(
-        "piste", "fr", piste="Un réseau de business angels comme BeAngels."))
+    assert message["body"] == t("pas_de_match", "fr", renvoi="")
     async with ctx.sessions() as session:
         assert (await session.get(MatchRequest, d.id)).status == RequestStatus.OPEN
 
@@ -249,7 +248,7 @@ async def test_un_candidat_inconnu_ou_un_verdict_absurde_est_ignore(ctx, client)
     s.regle("classement", {"classement": [
         {"candidat": "C99", "verdict": "exact", "lien": "expert", **textes},
         {"candidat": "C1", "verdict": "peut-être", "lien": "expert", **textes},
-        {"candidat": "C2", "verdict": "exact", "lien": "ami", **textes}], "piste": ""})
+        {"candidat": "C2", "verdict": "exact", "lien": "ami", **textes}], "immediat": False})
     await _cercle(ctx)
     a = await adherent(ctx)
     await _chercher(ctx, await demande_ouverte(ctx, a.id, CFO))

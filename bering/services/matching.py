@@ -11,13 +11,17 @@ vraiment aider — ou dire franchement qu'on n'a personne.
    ce qu'ils APPORTENT et ce que la demande CHERCHE.
 3. **Classement par le modèle** sur des fiches SANS nom ni entreprise : un
    VERDICT (« exact » : le type demandé et toutes les précisions ; « proche » :
-   le type demandé, une précision manque), le lien (client, expert,
+   le type demandé, une précision manque ; « angle » : un autre type, qui fait
+   pourtant avancer le même problème), le lien (client, expert,
    investisseur…), une raison pour A, une raison pour B, et l'aperçu anonyme
    de chacun écrit dans la langue de l'autre. Le type de personne demandé est
-   un critère DUR : un autre type n'est jamais rendu.
+   un critère DUR : un autre type n'est jamais qu'un « angle ».
 4. **Décision** : un « exact » est proposé ; sinon, à la première recherche
-   seulement, le « proche » est proposé en disant ce qui manque ; sinon, on le
-   dit à A, avec une piste voisine s'il y en a une.
+   seulement, le « proche », puis l'« angle », annoncé comme tel ; sinon, on le
+   dit à A, avec deux sources externes au plus (`services/renvois.py`).
+5. **Sources externes**, une fois par demande : quand personne ne convient,
+   quand la proposition n'a pas abouti et qu'il n'y a personne d'autre, ou tout
+   de suite si la demande ne peut pas attendre (urgence, métier réglementé).
 
 Chaque texte écrit par le modèle passe la garde d'anonymat (`profil.fuite`)
 avant de partir : un candidat dont la raison trahirait l'identité est écarté.
@@ -56,7 +60,8 @@ from bering.db.models import (
 from bering.llm.quarantaine import citer
 from bering.llm.types import EmbedRequest, LLMMessage, LLMRequest, Role
 from bering.prompts import classement
-from bering.services import envoi, membres, profil, retours, taches
+from bering.repertoire import Ligne
+from bering.services import besoins, envoi, membres, profil, renvois, retours, taches
 from bering.textes import t
 
 logger = logging.getLogger(__name__)
@@ -82,9 +87,9 @@ RANG_VERDICT = classement.RANG_VERDICT
 @dataclass(frozen=True)
 class Choix:
     candidat: Candidat
-    verdict: str          # « exact » ou « proche » (prompts/classement)
+    verdict: str          # « exact », « proche » ou « angle » (prompts/classement)
     lien: str             # client, partenaire, expert, investisseur…
-    manque: str           # pour « proche » : ce qui le sépare de la demande
+    manque: str           # sauf « exact » : ce qui le sépare de la demande
     raison_a: str
     raison_b: str
     apercu_a: str
@@ -211,12 +216,12 @@ async def dans_les_deux_sens(ctx: Contexte, session: AsyncSession, a: Member,
 
 
 async def classer(ctx: Contexte, besoin: str, a: Member, pa: MemberProfile,
-                  liste: list[Candidat], *, mode: str = "demande") -> tuple[list[Choix], str]:
+                  liste: list[Candidat], *, mode: str = "demande") -> tuple[list[Choix], bool]:
     """
     Le classement par le modèle, filtré par la garde d'anonymat. `besoin` : le
     texte de la demande, ou (proactif) les besoins du profil. `mode` : demande,
-    proactif ou exploration (prompts/classement). Rend (choix, piste), les
-    « exact » d'abord.
+    proactif ou exploration (prompts/classement). Rend (choix, immédiat), les
+    « exact » d'abord ; immédiat : la demande ne peut pas attendre.
     """
     etiquettes = {f"C{i}": c for i, c in enumerate(liste, start=1)}
     la = membres.langue(a)
@@ -244,6 +249,8 @@ async def classer(ctx: Contexte, besoin: str, a: Member, pa: MemberProfile,
         lien = str(item.get("lien") or "")
         if verdict not in RANG_VERDICT or lien not in classement.LIENS:
             continue
+        if verdict == "angle" and mode != "demande":
+            continue   # ce que A n'a pas demandé doit tomber juste
         manque = "" if verdict == "exact" else str(item.get("manque") or "").strip()[:200]
         textes = {k: str(item.get(k) or "").strip()[:600]
                   for k in ("raison_a", "raison_b", "apercu_a", "apercu_b")}
@@ -259,19 +266,19 @@ async def classer(ctx: Contexte, besoin: str, a: Member, pa: MemberProfile,
         choix.append(Choix(candidat, verdict, lien, manque, **textes))
     # Les « exact » d'abord ; le tri est stable : l'ordre du modèle est gardé.
     choix.sort(key=lambda c: RANG_VERDICT[c.verdict], reverse=True)
+    return choix[:MAX_RETENUS], r.data.get("immediat") is True
 
-    piste = str(r.data.get("piste") or "").strip()[:400]
-    tous = [x for c in liste for x in profil.identifiants(c.membre, c.profil)]
-    if piste and profil.fuite(piste, tous):
-        piste = ""
-    return choix[:MAX_RETENUS], piste
+
+# Le texte de la proposition à A, selon le verdict.
+TEXTE_PROPOSITION = {"exact": "proposition_a", "proche": "proposition_proche",
+                     "angle": "proposition_angle"}
 
 
 async def proposer_a(ctx: Contexte, session: AsyncSession, demande: MatchRequest | None,
-                     a: Member, choix: Choix, *, proche: bool = False) -> Match:
+                     a: Member, choix: Choix) -> Match:
     """
     La proposition anonyme à A (sans `demande` : proposition proactive), et son
-    expiration. `proche` : pas le bon profil, le plus proche — annoncé comme tel.
+    expiration. Un « proche » ou un « angle » est annoncé comme tel.
     """
     b, pb = choix.candidat.membre, choix.candidat.profil
     la = membres.langue(a)
@@ -288,7 +295,7 @@ async def proposer_a(ctx: Contexte, session: AsyncSession, demande: MatchRequest
                                      retours.ligne(choix.candidat.retours, la))
     envoi.deposer(session, a.id,
                   t("proposition_proactive" if demande is None else
-                    "proposition_proche" if proche else "proposition_a", la, carte=carte,
+                    TEXTE_PROPOSITION[choix.verdict], la, carte=carte,
                     raison=choix.raison_a, code=match.code),
                   [(f"a:oui:{match.code}", t("bouton_a_oui", la)),
                    (f"a:non:{match.code}", t("bouton_a_non", la))],
@@ -296,6 +303,35 @@ async def proposer_a(ctx: Contexte, session: AsyncSession, demande: MatchRequest
     await taches.plus_tard(session, taches.EXPIRER_A, match.id,
                            timedelta(days=ctx.settings.answer_a_days))
     return match
+
+
+async def ouvrir(ctx: Contexte, session: AsyncSession, demande: MatchRequest) -> None:
+    """La demande est assez précise : elle s'ouvre, et sa recherche part."""
+    demande.status = RequestStatus.OPEN
+    ttl = timedelta(days=ctx.settings.request_ttl_days)
+    demande.expires_at = maintenant() + ttl
+    await session.flush()
+    await taches.chercher(session, demande.id, premiere=True)
+    await taches.expirer_demande(session, demande.id, ttl)
+
+
+async def _proposition_sans_suite(session: AsyncSession, demande_id: uuid.UUID) -> bool:
+    """
+    Une proposition faite pour cette demande n'a pas abouti : refusée (par A, par
+    B, par l'équipe), ou laissée sans réponse par B. Un silence de A n'en est pas
+    une : on ne le relance pas.
+    """
+    return (await session.execute(select(Match.id).where(
+        Match.request_id == demande_id,
+        or_(Match.status.in_([MatchStatus.DECLINED_A, MatchStatus.DECLINED_B,
+                              MatchStatus.REJECTED_ADMIN]),
+            and_(Match.status == MatchStatus.EXPIRED, Match.proposed_b_at.is_not(None))))
+        .limit(1))).first() is not None
+
+
+def _deposer_renvoi(session: AsyncSession, a: Member, cle: str, lignes: list[Ligne]) -> None:
+    la = membres.langue(a)
+    envoi.deposer(session, a.id, t(cle, la, lignes=renvois.lignes_de_texte(lignes, la)))
 
 
 async def chercher(ctx: Contexte, payload: dict[str, Any]) -> None:
@@ -310,31 +346,48 @@ async def chercher(ctx: Contexte, payload: dict[str, Any]) -> None:
         if a is None or a.status != MemberStatus.ACTIVE:
             return
         pa = await profil.obtenir(session, a.id)
+        sans_suite = await _proposition_sans_suite(session, demande_id)
         await session.commit()
 
     vecteur = await _vecteur(ctx, demande)
     async with ctx.sessions() as session:
         liste = await candidats(ctx, session, a, vecteur)
-    choix, piste = await classer(ctx, demande.body, a, pa, liste) if liste else ([], "")
+    choix, immediat = await classer(ctx, demande.body, a, pa, liste) if liste else ([], False)
     retenu = next((c for c in choix if c.verdict == "exact"), None)
-    # Le plus proche (le bon type, une précision manque), seulement à la première
-    # recherche : ensuite, on attend le bon profil (un nouveau membre relance, § 6.3).
-    proche = retenu is None and premiere and bool(choix)
-    if proche:
+    # Le plus proche (le bon type, une précision manque), sinon l'autre angle, seulement à
+    # la première recherche : ensuite, on attend le bon profil (un nouveau membre relance, § 6.3).
+    if retenu is None and premiere and choix:
         retenu = choix[0]
-    logger.info("[matching] Demande %s : %d candidat(s), %s.", demande_id, len(liste),
-                "le plus proche" if proche else "proposition" if retenu else "pas de bon match")
+    # Les sources externes, une fois par demande. `None` : pas consultées, ou modèle en panne.
+    lignes: list[Ligne] | None = None
+    if demande.referred_at is None and (
+            (premiere and immediat) or (retenu is None and (premiere or sans_suite))):
+        lignes = await renvois.choisir(ctx, demande.body, a, pa)
+    logger.info("[matching] Demande %s : %d candidat(s), %s, %d source(s) externe(s).", demande_id,
+                len(liste), retenu.verdict if retenu else "pas de bon match", len(lignes or []))
 
     async with ctx.sessions() as session:
         demande = await session.get(MatchRequest, demande_id, with_for_update=True)
         if demande is None or demande.status != RequestStatus.OPEN:
             return   # annulée ou expirée pendant la recherche
+        if lignes is not None:
+            demande.referred_at = maintenant()
+            demande.referrals = [x.source for x in lignes]
+        # Le profil demandé manque, même si un « proche » ou un autre angle est proposé.
+        if retenu is not None and retenu.verdict == "exact":
+            besoins.lever(demande)
+        elif premiere or sans_suite:
+            await besoins.noter(session, demande)
         if retenu is not None:
-            await proposer_a(ctx, session, demande, a, retenu, proche=proche)
+            if lignes:       # avant la proposition : ses boutons restent le dernier message
+                _deposer_renvoi(session, a, "renvoi_immediat", lignes)
+            await proposer_a(ctx, session, demande, a, retenu)
         elif premiere:
             la = membres.langue(a)
-            envoi.deposer(session, a.id, t("pas_de_match", la,
-                                           piste=t("piste", la, piste=piste) if piste else ""))
+            envoi.deposer(session, a.id, t("pas_de_match", la, renvoi=t(
+                "renvoi", la, lignes=renvois.lignes_de_texte(lignes, la)) if lignes else ""))
+        elif lignes:
+            _deposer_renvoi(session, a, "renvoi_seul", lignes)
         else:
             await session.commit()
             return
@@ -364,8 +417,8 @@ async def explorer(ctx: Contexte, payload: dict[str, Any]) -> None:
         pa = await profil.obtenir(session, a.id)
         liste = await dans_les_deux_sens(ctx, session, a, pa)
         await session.commit()
-    choix, _piste = (await classer(ctx, demande.body, a, pa, liste, mode="exploration")
-                     if liste else ([], ""))
+    choix, _ = (await classer(ctx, demande.body, a, pa, liste, mode="exploration")
+                if liste else ([], False))
     la = membres.langue(a)
     lignes = [f"• {t('lien_' + c.lien, la)} : {c.apercu_b}" for c in choix[:MAX_PISTES]]
     logger.info("[matching] Demande vague %s : %d piste(s).", demande_id, len(lignes))

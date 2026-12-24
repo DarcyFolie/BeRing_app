@@ -212,6 +212,26 @@ TEXTES: dict[str, dict[str, str]] = {
               "tell you more before you decide.\n\n"
               "Would you like me to introduce you? (ref. {code})",
     },
+    "proposition_angle": {
+        "fr": "Je n'ai pas encore le profil que vous cherchez. Mais quelqu'un dans le cercle "
+              "pourrait vous aider autrement 👇\n\n{carte}\n\nPourquoi : {raison}\n\n"
+              "Une question sur son parcours, son entreprise ou ses projets ? Demandez-moi, "
+              "je vous en dis plus avant que vous décidiez.\n\n"
+              "Est-ce que cet échange vous aiderait ? Si non, je continue de chercher le profil "
+              "que vous vouliez. (réf. {code})",
+        "nl": "Ik heb nog niet het profiel dat u zoekt. Maar iemand in de kring kan u misschien "
+              "op een andere manier helpen 👇\n\n{carte}\n\nWaarom: {raison}\n\n"
+              "Een vraag over het traject, het bedrijf of de projecten van deze persoon? "
+              "Vraag het me, ik vertel u meer voordat u beslist.\n\n"
+              "Zou dit gesprek u helpen? Zo niet, dan zoek ik verder naar het profiel dat u "
+              "wilde. (ref. {code})",
+        "en": "I don't have the profile you're looking for yet. But someone in the circle could "
+              "help you in a different way 👇\n\n{carte}\n\nWhy: {raison}\n\n"
+              "Any question about their background, company or projects? Ask me, I'll "
+              "tell you more before you decide.\n\n"
+              "Would this conversation help you? If not, I'll keep looking for the profile you "
+              "wanted. (ref. {code})",
+    },
     "bouton_a_oui": {"fr": "Oui, présentez-nous", "nl": "Ja, stel ons voor", "en": "Yes, introduce us"},
     "bouton_a_non": {"fr": "Non merci", "nl": "Nee, bedankt", "en": "No thanks"},
     "a_accepte": {
@@ -291,13 +311,13 @@ TEXTES: dict[str, dict[str, str]] = {
     "pas_de_match": {
         "fr": "Je n'ai pas encore la bonne personne pour cette demande. Je préfère vous le dire "
               "franchement plutôt que de vous proposer un profil approximatif. Je la garde "
-              "ouverte et je reviens vers vous dès qu'un bon profil nous rejoint.{piste}",
+              "ouverte et je reviens vers vous dès qu'un bon profil nous rejoint.{renvoi}",
         "nl": "Ik heb nog niet de juiste persoon voor deze vraag. Ik zeg het u liever eerlijk "
               "dan u een benaderend profiel voor te stellen. Ik houd ze open en kom bij u terug "
-              "zodra er een goed profiel bijkomt.{piste}",
+              "zodra er een goed profiel bijkomt.{renvoi}",
         "en": "I don't have the right person for this request yet. I'd rather tell you honestly "
               "than suggest a so-so profile. I'll keep it open and come back to you as soon as a "
-              "good profile joins.{piste}",
+              "good profile joins.{renvoi}",
     },
     "pistes_annonce": {
         "fr": "Je regarde ce que le cercle peut vous apporter, je vous montre les pistes juste "
@@ -332,10 +352,28 @@ TEXTES: dict[str, dict[str, str]] = {
     "lien_accompagnement": {"fr": "Un programme d'accompagnement",
                             "nl": "Een begeleidingsprogramma", "en": "A support programme"},
     "lien_pair": {"fr": "Un pair", "nl": "Een collega-ondernemer", "en": "A peer"},
-    "piste": {
-        "fr": "\n\nUne piste à laquelle vous n'avez peut-être pas pensé : {piste}",
-        "nl": "\n\nEen spoor waar u misschien niet aan dacht: {piste}",
-        "en": "\n\nAn idea you may not have considered: {piste}",
+    # Les sources externes (services/renvois.py) : à la suite de `pas_de_match`, seules
+    # (la proposition n'a pas abouti), ou avant une proposition quand cela presse.
+    "renvoi": {
+        "fr": "\n\nEn attendant, voici où chercher en dehors de BeRing :\n\n{lignes}",
+        "nl": "\n\nIntussen kunt u ook buiten BeRing zoeken:\n\n{lignes}",
+        "en": "\n\nIn the meantime, here is where to look outside BeRing:\n\n{lignes}",
+    },
+    "renvoi_seul": {
+        "fr": "Je n'ai pas d'autre profil à vous proposer dans le cercle pour l'instant, et je "
+              "garde votre demande ouverte. En attendant, voici où chercher en dehors de "
+              "BeRing :\n\n{lignes}",
+        "nl": "Ik heb voorlopig geen ander profiel voor u in de kring, en ik houd uw vraag open. "
+              "Intussen kunt u ook buiten BeRing zoeken:\n\n{lignes}",
+        "en": "I have no other profile to suggest in the circle for now, and I'm keeping your "
+              "request open. In the meantime, here is where to look outside BeRing:\n\n{lignes}",
+    },
+    "renvoi_immediat": {
+        "fr": "Pour ne pas vous faire attendre, voici déjà où vous adresser en dehors de "
+              "BeRing :\n\n{lignes}",
+        "nl": "Om u niet te laten wachten: hier kunt u nu al terecht, buiten BeRing:\n\n{lignes}",
+        "en": "So you don't have to wait, here is where you can already turn, outside "
+              "BeRing:\n\n{lignes}",
     },
     "demande_expiree": {
         "fr": "Votre demande est restée sans bon profil depuis {jours} jours : je la clos. "
@@ -371,14 +409,6 @@ TEXTES: dict[str, dict[str, str]] = {
         "en": "I don't do introductions in bulk: each one is hand-picked, one at a time. Tell "
               "me instead who would help you most right now.",
     },
-    "expert_pas_de_demande": {
-        "fr": "Merci ! Votre rôle dans le cercle est surtout d'aider les autres : si vous avez "
-              "besoin de quelqu'un, dites-le à l'équipe, elle s'en occupe personnellement.",
-        "nl": "Bedankt! Uw rol in de kring is vooral anderen helpen: hebt u zelf iemand nodig, "
-              "laat het het team weten, dat regelt het persoonlijk.",
-        "en": "Thank you! Your role in the circle is mainly to help others: if you need "
-              "someone, tell the team and they'll handle it personally.",
-    },
     "annule_pour_b": {
         "fr": "La personne n'a finalement plus besoin de cet échange (réf. {code}). Merci pour "
               "votre disponibilité !",
@@ -402,6 +432,27 @@ TEXTES: dict[str, dict[str, str]] = {
               "dat vastloopt?",
         "en": "Hello{nom}! What's new on your side this week? Progress, changes, anything "
               "stuck?",
+    },
+    # La suggestion de la semaine : le texte de repli, et les réponses.
+    "suggestion": {
+        "fr": "Après ce que vous m'avez raconté, je peux lancer cette recherche dans le cercle : "
+              "« {recherche} ». Je m'en occupe ?",
+        "nl": "Na wat u me vertelde, kan ik in de kring deze zoektocht starten: \"{recherche}\". "
+              "Zal ik dat doen?",
+        "en": "Given what you told me, I can run this search in the circle: \"{recherche}\". "
+              "Shall I?",
+    },
+    "bouton_suggestion_oui": {"fr": "Oui, cherchez", "nl": "Ja, zoek maar", "en": "Yes, search"},
+    "bouton_suggestion_non": {"fr": "Pas maintenant", "nl": "Nu niet", "en": "Not now"},
+    "suggestion_refusee": {
+        "fr": "Bien noté. Si un autre besoin apparaît, écrivez-le-moi ici.",
+        "nl": "Genoteerd. Komt er een andere vraag op, schrijf ze me hier.",
+        "en": "Noted. If another need comes up, just write to me here.",
+    },
+    "suggestion_traitee": {
+        "fr": "Cette suggestion n'est plus en attente. Dites-moi simplement qui vous cherchez.",
+        "nl": "Dit voorstel staat niet meer open. Zeg me gewoon wie u zoekt.",
+        "en": "That suggestion is no longer pending. Just tell me who you're looking for.",
     },
     "nouvelles_appel": {
         "fr": "Si vous préférez en parler de vive voix, je peux vous envoyer un lien pour un "

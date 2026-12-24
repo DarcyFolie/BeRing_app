@@ -24,6 +24,10 @@ RELANCER_B = "relancer_b"            # B n'a pas encore répondu : un rappel
 EXPIRER_B = "expirer_b"              # B n'a pas répondu : refus doux
 EXPIRER_DEMANDE = "expirer_demande"  # une demande restée sans bon profil
 EXPLORER = "explorer"                # une demande vague : les pistes du cercle, à choisir
+SUGGERER = "suggerer"                # après des nouvelles ou un appel : une suggestion
+
+# Le temps de finir la conversation avant de suggérer quoi que ce soit.
+DELAI_SUGGESTION = timedelta(minutes=20)
 
 # Les recherches passent une à une : deux recherches simultanées pourraient
 # réserver le même membre B pour deux demandes.
@@ -41,6 +45,12 @@ async def chercher(session: AsyncSession, demande_id: uuid.UUID, *, premiere: bo
 async def explorer(session: AsyncSession, demande_id: uuid.UUID) -> None:
     await file.ajouter(session, EXPLORER, {"request_id": str(demande_id)},
                        dedup_key=f"{EXPLORER}:{demande_id}", concurrency_key=CLE_MATCHING)
+
+
+async def suggerer(session: AsyncSession, membre_id: uuid.UUID) -> None:
+    await file.ajouter(session, SUGGERER, {"member_id": str(membre_id)},
+                       dedup_key=f"{SUGGERER}:{membre_id}", concurrency_key=CLE_MATCHING,
+                       delai=DELAI_SUGGESTION)
 
 
 async def plonger(session: AsyncSession, membre_id: uuid.UUID) -> None:

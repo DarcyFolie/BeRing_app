@@ -15,16 +15,17 @@ from bering.prompts import NOM_LANGUE, chaine, liste, objet
 LIENS = ["client", "partenaire", "fournisseur", "expert", "investisseur", "accompagnement",
          "pair"]
 # exact : il coche tout ce que A demande ; proche : le type demandé, mais un critère
-# secondaire manque (dit dans `manque`). Les autres ne sont pas rendus.
-VERDICTS = ["exact", "proche"]
+# secondaire manque (dit dans `manque`) ; angle : un AUTRE type de personne, qui fait
+# pourtant avancer le même problème (mode « demande » seulement). Les autres ne sont pas rendus.
+VERDICTS = ["exact", "proche", "angle"]
 # Le verdict, rangé dans `matches.score` (la colonne garde un entier) :
-# 2 = exact, 1 = proche. Ce n'est pas une note, seulement un rang.
-RANG_VERDICT = {"exact": 2, "proche": 1}
+# 2 = exact, 1 = proche, 0 = angle. Ce n'est pas une note, seulement un rang.
+RANG_VERDICT = {"exact": 2, "proche": 1, "angle": 0}
 
 
 def verdict(rang: int | None) -> str:
     """Le verdict d'une proposition, pour l'équipe."""
-    return {v: k for k, v in RANG_VERDICT.items()}.get(rang or 0, "?")
+    return {v: k for k, v in RANG_VERDICT.items()}.get(rang, "?")
 
 SCHEMA = objet({
     "classement": liste(objet({
@@ -37,7 +38,7 @@ SCHEMA = objet({
         "apercu_a": chaine(),
         "apercu_b": chaine(),
     })),
-    "piste": chaine(),
+    "immediat": {"type": "boolean"},
 })
 
 _TEXTES = """## Pour chaque candidat retenu (trois au plus, le meilleur d'abord)
@@ -47,9 +48,12 @@ partenaire (ils feraient quelque chose ensemble), fournisseur (il vend ce dont A
 expert (il sait faire ce qui manque à A), investisseur, accompagnement (incubateur, \
 accélérateur, programme, agence publique), pair (il vit ou a vécu la même chose).
 - manque : pour « proche », ce qui le sépare de la demande, en quelques mots dans la \
-langue de A (« pas spécialisé dans l'énergie ») ; pour « exact », « ».
+langue de A (« pas spécialisé dans l'énergie ») ; pour « angle », ce que A demandait et que \
+le candidat n'est pas (« pas un investisseur ») ; pour « exact », « ».
 - raison_a : pourquoi ce candidat aide A, en une ou deux phrases adressées à A (« vous »), \
-dans la langue de A. Pour « proche », dis honnêtement ce qui colle ET ce qui manque.
+dans la langue de A. Pour « proche », dis honnêtement ce qui colle ET ce qui manque. Pour \
+« angle », dis d'abord que ce n'est pas le profil demandé, puis ce que cette personne apporterait \
+concrètement au MÊME problème.
 - raison_b : ce que le CANDIDAT y GAGNE, lui, concrètement, en une ou deux phrases \
 adressées au candidat (« vous »), dans la langue du candidat. Pars de SA fiche (ce qu'il \
 offre, cherche, ses projets) et de ce que A demande : un client potentiel pour ce qu'il vend \
@@ -90,8 +94,8 @@ sont disponibles. Tu dis lesquels répondent VRAIMENT à CETTE demande.
 ## Les critères de la demande
 - Le TYPE de personne demandé est un critère DUR : « un investisseur » exige un \
 investisseur ; « un avocat », un avocat ; « un client dans la grande distribution », un \
-acheteur de la grande distribution. Un candidat d'un autre type n'est JAMAIS retenu, même \
-s'il pourrait aider autrement.
+acheteur de la grande distribution. Un candidat d'un autre type n'est JAMAIS « exact » ni \
+« proche » ; au mieux, un « angle ».
 - Les précisions (spécialité, secteur, région, stade, taille, budget) sont des critères \
 SOUPLES, sauf si A les dit obligatoires (« uniquement », « absolument »).
 - Une précision ne vaut que si elle porte sur la PERSONNE cherchée. Ce qui décrit le projet \
@@ -103,14 +107,22 @@ spécialité porte sur l'investisseur.
 ## Le verdict
 - exact : le bon type ET toutes les précisions.
 - proche : le bon type, mais une précision souple manque ; dis laquelle dans `manque`.
+- angle : un AUTRE type que celui demandé, mais sa fiche dit noir sur blanc qu'il a vécu ou \
+résolu le problème précis de A, ou qu'il ouvre la porte que A cherche. Exemples : A cherche un \
+investisseur, le candidat a mené des levées de fonds comme la sienne ; A cherche un repreneur, \
+le candidat a cédé son entreprise. Le test : A, qui voulait quelqu'un d'autre, dirait-il \
+quand même « oui, cette conversation m'aide pour ÇA » ? Un seul « angle » au plus, et jamais \
+s'il y a un « exact » ou un « proche ». Jamais un « angle » pour un même secteur, une même \
+région, une expérience générale de dirigeant ou un « réseau ».
 - Sinon, ne le rends pas. Ne te fonde que sur ce que disent les fiches : n'invente pas une \
 spécialité qu'une fiche ne mentionne pas. BeRing préfère dire « je n'ai personne » que \
 proposer un profil approximatif.
 
-## piste
-Si aucun candidat n'est « exact » : une piste voisine utile à A, à laquelle il n'a peut-être \
-pas pensé (un autre type de profil, une démarche, un organisme belge), en une phrase dans la \
-langue de A. Sinon « ».
+## immediat
+true si A ne peut pas attendre qu'on trouve quelqu'un dans le cercle : une urgence (une dette ou \
+une échéance qu'il ne peut plus tenir, un départ dans les semaines qui viennent), ou un métier \
+réglementé (avocat, notaire, comptable, réviseur, mandataire en brevets). false sinon, même si \
+A est pressé d'avancer.
 
 """ + _TEXTES
 
@@ -136,8 +148,10 @@ doit tomber juste.
 - proche : utile, mais l'intérêt est plus général ou moins urgent.
 - Sinon, ne le rends pas. Ne te fonde que sur ce que disent les fiches.
 
-## piste
-« ».
+Le verdict « angle » n'existe pas ici.
+
+## immediat
+false.
 
 """ + _TEXTES
 
@@ -157,8 +171,10 @@ donne envie sans en dire trop : le type de personne et ce qu'elle pourrait lui a
 (« un acheteur de la grande distribution qui référence des produits locaux »). Rien qui \
 permette de deviner qui c'est.
 
-## piste
-« ».
+Le verdict « angle » n'existe pas ici.
+
+## immediat
+false.
 
 """ + _TEXTES
 

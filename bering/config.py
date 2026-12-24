@@ -125,6 +125,12 @@ class Settings(BaseSettings):
     checkin_enabled: bool = True
     checkin_interval_days: int = 7
     checkin_quiet_days: int = 3
+    # La suggestion après des nouvelles ou un appel (§ 4.8) : une au plus tous les N jours.
+    # Moins que le point de la semaine : il ne répond pas toujours le même jour.
+    suggestion_enabled: bool = True
+    suggestion_interval_days: int = 5
+    # Les liens du répertoire externe, vérifiés chaque semaine ; l'équipe est prévenue.
+    link_check_enabled: bool = True
     # Un expert est sollicité au plus N fois sur 30 jours (§ 9, § 12.5).
     expert_cap_30_days: int = 4
     # L'inscription par le site (§ 7.3) : les origines permises (CSV, CORS) et

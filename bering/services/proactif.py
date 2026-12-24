@@ -8,7 +8,7 @@ qu'une demande (§ 4.4 à 4.5).
   revoir et planifie pour chacun une tâche `proactif`. Elle se replanifie
   elle-même ; le démarrage la sème (`semer`).
 - **Qui est revu** (`eligibles`) : membre actif, demandeur ou hybride (un
-  expert apporte, il ne cherche pas), profil suffisant avec ses vecteurs,
+  expert demande quand il veut, on ne le démarche pas), profil suffisant avec ses vecteurs,
   accord de partage anonymisé en vigueur, sans demande en cours (elle est
   déjà cherchée), sans proposition en cours, et pas revu depuis
   `proactive_interval_days` jours.
@@ -60,8 +60,11 @@ PERIODE = timedelta(days=1)
 PAR_RONDE = 25
 
 
-def eligibles(ctx: Contexte):
-    """Les membres à revoir (requête), les moins récemment revus d'abord."""
+def eligibles(ctx: Contexte, *, revu: bool = True):
+    """
+    Les membres à revoir (requête), les moins récemment revus d'abord. `revu` :
+    pas ceux déjà revus cette semaine (la suggestion, elle, part de nouvelles fraîches).
+    """
     s = ctx.settings
     limite = maintenant() - timedelta(days=s.cap_days)
     en_cours = select(MatchRequest.member_id).where(MatchRequest.status.in_(
@@ -71,24 +74,27 @@ def eligibles(ctx: Contexte):
     presentes = (select(Match.member_a_id).where(Match.introduced_at > limite)
                  .union(select(Match.member_b_id).where(Match.introduced_at > limite)))
     revu_avant = maintenant() - timedelta(days=s.proactive_interval_days)
-    return (
+    requete = (
         select(Member.id)
         .join(MemberProfile, MemberProfile.member_id == Member.id)
         .where(Member.status == MemberStatus.ACTIVE, Member.is_admin.is_(False),
                Member.member_type.in_([MemberType.SEEKER, MemberType.HYBRID]),
                MemberProfile.needs_embedding.is_not(None),
                MemberProfile.sector.is_not(None), MemberProfile.region.is_not(None),
-               or_(MemberProfile.proactive_checked_at.is_(None),
-                   MemberProfile.proactive_checked_at < revu_avant),
                matching.accord_de_partage().is_(True),
                Member.id.not_in(en_cours), Member.id.not_in(proposes),
                Member.id.not_in(matching.sollicites(s.cap_days)), Member.id.not_in(presentes))
         .order_by(MemberProfile.proactive_checked_at.asc().nulls_first(), Member.created_at))
+    if revu:
+        requete = requete.where(or_(MemberProfile.proactive_checked_at.is_(None),
+                                    MemberProfile.proactive_checked_at < revu_avant))
+    return requete
 
 
-async def _eligible(ctx: Contexte, session: AsyncSession, membre_id: uuid.UUID) -> bool:
+async def eligible(ctx: Contexte, session: AsyncSession, membre_id: uuid.UUID, *,
+                   revu: bool = True) -> bool:
     return (await session.execute(
-        eligibles(ctx).where(Member.id == membre_id).limit(1))).first() is not None
+        eligibles(ctx, revu=revu).where(Member.id == membre_id).limit(1))).first() is not None
 
 
 async def semer(ctx: Contexte, session: AsyncSession, delai: timedelta = timedelta(minutes=5)) -> None:
@@ -128,7 +134,7 @@ async def chercher(ctx: Contexte, payload: dict[str, Any]) -> None:
         return
     membre_id = uuid.UUID(payload["member_id"])
     async with ctx.sessions() as session:
-        if not await _eligible(ctx, session, membre_id):
+        if not await eligible(ctx, session, membre_id):
             return
         a = await session.get(Member, membre_id)
         pa = await session.get(MemberProfile, membre_id)
@@ -140,8 +146,8 @@ async def chercher(ctx: Contexte, payload: dict[str, Any]) -> None:
               else "(aucun besoin déclaré : pense à ce qui lui serait utile, vu sa situation)")
     async with ctx.sessions() as session:
         liste = await matching.dans_les_deux_sens(ctx, session, a, pa)
-    choix, _piste = (await matching.classer(ctx, besoin, a, pa, liste, mode="proactif")
-                     if liste else ([], ""))
+    choix, _ = (await matching.classer(ctx, besoin, a, pa, liste, mode="proactif")
+                if liste else ([], False))
     retenu = next((c for c in choix if c.verdict == "exact"), None)
     logger.info("[proactif] Membre %s : %d candidat(s), %s.", membre_id, len(liste),
                 "proposition" if retenu else "rien d'évident")
@@ -151,7 +157,7 @@ async def chercher(ctx: Contexte, payload: dict[str, Any]) -> None:
         if pa is None:
             return
         # Il a pu écrire une demande, ou être sollicité, pendant le classement.
-        if retenu is not None and await _eligible(ctx, session, membre_id):
+        if retenu is not None and await eligible(ctx, session, membre_id):
             await matching.proposer_a(ctx, session, None, a, retenu)
         else:
             retenu = None

@@ -8,6 +8,7 @@ Les commandes de l'équipe : `python -m bering.cli <commande>` (dans le conteneu
   modele                    un modèle de message Meta (ex. hello_world) : premier contact
   usage                     jetons et coûts connus, par fournisseur et modèle
   file                      l'état de la file de tâches
+  verifier-liens            les liens du répertoire externe répondent-ils ?
 """
 from __future__ import annotations
 
@@ -33,7 +34,8 @@ from bering.llm.types import (
     VoixIndisponible,
 )
 from bering.main import construire_contexte
-from bering.services import appels, envoi, membres
+from bering.repertoire import SOURCES
+from bering.services import appels, envoi, liens, membres
 from bering.whatsapp.client import ErreurWhatsApp
 
 VERSION_CONSENTEMENT_ADMIN = "admin-oral-2026-12"
@@ -190,6 +192,14 @@ async def etat_file(ctx, _args) -> int:
     return 0
 
 
+async def verifier_liens(_ctx, _args) -> int:
+    morts = await liens.verifier()
+    for cle, erreur in morts.items():
+        print(f"ÉCHEC {SOURCES[cle].nom} ({erreur}) : {SOURCES[cle].url}")
+    print(f"{len(SOURCES) - len(morts)}/{len(SOURCES)} liens répondent.")
+    return 1 if morts else 0
+
+
 def analyser(argv: list[str]) -> argparse.Namespace:
     p = argparse.ArgumentParser(prog="python -m bering.cli")
     sous = p.add_subparsers(dest="commande", required=True)
@@ -216,11 +226,13 @@ def analyser(argv: list[str]) -> argparse.Namespace:
     u = sous.add_parser("usage")
     u.add_argument("--jours", type=int, default=30)
     sous.add_parser("file")
+    sous.add_parser("verifier-liens")
     return p.parse_args(argv)
 
 
 COMMANDES = {"llm-check": llm_check, "demo-membres": demo_membres, "membre-ajouter": membre_ajouter, "envoyer": envoyer,
-             "modele": modele, "appel": appel, "usage": usage, "file": etat_file}
+             "modele": modele, "appel": appel, "usage": usage, "file": etat_file,
+             "verifier-liens": verifier_liens}
 
 
 async def principal(argv: list[str]) -> int:

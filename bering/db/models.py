@@ -394,6 +394,8 @@ class MemberProfile(Base):
     proactive_checked_at: Mapped[datetime | None] = _horodatage()
     # Dernier point de la semaine (§ 4.8) : des nouvelles demandées par BeRing.
     checkin_at: Mapped[datetime | None] = _horodatage()
+    # Dernière suggestion de la semaine, ou dernière fois où rien ne s'imposait.
+    suggested_at: Mapped[datetime | None] = _horodatage()
     created_at: Mapped[datetime] = _horodatage(server_default=func.now())
     updated_at: Mapped[datetime] = _horodatage(server_default=func.now(), onupdate=func.now())
 
@@ -401,6 +403,7 @@ class MemberProfile(Base):
 # ── Phase 2 : demandes et mises en relation ───────────────────────────────────
 
 class RequestStatus(enum.StrEnum):
+    SUGGESTED = "suggeree"     # une idée de BeRing, sans réponse : pas encore une demande
     DRAFT = "brouillon"        # en cours de précision (deux questions au plus)
     OPEN = "ouverte"           # cherchée ; sans bon profil, elle attend le suivant
     MATCHING = "en_cours"      # une proposition est en cours
@@ -422,9 +425,18 @@ class MatchRequest(Base):
     body: Mapped[str] = mapped_column(EncryptedString)
     clarifications: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
     embedding: Mapped[list[float] | None] = mapped_column(Vector(DIMENSIONS))
-    # whatsapp, appel, proactif
+    # whatsapp, appel, suggestion
     source: Mapped[str] = mapped_column(String(16), default="whatsapp")
     expires_at: Mapped[datetime | None] = _horodatage()
+    # Le profil demandé manque au cercle (services/besoins.py) : depuis quand, quel
+    # type (vocabulaire fermé, en clair : l'équipe compte dessus), et en quelques mots.
+    uncovered_at: Mapped[datetime | None] = _horodatage()
+    missing_profile: Mapped[str | None] = mapped_column(String(16))
+    missing_label: Mapped[str | None] = mapped_column(EncryptedString)
+    # Quand le répertoire externe a été consulté (une fois par demande), et les
+    # sources proposées (clés de `repertoire.SOURCES` ; vide : aucune ne convenait).
+    referred_at: Mapped[datetime | None] = _horodatage()
+    referrals: Mapped[list[str] | None] = mapped_column(ARRAY(String(32)))
     created_at: Mapped[datetime] = _horodatage(server_default=func.now())
     updated_at: Mapped[datetime] = _horodatage(server_default=func.now(), onupdate=func.now())
 

@@ -61,12 +61,14 @@ from bering.services import (
     admin,
     appels,
     envoi,
+    matching,
     membres,
     memoire,
     mises_en_relation,
     profil,
     questions,
     retours,
+    suggestion,
     taches,
 )
 from bering.textes import t
@@ -187,6 +189,13 @@ async def traiter(ctx: Contexte, membre: Member, messages: list[Message],
         for message in boutons:
             boites |= await _bouton(ctx, session, m, message.payload["choix_id"], langue)
         await _marquer(session, boutons, MessageStatus.DONE)
+        # Un simple « oui », juste après une suggestion : le même geste que son bouton.
+        if not vient_d_accepter and _dit_oui(textes):
+            suggeree = await suggestion.en_suspens(session, m.id)
+            if suggeree:
+                await suggestion.repondre(ctx, session, m, suggeree, True)
+                await _marquer(session, textes, MessageStatus.DONE)
+                textes = []
         await session.commit()
 
     lisibles = [m for m in textes if m.kind in LISIBLES and m.body]
@@ -346,6 +355,10 @@ async def _bouton(ctx: Contexte, session: AsyncSession, m: Member, choix: str,
         p.confirmed_at = maintenant()
         envoi.deposer(session, m.id, await _profil_confirme(session, m, langue))
         return {m.id}
+    if genre == "s":
+        decision, _, reference = reste.partition(":")
+        await suggestion.repondre(ctx, session, m, reference, decision == "oui")
+        return {m.id}
     if genre not in ("a", "b"):
         return set()   # un bouton d'un autre usage (ou périmé) : rien à faire
     decision, _, code = reste.partition(":")
@@ -387,8 +400,14 @@ async def _situation(session: AsyncSession, membre_id: uuid.UUID, langue: str,
                       + citer(dernier_appel[1], "compte rendu d'un appel", 3000))
     if p.checkin_at and maintenant() - p.checkin_at < timedelta(days=3):
         lignes.append("Tu lui as demandé de ses nouvelles récemment (le point de la semaine), en "
-                      "proposant un appel s'il préfère. S'il en donne : rebondis sur ce qu'il dit "
-                      "et, si cela fait apparaître un besoin, propose-lui de chercher quelqu'un.")
+                      "proposant un appel s'il préfère. S'il en donne : rebondis sur ce qu'il dit, "
+                      "sans lui proposer toi-même de chercher quelqu'un (une suggestion part à "
+                      "part, plus tard, si le cercle peut l'aider). S'il demande quelqu'un, c'est "
+                      "une demande.")
+    suggeree = await suggestion.recente(session, membre_id)
+    if suggeree:
+        lignes.append(f"Tu lui as suggéré de lancer cette recherche : « {suggeree} ». S'il "
+                      "l'accepte, la précise ou la modifie, c'est une demande, assez précise.")
     if p.confirmed_at:
         lignes.append("Il a confirmé ce résumé.")
     elif p.summary_sent_at:
@@ -519,6 +538,7 @@ async def _agir(ctx: Contexte, session: AsyncSession, m: Member, p: MemberProfil
                 donnees: dict[str, Any], situation: Situation, langue: str,
                 plan: Plan) -> set[uuid.UUID]:
     boites: set[uuid.UUID] = set()
+    donne_des_nouvelles = p.checkin_at and maintenant() - p.checkin_at < suggestion.FRAICHES
     intentions = [i for i in donnees.get("intentions") or [] if i in analyse.INTENTIONS]
     plan.intentions = set(intentions)
     plan.approfondir = str(donnees.get("approfondir") or "").strip()[:300]
@@ -531,6 +551,8 @@ async def _agir(ctx: Contexte, session: AsyncSession, m: Member, p: MemberProfil
                           + ", ".join(CHAMPS_LUS.get(c, c) for c in changes) + ".")
         if set(changes) & profil.CHAMPS_MATCHING:
             await taches.plonger(session, m.id)
+    if donne_des_nouvelles and (changes or "info_profil" in intentions):
+        await taches.suggerer(session, m.id)
     if "confirmation_profil" in intentions and p.summary_sent_at and not p.confirmed_at:
         p.confirmed_at = maintenant()
         plan.apres.append((await _profil_confirme(session, m, langue), None))
@@ -630,10 +652,6 @@ async def _agir(ctx: Contexte, session: AsyncSession, m: Member, p: MemberProfil
 
 async def _demande(ctx: Contexte, session: AsyncSession, m: Member, demande: dict[str, Any],
                    texte: str, situation: Situation, langue: str, plan: Plan) -> set[uuid.UUID]:
-    if m.member_type == MemberType.EXPERT:
-        plan.apres.append((t("expert_pas_de_demande", langue), None))
-        plan.exclusif = True
-        return set()
     if demande.get("massive"):
         plan.apres.append((t("demande_massive", langue), None))
         plan.exclusif = True
@@ -650,6 +668,7 @@ async def _demande(ctx: Contexte, session: AsyncSession, m: Member, demande: dic
         session.add(brouillon)
     else:
         brouillon.body = texte
+    await suggestion.remplacer(session, m.id)
     question = str(demande.get("question") or "").strip()
     if not demande.get("assez_precise") and brouillon.clarifications == 0:
         # Vague (« développer mon entreprise ») : on lui montre d'abord les pistes
@@ -672,12 +691,7 @@ async def _demande(ctx: Contexte, session: AsyncSession, m: Member, demande: dic
         plan.notes.append(f"Sa demande est notée, mais encore floue : « {texte} ».")
         plan.repli = plan.question
         return set()
-    brouillon.status = RequestStatus.OPEN
-    ttl = timedelta(days=ctx.settings.request_ttl_days)
-    brouillon.expires_at = maintenant() + ttl
-    await session.flush()
-    await taches.chercher(session, brouillon.id, premiere=True)
-    await taches.expirer_demande(session, brouillon.id, ttl)
+    await matching.ouvrir(ctx, session, brouillon)
     plan.notes.append(f"Sa demande est enregistrée et la recherche est lancée : « {texte} ». "
                       "Dis-lui que tu regardes qui, dans le cercle, pourrait l'aider, et que tu "
                       "reviens vers lui ici. N'annonce aucun profil ni aucun délai.")

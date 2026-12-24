@@ -174,3 +174,68 @@ plus par sujet. (3) La fin de l'accueil dit que BeRing vient de lui-même (la ro
 demande s'il cherche un profil (`profil_recherche`) ; pas si une demande est en cours, ni après un
 appel, où la voix l'a déjà demandé. (4) Une sonde vocale a dit « gratuit » : BeRing ne sait pas si
 c'est gratuit ou payant, l'équipe en parle.
+
+## 2026-12-24 — L'autre angle et les sources externes
+
+Demande d'Alexandre et de Lheo : quand le cercle n'a pas la bonne personne, le membre doit quand même
+repartir avec quelque chose. Entre « proche » et « personne », deux niveaux de plus.
+
+- **« angle »** (verdict du classement, rang 0) : un autre TYPE que celui demandé, mais dont la fiche
+  dit qu'il a vécu ou résolu le même problème. Première recherche seulement, après « exact » et
+  « proche », annoncé comme tel. Jamais en proactif ni en exploration.
+- **Sources externes** : `bering/repertoire.py`, tiré du « Répertoire de renvois BeRing » (40 sources,
+  lues le 24 décembre 2026). Le modèle choisit des numéros de lignes, le code filtre la région et la
+  langue du site, trie par priorité et écrit les liens. Elles partent si personne ne convient, si une
+  proposition n'a pas abouti, ou tout de suite (`immediat`) pour une urgence ou un métier réglementé.
+- **La `piste` libre est supprimée** : le modèle y nommait des organismes belges de mémoire.
+- `requests.referred_at` et `requests.referrals` gardent le besoin non couvert et ce qu'on a proposé.
+- `verifier_liens` : chaque semaine, l'équipe est prévenue des liens morts.
+
+**Écarts avec le document.** « En cas de doute, poser la question » : la condition d'accès est écrite
+dans le message, le membre juge lui-même. « Pas si : aucun autre financeur » (finance&invest.brussels)
+est assoupli : tel quel, il contredisait la demande de test n° 1.
+**Trous du répertoire** : avocat néerlandophone, export et cession en Flandre, crise hors de Bruxelles.
+
+Tests : `tests/test_renvois.py` ; banc : `test_renvoi` (les 20 demandes du document).
+
+## 2026-12-24 — Les besoins non couverts
+
+L'équipe doit savoir QUI inviter. Chaque demande sans profil « exact » est notée
+(`requests.uncovered_at`), même si un « proche », un autre angle ou une source externe est proposé :
+le profil demandé manque quand même. Un « exact » trouvé plus tard lève le besoin.
+Une tâche à part (`qualifier_besoin`) donne le type (vocabulaire fermé, en clair, pour compter) et un
+libellé court (chiffré). La commande `besoins [jours]` les classe par nombre de MEMBRES, puis de
+demandes : un membre insistant ne fait pas une priorité. Les demandes expirées comptent, pas les
+annulées ni les satisfaites. Les demandes d'avant cette date ne sont pas reprises.
+
+Tests : `tests/test_besoins.py` ; banc : `test_besoin`.
+
+## 2026-12-24 — Un expert demande comme tout le monde
+
+Décision d'Alexandre : un expert peut lui aussi chercher quelqu'un. Le refus (`expert_pas_de_demande`)
+est retiré, à l'écrit comme après un appel : même recherche dans le cercle, mêmes sources externes,
+même suivi des besoins. Inchangé : BeRing ne le démarche pas (ni point de la semaine, ni proposition
+spontanée), et il reste sollicité 4 fois sur 30 jours au plus.
+
+Tests : `test_un_expert_demande_comme_tout_le_monde`, `test_un_expert_ouvre_aussi_une_demande_par_un_appel`.
+
+## 2026-12-24 — La suggestion de la semaine
+
+Retour de Lheo : beaucoup de membres ne savent pas à quoi BeRing peut leur servir. Après un appel ou
+une réponse au point de la semaine (`suggerer`, 20 minutes plus tard, reporté s'il écrit encore) :
+1. une personne, si le classement la juge « exact » (mêmes plafonds que le proactif) ;
+2. sinon, une recherche à lancer, tirée d'un fait de ses nouvelles, et seulement si une fiche du
+   cercle peut la servir. Deux boutons ; un simple « oui » écrit vaut le bouton ;
+3. sinon, rien : une suggestion passe-partout ferait ignorer les suivantes.
+
+Une au plus tous les 5 jours (moins de 7 : on ne répond pas toujours le même jour). Rien s'il a fait
+une demande dans les 24 h, s'il en précise une, ou si une proposition est en cours. Pas pour un expert.
+La recherche suggérée a son propre statut (`suggeree`) : en brouillon, elle aurait bloqué les
+propositions proactives et compté dans ses trois demandes. La réponse du tour ne propose plus
+elle-même de chercher quelqu'un : il aurait reçu deux propositions.
+
+Banc (`test_suggestion`, six cas, trois essais chacun) : le premier prompt se taisait deux fois sur
+trois en néerlandais, alors qu'un business angel qui coache des fondateurs était dans le cercle.
+Précisé : celui qui connaît la situation « de l'autre côté » convient aussi.
+
+Tests : `tests/test_suggestion.py`.

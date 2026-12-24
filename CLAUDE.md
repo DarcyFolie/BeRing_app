@@ -41,6 +41,7 @@ joue les tours depuis la file. Pas de frontend : l'interface des membres et des 
 | `bering/services/` | Logique : réception, envoi (boîte), tour, orchestrateur, profil, mémoire, matching, mises en relation, retours, proactif, inscription, effacement, admin, tâches, appels (voix) |
 | `bering/prompts/` | Les prompts : analyse d'un tour, réponse, classement, relais d'un refus, mémoire, appel |
 | `bering/textes.py` | Tous les textes FIXES (fr, nl, en) et les vocabulaires fermés du profil |
+| `bering/repertoire.py` | Les 40 sources EXTERNES (persona, besoin, région, priorité, condition) |
 | `bering/demo.py` | Le cercle FICTIF de 28 membres (dev et tests, jamais en prod) |
 | `bering/routers/` | Endpoints fins (webhook, santé, inscription du site, page du retour, salle d'appel) |
 | `bering/cli.py` | Commandes de l'équipe (`python -m bering.cli …`) |
@@ -99,6 +100,11 @@ docker compose exec backend python -m bering.cli llm-check           # clés et 
 - **Plafonds** (`matching.sollicites`) : une sollicitation tous les `cap_days` jours, TOUTES
   sources confondues (proposé en B, ou en A sans demande : proactif). Tout nouveau chemin qui
   propose quelqu'un passe par `matching.candidats` / `proactif.eligibles`, jamais à côté.
+- **Sources externes** (`repertoire.py`, `services/renvois.py`) : le modèle ne rend que des NUMÉROS
+  de lignes ; noms, liens, conditions et filtre de région viennent du code. Jamais un organisme ou
+  un lien écrit par le modèle. Une fois par demande (`requests.referred_at`).
+- **Suggestion de la semaine** (`services/suggestion.py`) : une recherche suggérée attend au statut
+  `suggeree` ; ce n'est PAS une demande en cours. Elle n'entre dans aucun compte avant le « oui ».
 - **Appels** (`/appel/<code>`) : la voix passe par `LLMService.voix` (compté, rôle `voix`) ;
   une session Live par partie. Le son n'est jamais gardé : la transcription seulement.
 - **Retours** : aux membres, seulement l'AGRÉGAT (deux rencontres notées au moins), jamais un
