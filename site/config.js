@@ -22,5 +22,5 @@ window.BERING_CONFIG = {
   versionAccords: "2026-12b",
   video: "",
   affiche: "",
-  contact: ""
+  contact: "beringbelgium@gmail.com"
 };

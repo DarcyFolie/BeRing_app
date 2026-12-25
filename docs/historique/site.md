@@ -79,3 +79,11 @@ bouton finit à 668 px sur ordinateur (il finissait à 855).
 
 Le compte d'envoi est celui de Bhoa (décision d'Alexandre) : changer son mot de passe
 d'application oblige à le changer dans les deux `.env`.
+
+## 2026-12-25 — Confidentialité : la version de la phase de test
+
+Meta exige l'adresse de la page pour publier l'application WhatsApp. Pas encore de société : les
+responsables sont nommés (Alexandre Lemaigre et Lheo Rary, avec leur accord), le contact est
+l'adresse de BeRing. Aucune durée chiffrée : le code n'efface rien tout seul. L'effacement des
+personnes restées sans réponse se fait À LA MAIN en fin de test (`effacer`).
+À revoir au vrai lancement : société, adresse du siège, durée.
